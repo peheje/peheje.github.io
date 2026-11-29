@@ -676,6 +676,26 @@
         "text": "What the short daylight leaves unfinished, a quiet hearth is never too proud to keep till Monday.",
         "source": "Found under the door"
       }
+    },
+    {
+      "date": "2026-11-29",
+      "text": "I lit one small beeswax candle for the first Sunday of Advent. Might you sit quietly for six minutes while it settles?",
+      "extras": [
+        "The waning moon is roughly two-thirds full tonight, pared down along one rim above the bare rooftops.",
+        "The first Sunday of Advent brings an early hush to the lane, with dark settling in well before four.",
+        "The folded recipe slip and the two unopened envelopes sit quietly behind the blue teacup in the candlelight.",
+        "Frost has traced a pale rim around the round window, framing the spider's quiet corner like a miniature.",
+        "The mole next door tapped once on the shared wall at dusk, either saying goodnight or admiring the quiet."
+      ],
+      "quest": {
+        "kind": "timer",
+        "done": "Six minutes of stillness, and the candle burns steady as a small hearth on a saucer. Thank you for keeping watch with it.",
+        "keepsake": {
+          "name": "A beeswax candle saucer",
+          "description": "A small dish holding a golden bead of beeswax from the first Advent candle, faintly sweet with honey."
+        },
+        "minutes": 6
+      }
     }
   ]
 }
