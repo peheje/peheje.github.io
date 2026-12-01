@@ -461,7 +461,7 @@
     .sv-pet.sv-tiny  { transform: scale(0.50); }
     .sv-pet.sv-yoyo  { animation: sv-yoyo 2.6s ease-in-out infinite; z-index: 9; }
 
-    .sv-pet.drinking .sv-motion       { animation: sv-gulp 0.33s ease-in-out infinite !important; }
+    .sv-pet.drinking .sv-motion       { animation: sv-gulp 0.42s ease-in-out infinite !important; }
     .sv-pet.sv-mot-sour .sv-motion    { animation: sv-sour 0.52s ease-in-out infinite !important; }
     .sv-pet.sv-mot-sugar .sv-motion   { animation: sv-sugar 0.6s cubic-bezier(0.36,0.07,0.19,0.97) infinite !important; }
     .sv-pet.sv-mot-spicy .sv-motion   { animation: sv-spicy 0.38s ease-in-out infinite !important; }
@@ -682,11 +682,11 @@
     }
   `);
 
-  const MAX_SIPS = 2;
-  let root, alive, timers, intervals, mix, mixMethod, sipsLeft, saidForDrink, saidMixerIntro, pouring, mixing, scene, saved, dragState;
+  const MAX_DRINK_MS = 2600;
+  let root, alive, timers, intervals, mix, mixMethod, drinkMsLeft, saidForDrink, saidMixerIntro, pouring, mixing, scene, saved, dragState;
+  let activeSlurpPet = null, slurpRaf = null, slurpMixSnapshot = null;
   const petTimers = { kat: {}, hund: {} };
   const drinkingPet = { kat: false, hund: false };
-  const sipCooldown = { kat: 0, hund: 0 };
 
   const later = (fn, ms) => { const id = setTimeout(() => alive && fn(), ms); timers.push(id); return id; };
   const every = (fn, ms) => { const id = setInterval(() => alive && fn(), ms); intervals.push(id); return id; };
@@ -828,7 +828,7 @@
     if (!l0) return;
     const isCafe = prefix === "svc";
     const isLab = prefix === "svl";
-    const hasDrink = isCafe ? (mix.length > 0 && sipsLeft > 0) : (mix.length > 0);
+    const hasDrink = isCafe ? (mix.length > 0 && drinkMsLeft > 0) : (mix.length > 0);
     if (!hasDrink) {
       l0.setAttribute("y", "116"); l1.setAttribute("y", "116"); l2.setAttribute("y", "116");
       if (foam) foam.setAttribute("opacity", "0");
@@ -848,8 +848,8 @@
     }
     const fill = (i) => isRb ? `url(#${prefix}-rb)` : blended ? `url(#${prefix}-blend)` : mix[i].color;
 
-    // I caféen synker væsken tydeligt ned i takt med de 2 slurke (100% -> 50% -> 0%)
-    const frac = isCafe ? (sipsLeft / MAX_SIPS) : 1;
+    // I caféen synker væsken jævnt ned i takt med at dyrene slurper
+    const frac = isCafe ? Math.max(0, drinkMsLeft / MAX_DRINK_MS) : 1;
     l0.setAttribute("y", String(Math.round(113 - 27 * frac)));
     l0.setAttribute("height", "30");
     l0.setAttribute("fill", fill(0));
@@ -864,7 +864,7 @@
       l2.setAttribute("fill", fill(2));
     } else l2.setAttribute("y", "116");
 
-    if (foam) foam.setAttribute("opacity", (!isLab && (mixMethod === "blender" || mixMethod === "shaker") && (!isCafe || sipsLeft >= MAX_SIPS)) ? "1" : "0");
+    if (foam) foam.setAttribute("opacity", (!isLab && (mixMethod === "blender" || mixMethod === "shaker") && (!isCafe || drinkMsLeft >= MAX_DRINK_MS)) ? "1" : "0");
     if (fizz) fizz.setAttribute("opacity", (!isLab && (mixMethod === "brus" || mixMethod === "shaker")) ? "1" : "0");
   }
 
@@ -878,7 +878,7 @@
     if (rinse) rinse.classList.toggle("hide", mix.length === 0);
     if (toMixer) toMixer.classList.toggle("hide", mix.length === 0);
 
-    const hasCafeDrink = mix.length > 0 && sipsLeft > 0;
+    const hasCafeDrink = mix.length > 0 && drinkMsLeft > 0;
     const anyDrinking = drinkingPet.kat || drinkingPet.hund;
     const cafeCup = root.querySelector(".sv-cup");
     const newBtn = root.querySelector(".sv-new-drink");
@@ -942,10 +942,10 @@
       mixer.classList.add("out-left");
       resetBtn.hidden = false;
       backBtn.hidden = false;
-      if (!saidCafeIntro && mix.length > 0 && sipsLeft > 0) {
+      if (!saidCafeIntro && mix.length > 0 && drinkMsLeft > 0) {
         saidCafeIntro = true;
         later(() => {
-          if (scene === "cafe" && !drinkingPet.kat && !drinkingPet.hund && sipsLeft > 0) {
+          if (scene === "cafe" && !drinkingPet.kat && !drinkingPet.hund && drinkMsLeft > 0) {
             Spil.say("Hvem skal smage din sodavand? Katten eller hunden?", null, "sv-cafe");
           }
         }, 350);
@@ -1544,7 +1544,7 @@
       playPourSound();
       mix.push(drink);
       mixMethod = null;
-      sipsLeft = MAX_SIPS;
+      drinkMsLeft = MAX_DRINK_MS;
       saidForDrink = false;
       syncAllUI();
       cupEl.classList.add("bump");
@@ -1778,7 +1778,7 @@
     );
     Spil.burstAt(slot, "💖");
     // Hvis der står et glas klar på bordet, lad det hoppe lidt som et venligt vink om at trække det hen til dyret
-    if (mix.length > 0 && sipsLeft > 0) {
+    if (mix.length > 0 && drinkMsLeft > 0) {
       const cup = root.querySelector(".sv-cup");
       if (cup && !dragState) {
         cup.classList.remove("nudge");
@@ -1789,39 +1789,65 @@
     }
   }
 
-  function drinkFromCup(pet) {
-    if (!alive || drinkingPet[pet] || mix.length === 0 || sipsLeft <= 0) return;
-    if (Date.now() < sipCooldown[pet]) return;
-    const slot = root.querySelector(`#sv-pet-${pet}`);
-    const cup = root.querySelector(".sv-cup");
-
-    drinkingPet[pet] = true;
-    sipCooldown[pet] = Date.now() + 700;
-    const currentMix = [...mix];
-    sipsLeft -= 1;
-    if (sipsLeft <= 0) {
-      mix = [];
-      if (dragState && cup) {
-        try { cup.releasePointerCapture(dragState.id); } catch (_) {}
-        cup.classList.remove("dragging");
-        dragState = null;
-      }
-      if (cup) { cup.style.left = "50%"; cup.style.bottom = ""; cup.style.transform = ""; }
-      root.querySelectorAll(".sv-pet").forEach(el => el.classList.remove("drop-over"));
+  function stopSlurping(pet, applyReaction) {
+    if (slurpRaf) { cancelAnimationFrame(slurpRaf); slurpRaf = null; }
+    if (activeSlurpPet === pet) activeSlurpPet = null;
+    const slot = root && root.querySelector(`#sv-pet-${pet}`);
+    if (slot) slot.classList.remove("drinking");
+    drinkingPet[pet] = false;
+    const usedMix = slurpMixSnapshot;
+    if (applyReaction && usedMix && usedMix.length > 0) {
+      applyMix(pet, usedMix);
     }
-
     syncAllUI();
+  }
+
+  function startSlurping(pet) {
+    if (!alive || mix.length === 0 || drinkMsLeft <= 0 || drinkingPet[pet]) return;
+    if (activeSlurpPet && activeSlurpPet !== pet) stopSlurping(activeSlurpPet, true);
+
+    const slot = root.querySelector(`#sv-pet-${pet}`);
+    activeSlurpPet = pet;
+    slurpMixSnapshot = [...mix];
+    drinkingPet[pet] = true;
     slot.classList.add("drinking");
     setPose(pet, "drink");
     playGulp();
-    later(() => playGulp(), 180);
 
-    later(() => {
-      slot.classList.remove("drinking");
-      applyMix(pet, currentMix);
-      drinkingPet[pet] = false;
-      syncAllUI();
-    }, 420);
+    let lastTick = performance.now();
+    let lastGulp = lastTick;
+    syncAllUI();
+
+    const tick = (now) => {
+      if (!alive || activeSlurpPet !== pet) return;
+      const dt = Math.min(now - lastTick, 100);
+      lastTick = now;
+      drinkMsLeft = Math.max(0, drinkMsLeft - dt);
+      syncCupLayers("svc");
+
+      if (now - lastGulp >= 380 && drinkMsLeft > 0) {
+        lastGulp = now;
+        playGulp();
+      }
+
+      if (drinkMsLeft <= 0) {
+        mix = [];
+        const cup = root.querySelector(".sv-cup");
+        if (dragState && cup) {
+          try { cup.releasePointerCapture(dragState.id); } catch (_) {}
+          cup.classList.remove("dragging");
+          dragState = null;
+        }
+        if (cup) { cup.style.left = "50%"; cup.style.bottom = ""; cup.style.transform = ""; }
+        root.querySelectorAll(".sv-pet").forEach(el => el.classList.remove("drop-over"));
+        stopSlurping(pet, true);
+        return;
+      }
+
+      slurpRaf = requestAnimationFrame(tick);
+    };
+
+    slurpRaf = requestAnimationFrame(tick);
   }
 
   function applyMix(pet, drinks) {
@@ -1944,6 +1970,7 @@
 
   function resetPets() {
     if (!alive) return;
+    if (activeSlurpPet) stopSlurping(activeSlurpPet, false);
     drinkingPet.kat = false; drinkingPet.hund = false;
     root.querySelector(".sv-banner").classList.remove("show");
     ["kat", "hund"].forEach(pet => {
@@ -1970,13 +1997,13 @@
   }
 
   function onCupDown(e) {
-    if (!alive || mix.length === 0 || sipsLeft <= 0) return;
+    if (!alive || mix.length === 0 || drinkMsLeft <= 0) return;
     const cup = root.querySelector(".sv-cup");
     const sr = root.querySelector(".sv-cafe").getBoundingClientRect();
     cup.setPointerCapture(e.pointerId);
     cup.classList.remove("ready", "nudge");
     cup.classList.add("dragging");
-    dragState = { id: e.pointerId, sr, lastFed: null };
+    dragState = { id: e.pointerId, sr };
     moveCup(e);
   }
   function moveCup(e) {
@@ -1994,11 +2021,9 @@
       root.querySelector(`#sv-pet-${pet}`).classList.toggle("drop-over", pet === hit);
     });
 
-    if (!hit) {
-      dragState.lastFed = null;
-    } else if (hit !== dragState.lastFed && !drinkingPet[hit] && sipsLeft > 0) {
-      dragState.lastFed = hit;
-      drinkFromCup(hit);
+    if (hit !== activeSlurpPet) {
+      if (activeSlurpPet) stopSlurping(activeSlurpPet, true);
+      if (hit && drinkMsLeft > 0) startSlurping(hit);
     }
   }
   function onCupUp(e) {
@@ -2008,6 +2033,7 @@
     cup.classList.remove("dragging");
     dragState = null;
 
+    if (activeSlurpPet) stopSlurping(activeSlurpPet, true);
     ["kat", "hund"].forEach(pet => root.querySelector(`#sv-pet-${pet}`).classList.remove("drop-over"));
     cup.style.left = "50%"; cup.style.bottom = ""; cup.style.transform = "";
     syncAllUI();
@@ -2050,9 +2076,9 @@
       MACHINES.forEach(m => { const i = new Image(); i.src = `${STI}maskine-${m.id}.webp`; });
       ["kat", "hund"].forEach(p => ["idle","drink","sour","happy","sleepy"].forEach(m => { const i = new Image(); i.src = `${STI}${p}-${m}.webp`; }));
 
-      alive = true; timers = []; intervals = []; mix = []; mixMethod = null; sipsLeft = 0; saidForDrink = false; pouring = false; mixing = false; dragState = null;
+      alive = true; timers = []; intervals = []; mix = []; mixMethod = null; drinkMsLeft = 0; saidForDrink = false; pouring = false; mixing = false; dragState = null;
+      activeSlurpPet = null; slurpRaf = null; slurpMixSnapshot = null;
       drinkingPet.kat = false; drinkingPet.hund = false;
-      sipCooldown.kat = 0; sipCooldown.hund = 0;
       scene = "lab"; saidMixerIntro = false; saidCafeIntro = false;
       saved = loadSaved();
 
@@ -2134,7 +2160,7 @@
 
       root.querySelector(".sv-rinse").onclick = () => {
         if (pouring) return;
-        mix = []; mixMethod = null; sipsLeft = 0;
+        mix = []; mixMethod = null; drinkMsLeft = 0;
         Spil.tone([440, 330], 0.08, "sine");
         syncAllUI();
       };
@@ -2150,7 +2176,7 @@
       });
       root.querySelector(".sv-serve-cafe").onclick = () => {
         if (mixing || mix.length === 0) return;
-        sipsLeft = MAX_SIPS; saidForDrink = false;
+        drinkMsLeft = MAX_DRINK_MS; saidForDrink = false;
         Spil.sfx.click();
         goScene("cafe");
       };
@@ -2169,11 +2195,11 @@
 
       if (Spil.dyb === "mikser") {
         mix = [DRINKS[0], DRINKS[1]];
-        sipsLeft = MAX_SIPS; saidForDrink = false;
+        drinkMsLeft = MAX_DRINK_MS; saidForDrink = false;
         goScene("mixer");
       } else if (Spil.dyb === "cafe") {
         mix = [DRINKS[0], DRINKS[1]];
-        sipsLeft = MAX_SIPS; saidForDrink = false;
+        drinkMsLeft = MAX_DRINK_MS; saidForDrink = false;
         goScene("cafe");
       } else {
         goScene("lab");
@@ -2182,6 +2208,8 @@
     },
     stop() {
       alive = false;
+      if (slurpRaf) { cancelAnimationFrame(slurpRaf); slurpRaf = null; }
+      activeSlurpPet = null; slurpMixSnapshot = null;
       closeStation();
       if (onResize) { window.removeEventListener("resize", onResize); onResize = null; }
       timers.forEach(clearTimeout);
