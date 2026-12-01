@@ -711,6 +711,31 @@
         "text": "November asks only for dry kindling, decent tea, and a latch that shuts cleanly against the lane.",
         "source": "Unsigned"
       }
+    },
+    {
+      "date": "2026-12-01",
+      "text": "December brought a keen draught under the green door. Shall I lay my spare wool scarf along the threshold, or drape it over the armchair?",
+      "extras": [
+        "The waning half moon hangs pale above the bare hawthorn, pared back to a clean half-coin against the cold sky.",
+        "Tuesday is the first day of December, and the lane grows dark before half past three as though hurrying indoors.",
+        "The beeswax saucer and the folded recipe slip sit tidily beside the blue teacup, with the two jam-sealed envelopes behind them.",
+        "I tapped politely on the shared wall to wish the mole a good December, and received two muffled taps in return.",
+        "The middle stair gave a crisp little creak under my wool socks, as if reminding me that winter keeps count of footsteps."
+      ],
+      "choice": {
+        "options": [
+          {
+            "label": "Along the threshold",
+            "reply": "A sensible post for a wool scarf. The floor by the green door has stopped sighing already, and my toes feel the difference.",
+            "later": "The scarf held the door draught at bay all night. Even the worn doormat looked warmer when I came down for the kettle."
+          },
+          {
+            "label": "Over the armchair",
+            "reply": "Over the armchair it goes, folded neat as a shawl. A knight ought to have somewhere soft to lean while the pot simmers.",
+            "later": "I sat wrapped in the armchair scarf with my tea before dawn, while the frost tried the green door latch and moved along."
+          }
+        ]
+      }
     }
   ]
 }
