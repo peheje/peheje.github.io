@@ -77,38 +77,11 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <button class="home" id="home" hidden aria-label="Tilbage til menuen">🏠</button>
 
 <script src="shared.js"></script>
-<script src="spil/find-dyret.js"></script>
-<script src="spil/ballon-pop.js"></script>
-<script src="spil/raketten.js"></script>
-<script src="spil/dino-aeg.js"></script>
-<script src="spil/brandbilen.js"></script>
-<script src="spil/byg-monster.js"></script>
-<script src="spil/dyre-orkester.js"></script>
-<script src="spil/badekarret.js"></script>
-<script src="spil/bageriet.js"></script>
-<script src="spil/vendespil.js"></script>
-<script src="spil/larven.js"></script>
-<script src="spil/mal.js"></script>
-<script src="spil/puttekassen.js"></script>
-<script src="spil/rullebanen-baner.js"></script>
-<script src="spil/rullebanen.js"></script>
-<script src="spil/bilvasken.js"></script>
-<script src="spil/toget.js"></script>
-<script src="spil/skraldebilen.js"></script>
-<script src="spil/vippetaarn.js"></script>
-<script src="spil/akvariet.js"></script>
-<script src="spil/fuglen.js"></script>
-<script src="spil/drejeskiven.js"></script>
-<script src="spil/svaeveren.js"></script>
-<script src="spil/snemanden.js"></script>
-<script src="spil/dyrlaegen.js"></script>
-<script src="spil/lommelygten.js"></script>
-<script src="spil/blomsterhaven.js"></script>
-<script src="spil/sodavand.js"></script>
+<script src="spil/katalog.js"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id);
-  let running=null;
+  let running=null, openTok=0, loadTimer=0;
 
   // Menuen: forældre kan skjule spil (lk-menu-skjult, sættes i voksen-panelet i statistik.js), alle synlige står på deres faste plads.
   const laes=k=>{try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:[]}catch(e){return[]}};
@@ -129,14 +102,39 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
   Spil.tegnMenu=tegnMenu;
   tegnMenu();
 
+  function startLoaded(g){
+    clearTimeout(loadTimer);
+    $("stage").innerHTML="";
+    running=g;
+    g.start($("stage"));
+    Spil._emit("start",g);
+  }
   function open(g){
+    const my=++openTok;
+    clearTimeout(loadTimer);
     Spil.sfx.click();
     $("menu").hidden=true;$("stage").hidden=false;$("home").hidden=false;
-    running=g;g.start($("stage"));
     try{history.replaceState(null,"","#"+g.id)}catch(e){}
+    if(g._loaded && typeof g.start==="function"){
+      startLoaded(g);
+      return;
+    }
+    // Vis en blid indlæsnings-flise hvis hentningen tager mere end et øjeblik (fx langsomt net)
+    loadTimer=setTimeout(()=>{
+      if(my!==openTok)return;
+      $("stage").innerHTML=`<div style="height:100%;display:grid;place-items:center;font-size:clamp(64px,16vmin,130px);background:${g.farve}">${g.ikon}</div>`;
+    },180);
+    Spil.load(g).then(loaded=>{
+      if(my!==openTok)return;
+      startLoaded(loaded);
+    }).catch(()=>{
+      if(my===openTok)home();
+    });
   }
   function home(){
-    if(running){running.stop();running=null}
+    openTok++;
+    clearTimeout(loadTimer);
+    if(running){const g=running;running=null;g.stop();Spil._emit("stop",g);}
     Spil.dyb="";
     Spil.stopTalking();
     Spil.music && Spil.music.stop();

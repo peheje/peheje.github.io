@@ -2,7 +2,48 @@
 // Hvert spil registrerer sig med Spil.register({id, navn, ikon, farve, start(root), stop()}).
 (function () {
   const $ = id => document.getElementById(id);
-  const Spil = { games: [], register(g) { this.games.push(g); } };
+  const loadedScripts = {};
+  const loadScript = src => {
+    if (!loadedScripts[src]) {
+      loadedScripts[src] = new Promise((res, rej) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = () => res();
+        s.onerror = () => { s.remove(); delete loadedScripts[src]; rej(new Error("Kunne ikke hente " + src)); };
+        document.head.appendChild(s);
+      });
+    }
+    return loadedScripts[src];
+  };
+  const hooks = { start: [], stop: [] };
+  const Spil = {
+    games: [],
+    katalog(liste) {
+      liste.forEach(m => {
+        const filer = m.filer || ["spil/" + m.id + ".js"];
+        const eks = this.games.find(x => x.id === m.id);
+        if (eks) Object.assign(eks, m, { filer });
+        else this.games.push(Object.assign({}, m, { filer }));
+      });
+    },
+    register(g) {
+      const eks = this.games.find(x => x.id === g.id);
+      if (eks) { Object.assign(eks, g, { _loaded: true }); }
+      else { this.games.push(Object.assign({}, g, { _loaded: true })); }
+    },
+    load(g) {
+      const spil = typeof g === "string" ? this.games.find(x => x.id === g) : g;
+      if (!spil) return Promise.reject(new Error("Ukendt spil"));
+      if (spil._loaded && typeof spil.start === "function") return Promise.resolve(spil);
+      const filer = spil.filer || ["spil/" + spil.id + ".js"];
+      return filer.reduce((p, src) => p.then(() => loadScript(src)), Promise.resolve()).then(() => {
+        if (typeof spil.start !== "function") throw new Error("Spillet registrerede sig ikke: " + spil.id);
+        return spil;
+      });
+    },
+    onGame(ev, fn) { if (hooks[ev]) hooks[ev].push(fn); },
+    _emit(ev, g) { (hooks[ev] || []).forEach(fn => { try { fn(g); } catch (e) {} }); }
+  };
 
   /* ---------- Stemme ---------- */
   let voice = null, saved = null, current = null;

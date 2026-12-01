@@ -17,17 +17,13 @@
   function gem() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
   const post = id => (data.spil[id] = data.spil[id] || { aabnet: 0, sek: 0, sidst: 0 });
 
-  /* ---------- Optælling: koblet på hvert spils start og stop ---------- */
+  /* ---------- Optælling: koblet på spillets start og stop via Spil.onGame ---------- */
   let aktiv = null, sidstRoert = Date.now();
-  Spil.games.forEach(g => {
-    const start = g.start, stop = g.stop;
-    g.start = function () {
-      aktiv = g; sidstRoert = Date.now();
-      const p = post(g.id); p.aabnet++; p.sidst = Date.now(); gem();
-      return start.apply(this, arguments);
-    };
-    g.stop = function () { aktiv = null; return stop.apply(this, arguments); };
+  Spil.onGame("start", g => {
+    aktiv = g; sidstRoert = Date.now();
+    const p = post(g.id); p.aabnet++; p.sidst = Date.now(); gem();
   });
+  Spil.onGame("stop", () => { aktiv = null; });
   addEventListener("pointerdown", () => { sidstRoert = Date.now(); }, true);
   setInterval(() => {
     if (!aktiv || document.hidden || Date.now() - sidstRoert > PAUSE_EFTER) return;
@@ -184,7 +180,7 @@
           const ks = await caches.keys();
           await Promise.all(ks.map(k => caches.delete(k)));
         }
-        await Promise.all(["./", "shared.js", "statistik.js", "fjernbetjening.js"].map(u => fetch(u, { cache: "reload" })));
+        await Promise.all(["./", "shared.js", "spil/katalog.js", "statistik.js", "fjernbetjening.js"].map(u => fetch(u, { cache: "reload" })));
       } catch (e) {}
       location.replace(location.pathname + "?v=" + Date.now());
     };
