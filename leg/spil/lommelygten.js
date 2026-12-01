@@ -122,14 +122,14 @@
       background:rgba(255,240,190,.2);box-shadow:inset 0 0 0 1.5px rgba(255,235,170,.35);
       transition:background .35s,box-shadow .35s,transform .35s}
     .ll-dots i.on{background:#ffe57a;box-shadow:0 0 10px 3px rgba(255,220,90,.85);transform:scale(1.18)}
-    .ll-hint{position:absolute;z-index:7;bottom:calc(2.4vh + env(safe-area-inset-bottom,0px));right:max(16px,env(safe-area-inset-right,0px));
+    .ll-hint{position:absolute;z-index:7;bottom:calc(2.4vh + env(safe-area-inset-bottom,0px));right:max(16px,env(safe-area-inset-right,0px));font-family:var(--emoji);padding:0;line-height:1;
       width:clamp(68px,10vh,86px);aspect-ratio:1;border-radius:50%;
       background:radial-gradient(circle at 35% 30%,#fff6c8,#ffd25a 65%,#e4a628);
       box-shadow:0 6px 0 #9f6d10,0 10px 24px rgba(0,0,0,.42),0 0 24px rgba(255,216,100,.35);
       font-size:clamp(30px,4.8vh,42px);display:grid;place-items:center;transition:transform .15s,opacity .35s}
     .ll-hint:active{transform:translateY(4px);box-shadow:0 2px 0 #9f6d10,0 6px 14px rgba(0,0,0,.35)}
     .ll-hint[hidden]{display:none}
-    .ll-again{position:absolute;z-index:8;left:50%;bottom:calc(7vh + env(safe-area-inset-bottom,0px));
+    .ll-again{position:absolute;z-index:8;left:50%;bottom:calc(7vh + env(safe-area-inset-bottom,0px));font-family:var(--emoji);padding:0;line-height:1;
       transform:translateX(-50%) scale(.7);opacity:0;pointer-events:none;
       width:clamp(92px,14vh,126px);aspect-ratio:1;border-radius:50%;
       background:radial-gradient(circle at 35% 30%,#fff8d6,#ffda6b 62%,#e8a72c);

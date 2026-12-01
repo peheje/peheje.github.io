@@ -173,13 +173,14 @@
     .mo-ikon .mo-eye{animation:none}
     .mo-cat.on{background:#c9b8ff;box-shadow:0 6px 0 #8a6ad9}
     .mo-cat:active{transform:translateY(4px)}
-    .mo-done,.mo-new{position:absolute;z-index:4;right:max(4vw,16px);bottom:4%;width:clamp(80px,15vh,140px);aspect-ratio:1;border-radius:50%;
+    .mo-done,.mo-new{position:absolute;z-index:4;right:max(4vw,16px);bottom:4%;width:clamp(80px,15vh,140px);aspect-ratio:1;border-radius:50%;padding:0;line-height:1;
+      display:flex;align-items:center;justify-content:center;font-family:var(--emoji);
       font-size:clamp(38px,7vh,66px);background:radial-gradient(circle at 35% 30%,#9ff0a8,#3fb653 60%,#2a8a3b);box-shadow:0 8px 0 #1f6b2d}
     .mo-new{background:radial-gradient(circle at 35% 30%,#ffe6a0,#ffc93c 60%,#d9a21a);box-shadow:0 8px 0 #a87a10}
     .mo-done:active,.mo-new:active{transform:translateY(6px);box-shadow:0 2px 0 #1f6b2d}
     .mo-done::before,.mo-new::before{content:"";position:absolute;inset:-12px;border-radius:50%;border:5px solid rgba(255,255,255,.8);animation:mo-ring 1.4s ease-out infinite}
     @keyframes mo-ring{from{transform:scale(.9);opacity:1}to{transform:scale(1.3);opacity:0}}
-    .mo-galbtn{position:absolute;z-index:6;top:calc(2vh + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));
+    .mo-galbtn{position:absolute;z-index:6;top:calc(2vh + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));padding:0;line-height:1;display:flex;align-items:center;justify-content:center;font-family:var(--emoji);
       width:clamp(52px,8vh,76px);aspect-ratio:1;border-radius:50%;background:var(--card);box-shadow:0 5px 0 rgba(31,58,95,.25);font-size:clamp(24px,4vh,36px)}
     .mo-galbtn.got{animation:mo-got .5s}
     @keyframes mo-got{40%{transform:scale(1.3)}}
@@ -193,6 +194,7 @@
     .mo-card{width:100%;max-width:240px;justify-self:center;background:#fff;padding:8px 8px 6px;border-radius:10px;box-shadow:0 6px 14px rgba(31,58,95,.18);display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:800;font-size:clamp(16px,2.6vh,24px)}
     .mo-card .mo-svg,.mo-photo .mo-svg{height:auto;aspect-ratio:360/345;overflow:hidden;background:linear-gradient(#ffe0f0,#e4e2ff);border-radius:6px}
     .mo-close{position:absolute;top:calc(2vh + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));width:clamp(52px,8vh,76px);aspect-ratio:1;
+      padding:0;line-height:1;display:flex;align-items:center;justify-content:center;
       border-radius:50%;background:var(--card);box-shadow:0 5px 0 rgba(31,58,95,.25);font-size:clamp(24px,4vh,36px)}
     @media (orientation:portrait){
       .mo-mon{max-width:74vw}
@@ -384,7 +386,7 @@
   function openGallery() {
     Spil.sfx.click();
     const g = document.createElement("div"); g.className = "mo-gal";
-    g.innerHTML = `<h2>Mine monstre</h2><button class="mo-close" aria-label="Luk">✖</button>
+    g.innerHTML = `<h2>Mine monstre</h2><button class="mo-close" aria-label="Luk"><svg viewBox="0 0 24 24" width="48%" height="48%" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button>
       <div class="mo-grid">${gallery.map((x, i) => `<button class="mo-card" data-i="${i}" style="transform:rotate(${(i % 3 - 1) * 2.5}deg)">${svg(x.m, "", FOTO)}<span>${NAVNE[x.n]}</span></button>`).join("")}</div>`;
     root.appendChild(g);
     g.querySelector(".mo-close").onclick = () => { Spil.sfx.click(); g.remove(); };

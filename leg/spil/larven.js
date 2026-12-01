@@ -263,7 +263,7 @@
     @keyframes lv-ny-knap{50%{transform:scale(1.18);box-shadow:0 0 0 7px #ffe066,0 7px 0 rgba(110,60,20,.35)}}
     @keyframes lv-pop{from{transform:scale(.3);opacity:0}}
     .lv-rund{position:absolute;top:calc(2vh + env(safe-area-inset-top,0px));width:clamp(52px,8.5vh,78px);aspect-ratio:1;border-radius:50%;
-      font-size:clamp(24px,4vh,38px);z-index:9;display:grid;place-items:center;padding:0}
+      font-family:var(--emoji);font-size:clamp(24px,4vh,38px);line-height:1;z-index:9;display:grid;place-items:center;padding:0}
     .lv-sig{right:max(16px,env(safe-area-inset-right,0px));background:var(--sun);box-shadow:0 6px 0 #d9a21a}
     .lv-nat-knap{right:calc(max(16px,env(safe-area-inset-right,0px)) + clamp(52px,8.5vh,78px) + 14px);background:#2b3a78;box-shadow:0 6px 0 #18224d}
     .lv-nat-knap.dag{background:#fff3c4;box-shadow:0 6px 0 #e3b630}
@@ -285,7 +285,7 @@
       box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 5px 0 rgba(31,58,95,.25);transition:transform .15s}
     .lv-potte.valgt{transform:translateY(-8px) scale(1.12);box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 0 0 5px #fff,0 0 0 9px var(--c)}
     .lv-faerdig{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(3vh + env(safe-area-inset-bottom,0px));
-      width:clamp(64px,11vh,100px);aspect-ratio:1;border-radius:50%;background:#5cc46a;box-shadow:0 7px 0 #3d9a4b;font-size:clamp(30px,5.5vh,50px);padding:0;
+      width:clamp(64px,11vh,100px);aspect-ratio:1;border-radius:50%;background:#5cc46a;box-shadow:0 7px 0 #3d9a4b;font-family:var(--emoji);font-size:clamp(30px,5.5vh,50px);line-height:1;padding:0;
       display:grid;place-items:center;opacity:.35;transition:opacity .3s}
     .lv-faerdig.klar{opacity:1;animation:lv-ny-knap 1.2s ease-in-out infinite}
     @media (max-aspect-ratio:1/1){.lv-faerdig{position:static}}

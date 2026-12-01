@@ -21,6 +21,7 @@
   --meadow:#d9f0d3; --meadow-deep:#b8e2ae; --ink:#1f3a5f; --sun:#ffc93c;
   --card:#fffdf7; --coral:#ff6b6b; --sky:#7cc6f2; --shadow:#9ccf90;
   --display:"Grandstander","Chalkboard SE","Comic Sans MS",system-ui,sans-serif;
+  --emoji:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif;
   color-scheme:light;
 }
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
@@ -53,7 +54,8 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 
 .stage{position:fixed;inset:0}
 .home{position:fixed;z-index:20;top:calc(2vh + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));
-  width:clamp(52px,8vh,76px);aspect-ratio:1;border-radius:50%;background:var(--card);box-shadow:0 5px 0 rgba(31,58,95,.25);font-size:clamp(24px,4vh,36px)}
+  width:clamp(52px,8vh,76px);aspect-ratio:1;border-radius:50%;padding:0;line-height:1;display:flex;align-items:center;justify-content:center;
+  font-family:var(--emoji);background:var(--card);box-shadow:0 5px 0 rgba(31,58,95,.25);font-size:clamp(24px,4vh,36px)}
 .home:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(31,58,95,.25)}
 
 /* Delt af flere spil */

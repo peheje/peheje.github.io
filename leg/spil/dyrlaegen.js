@@ -241,7 +241,7 @@
     @keyframes dl-vink{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-8px) rotate(-7deg)}70%{transform:translateY(-8px) rotate(7deg)}}
 
     /* Næste-patient-knap (tilbage til venteværelset) */
-    .dl-naeste{position:absolute;right:max(18px,env(safe-area-inset-right,0px));
+    .dl-naeste{position:absolute;right:max(18px,env(safe-area-inset-right,0px));font-family:var(--emoji);
       bottom:calc(clamp(124px,18vh,160px) + env(safe-area-inset-bottom,0px));z-index:11;
       width:clamp(74px,12vh,108px);aspect-ratio:1;border-radius:50%;background:#63d471;color:#fff;
       box-shadow:0 6px 0 rgba(31,58,95,.25);font-size:clamp(38px,6.5vh,58px);
@@ -293,8 +293,8 @@
     .dl-gal-kort:active{transform:scale(.94)}
     .dl-gal-kort.uproevet{opacity:.38;filter:grayscale(1)}
     .dl-gal-kort small{font-size:clamp(14px,2.2vh,20px);font-weight:800;color:var(--ink)}
-    .dl-gal-luk{width:clamp(68px,10vh,88px);aspect-ratio:1;border-radius:50%;background:var(--card);
-      box-shadow:0 5px 0 rgba(31,58,95,.22);font-size:clamp(32px,5vh,44px)}
+    .dl-gal-luk{width:clamp(68px,10vh,88px);aspect-ratio:1;border-radius:50%;padding:0;line-height:1;display:flex;align-items:center;justify-content:center;
+      background:var(--card);box-shadow:0 5px 0 rgba(31,58,95,.22);font-size:clamp(32px,5vh,44px)}
 
     /* Telefon på højkant: 2 rækker á 3 store redskaber */
     @media (max-aspect-ratio:1/1){
@@ -1034,7 +1034,7 @@
         </div>
         <div class="dl-gal" hidden>
           <div class="dl-gal-grid"></div>
-          <button class="dl-gal-luk" aria-label="Luk">✕</button>
+          <button class="dl-gal-luk" aria-label="Luk"><svg viewBox="0 0 24 24" width="48%" height="48%" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button>
         </div>
       </div>`;
 

@@ -449,7 +449,7 @@
     .vip{position:absolute;inset:0;overflow:hidden;touch-action:none;background:#fbf1dc}
     .vip canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
     .vip-knap{position:absolute;z-index:12;top:calc(2vh + env(safe-area-inset-top,0px));
-      width:clamp(56px,8.5vh,78px);aspect-ratio:1;border-radius:50%;background:var(--card);
+      width:clamp(56px,8.5vh,78px);aspect-ratio:1;border-radius:50%;font-family:var(--emoji);line-height:1;background:var(--card);
       box-shadow:0 6px 0 rgba(31,58,95,.25);font-size:clamp(26px,4.2vh,38px);display:flex;align-items:center;justify-content:center;padding:0}
     .vip-knap:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(31,58,95,.25)}
     .vip-ryd{right:max(14px,env(safe-area-inset-right,0px))}

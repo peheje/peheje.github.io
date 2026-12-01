@@ -107,7 +107,7 @@
       box-shadow:inset 0 -3px 0 #d99a1a,0 2px 0 #b97a12}
     .bg-moenter span.on{animation:bg-plop .4s}
     .bg-sig{position:absolute;top:calc(2vh + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));
-      width:clamp(52px,8.5vh,78px);aspect-ratio:1;border-radius:50%;background:var(--sun);box-shadow:0 6px 0 #d9a21a;
+      width:clamp(52px,8.5vh,78px);aspect-ratio:1;border-radius:50%;padding:0;line-height:1;display:flex;align-items:center;justify-content:center;font-family:var(--emoji);background:var(--sun);box-shadow:0 6px 0 #d9a21a;
       font-size:clamp(24px,4vh,38px);z-index:5}
     .bg-sig:active{transform:translateY(4px);box-shadow:0 2px 0 #d9a21a}
 

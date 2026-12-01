@@ -92,7 +92,7 @@
     .fd-stars span{opacity:.75;filter:grayscale(1) brightness(1.9) drop-shadow(0 2px 0 rgba(31,58,95,.25));transition:transform .3s,opacity .3s,filter .3s}
     .fd-stars span.on{opacity:1;filter:drop-shadow(0 2px 0 rgba(150,100,0,.35));transform:scale(1.15)}
     .fd-speak{position:absolute;top:calc(2vh + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));z-index:2;
-      width:clamp(56px,9vh,84px);aspect-ratio:1;border-radius:50%;background:var(--sun);box-shadow:0 6px 0 #d9a21a,0 10px 16px rgba(31,58,95,.14);font-size:clamp(26px,4.5vh,40px)}
+      width:clamp(56px,9vh,84px);aspect-ratio:1;border-radius:50%;padding:0;line-height:1;display:flex;align-items:center;justify-content:center;font-family:var(--emoji);background:var(--sun);box-shadow:0 6px 0 #d9a21a,0 10px 16px rgba(31,58,95,.14);font-size:clamp(26px,4.5vh,40px)}
     .fd-speak:active{transform:translateY(4px);box-shadow:0 2px 0 #d9a21a}
     .fd-prompt{text-align:center;font-weight:800;font-size:clamp(34px,min(7vh,13vw),72px);line-height:1.05;text-wrap:balance;min-height:1.1em;position:relative;z-index:1}
     .fd-grid{position:relative;z-index:1;flex:1;min-height:0;display:grid;gap:clamp(12px,2.5vh,28px);align-content:center;justify-content:center}

@@ -147,7 +147,7 @@
       border:max(2px,.09em) dashed #a9c3da;border-radius:.2em;background:#eef5fb}
     .vs-fundet .vs-form{width:1em;height:1em}
     .vs-rund{position:absolute;top:calc(2vh + env(safe-area-inset-top,0px));width:clamp(52px,8.5vh,78px);aspect-ratio:1;border-radius:50%;
-      font-size:clamp(24px,4vh,38px);z-index:5;display:grid;place-items:center;padding:0}
+      font-family:var(--emoji);font-size:clamp(24px,4vh,38px);line-height:1;z-index:5;display:grid;place-items:center;padding:0}
     .vs-sig{right:max(16px,env(safe-area-inset-right,0px));background:var(--sun);box-shadow:0 6px 0 #d9a21a}
     .vs-sig:active{transform:translateY(4px);box-shadow:0 2px 0 #d9a21a}
     .vs-menu-knap{right:calc(max(16px,env(safe-area-inset-right,0px)) + clamp(52px,8.5vh,78px) + 14px);background:var(--card);box-shadow:0 6px 0 rgba(31,58,95,.25)}

@@ -284,6 +284,7 @@
     .dd-tree.lille{right:auto;left:30%;bottom:42%;height:min(30%,34vw)}
     .dd-fern{position:absolute;width:clamp(150px,24vw,280px);display:block;overflow:visible;pointer-events:none}
     .dd-back{position:absolute;top:calc(2vh + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));width:clamp(56px,9vh,84px);aspect-ratio:1;
+      padding:0;line-height:1;display:flex;align-items:center;justify-content:center;font-family:var(--emoji);
       border-radius:50%;background:var(--card);box-shadow:0 5px 0 rgba(31,58,95,.25);font-size:clamp(26px,4.5vh,40px);z-index:900}
     .dd-back:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(31,58,95,.25)}
     .dd-dino{position:absolute;left:0;top:0;padding:0;background:none;will-change:transform}

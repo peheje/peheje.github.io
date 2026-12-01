@@ -37,7 +37,7 @@
     .bk-stjerner .on{transform:scale(1.15)}
     .bk-stjerner .on path{fill:#ffc93c;stroke:#e09a00;filter:drop-shadow(0 2px 0 rgba(176,110,0,.35))}
     .bk-sig{position:absolute;top:calc(2vh + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));
-      width:clamp(52px,8.5vh,78px);aspect-ratio:1;border-radius:50%;background:var(--sun);box-shadow:0 6px 0 #d9a21a;
+      width:clamp(52px,8.5vh,78px);aspect-ratio:1;border-radius:50%;padding:0;line-height:1;display:flex;align-items:center;justify-content:center;font-family:var(--emoji);background:var(--sun);box-shadow:0 6px 0 #d9a21a;
       font-size:clamp(24px,4vh,38px);z-index:7}
     .bk-sig:active{transform:translateY(4px);box-shadow:0 2px 0 #d9a21a}
 

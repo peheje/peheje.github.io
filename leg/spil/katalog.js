@@ -28,5 +28,6 @@ Spil.katalog([
   { "id": "dyrlaegen", "navn": "Dyrlægen", "ikon": "🩺", "farve": "#c8f0e4" },
   { "id": "lommelygten", "navn": "Lommelygten", "ikon": "🔦", "farve": "#b8c4f2" },
   { "id": "blomsterhaven", "navn": "Haven", "ikon": "🌷", "farve": "#d9f2cc" },
-  { "id": "sodavand", "navn": "Sodavand", "ikon": "🥤", "farve": "#ffe4b5" }
+  { "id": "sodavand", "navn": "Sodavand", "ikon": "🥤", "farve": "#ffe4b5" },
+  { "id": "isboden", "navn": "Isboden", "ikon": "🍦", "farve": "#ffd6ec" }
 ]);

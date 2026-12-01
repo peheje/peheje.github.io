@@ -931,7 +931,7 @@
     .rb{position:relative;height:100%;overflow:hidden;overflow:clip;background:#21170f;touch-action:none}
     .rb-c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
     .rb-knapper{position:absolute;z-index:5;top:calc(2vh + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));display:flex;gap:12px}
-    .rb-knap{width:clamp(56px,8.5vh,76px);aspect-ratio:1;border-radius:50%;background:var(--card);box-shadow:0 5px 0 rgba(31,58,95,.3);font-size:clamp(26px,4.2vh,38px)}
+    .rb-knap{width:clamp(56px,8.5vh,76px);aspect-ratio:1;border-radius:50%;padding:0;line-height:1;display:flex;align-items:center;justify-content:center;font-family:var(--emoji);background:var(--card);box-shadow:0 5px 0 rgba(31,58,95,.3);font-size:clamp(26px,4.2vh,38px)}
     .rb-knap:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(31,58,95,.3)}
     /* Banekortet: himmel foroven, jord forneden; banerne som bobler langs en sti */
     .rb-kort{position:absolute;inset:0;z-index:8;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y}

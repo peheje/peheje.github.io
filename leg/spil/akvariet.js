@@ -233,7 +233,7 @@
       --akk:clamp(60px,min(9vh,16vw),84px);--akp:clamp(28px,min(5.6vh,7.6vw),50px)}
     .ak canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
     .ak-knap{position:absolute;z-index:6;top:calc(2vh + env(safe-area-inset-top,0px));width:var(--akk);height:var(--akk);border-radius:50%;padding:0;
-      background:var(--card);box-shadow:0 5px 0 rgba(31,58,95,.25);font-size:calc(var(--akk) * .5);line-height:1;display:grid;place-items:center}
+      background:var(--card);box-shadow:0 5px 0 rgba(31,58,95,.25);font-family:var(--emoji);font-size:calc(var(--akk) * .5);line-height:1;display:grid;place-items:center}
     .ak-knap:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(31,58,95,.25)}
     .ak-bogknap,.ak-luk{right:max(16px,env(safe-area-inset-right,0px))}
     .ak-natknap{right:calc(max(16px,env(safe-area-inset-right,0px)) + var(--akk) + 12px)}
@@ -2350,7 +2350,7 @@
         <div class="ak-navn"></div>
         <div class="ak-haand"${haandVist ? " hidden" : ""}>👆</div>
         <div class="ak-bog" hidden><div class="ak-side"><span class="ak-titel">Akvariebog</span><div class="ak-gitter"></div></div><div class="ak-fakta" hidden></div>
-          <button class="ak-knap ak-luk" aria-label="Luk bogen">✕</button></div></div>`;
+          <button class="ak-knap ak-luk" aria-label="Luk bogen"><svg viewBox="0 0 24 24" width="48%" height="48%" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button></div></div>`;
       root = r.querySelector(".ak");
       bgCv = root.querySelector(".ak-bgc"); bg = bgCv.getContext("2d");
       cv = root.querySelector(".ak-cv"); cx = cv.getContext("2d");

@@ -64,7 +64,7 @@
 
     /* Lyden-igen-knap (hjem-knappen sidder fast oppe til venstre) */
     .pk-sig{position:absolute;z-index:12;top:calc(2vh + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));
-      width:clamp(52px,8.5vh,76px);aspect-ratio:1;border-radius:50%;background:var(--sun);
+      width:clamp(52px,8.5vh,76px);aspect-ratio:1;border-radius:50%;padding:0;line-height:1;display:flex;align-items:center;justify-content:center;font-family:var(--emoji);background:var(--sun);
       box-shadow:0 6px 0 #d9a21a;font-size:clamp(24px,4vh,36px)}
     .pk-sig:active{transform:translateY(4px);box-shadow:0 2px 0 #d9a21a}
 

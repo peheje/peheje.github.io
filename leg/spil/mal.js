@@ -276,7 +276,7 @@
       filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px rgba(31,58,95,.9))}
     .ma-outline{position:absolute;inset:0;z-index:2;pointer-events:none}
     .ma-outline svg{width:100%;height:100%;display:block;fill:none;stroke:#26364a;stroke-width:10;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
-    .ma-mus{position:absolute;z-index:4;top:clamp(10px,1.6vh,16px);right:clamp(10px,1.6vh,16px);
+    .ma-mus{position:absolute;z-index:4;top:clamp(10px,1.6vh,16px);right:clamp(10px,1.6vh,16px);font-family:var(--emoji);line-height:1;
       width:clamp(46px,7vh,62px);aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.86);
       box-shadow:0 4px 0 rgba(31,58,95,.16);font-size:clamp(20px,3.2vh,28px);display:grid;place-items:center;padding:0;
       transition:transform .12s,opacity .2s}
@@ -293,7 +293,7 @@
     .ma-mus-rng{width:clamp(120px,20vw,180px);height:36px;accent-color:#5ec2e6;cursor:pointer;margin:0}
     .ma-rail{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(5px,1.4vh,14px);flex:none}
     .ma-colors,.ma-tools{display:grid;grid-template-columns:repeat(2,auto);gap:clamp(4px,1vh,9px);justify-content:center}
-    .ma-color,.ma-tool{width:var(--sz);height:var(--sz);display:grid;place-items:center;padding:0;
+    .ma-color,.ma-tool{width:var(--sz);height:var(--sz);display:grid;place-items:center;padding:0;font-family:var(--emoji);
       font-size:calc(var(--sz)*.52);line-height:1;background:#fff;box-shadow:0 4px 0 rgba(31,58,95,.18);transition:transform .12s}
     .ma-color{border-radius:50%;box-shadow:0 4px 0 rgba(31,58,95,.18),inset 0 0 0 3px rgba(31,58,95,.14)}
     .ma-tool{border-radius:28%}
@@ -308,7 +308,8 @@
     .ma-mini{font-size:calc(var(--sz) * .28);line-height:1}
     .ma-tool[data-tool="thick"] .ma-mini{font-size:calc(var(--sz) * .56)}
     .ma-confirm{position:absolute;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none}
-    .ma-yes{pointer-events:auto;width:clamp(110px,22vh,190px);aspect-ratio:1;border-radius:50%;color:#fff;
+    .ma-yes{pointer-events:auto;width:clamp(110px,22vh,190px);aspect-ratio:1;border-radius:50%;color:#fff;padding:0;line-height:1;
+      display:flex;align-items:center;justify-content:center;
       font-size:clamp(56px,11vh,96px);background:radial-gradient(circle at 35% 30%,#a8f0b0,#43c463 62%,#2e9b46);
       box-shadow:0 10px 0 #1f7a34,0 0 0 9px rgba(255,255,255,.85);animation:ma-pulse 1s ease-in-out infinite}
     .ma-yes:active{transform:scale(.94)}
@@ -339,7 +340,7 @@
     .ma-dice span{font-size:clamp(16px,2.6vh,24px);font-weight:800}
     .ma-dice:active{transform:translateY(3px)}
     .ma-close{position:absolute;z-index:3;top:calc(1.5vh + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));
-      width:clamp(52px,8vh,72px);aspect-ratio:1;border-radius:50%;background:#fff;
+      width:clamp(52px,8vh,72px);aspect-ratio:1;border-radius:50%;padding:0;line-height:1;display:flex;align-items:center;justify-content:center;background:#fff;
       box-shadow:0 5px 0 rgba(31,58,95,.2);font-size:clamp(22px,3.6vh,32px)}
     .ma-sheet .ma-close{top:-14px;right:-10px}
     @media (max-width:620px){.ma-sheet-in{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -778,7 +779,7 @@
     closeGallery();
     const p = q(".ma-picker");
     if (kind === "stamp") {
-      p.innerHTML = `<div class="ma-sheet"><button class="ma-close" aria-label="Luk">✖</button>
+      p.innerHTML = `<div class="ma-sheet"><button class="ma-close" aria-label="Luk"><svg viewBox="0 0 24 24" width="48%" height="48%" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button>
         <div class="ma-sheet-in">${STAMPS.map((s, i) => `<button class="ma-pick" data-i="${i}" aria-label="Stempel">${s}</button>`).join("")}</div></div>`;
       p.querySelectorAll(".ma-pick").forEach(b => b.onclick = () => {
         stamp = STAMPS[+b.dataset.i];
@@ -792,7 +793,7 @@
       p.hidden = false;
       Spil.say("Stempler! Tryk på lærredet!", null, "mal-stempel");
     } else {
-      p.innerHTML = `<div class="ma-sheet"><button class="ma-close" aria-label="Luk">✖</button>
+      p.innerHTML = `<div class="ma-sheet"><button class="ma-close" aria-label="Luk"><svg viewBox="0 0 24 24" width="48%" height="48%" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button>
         <button class="ma-dice" aria-label="Vælg en tilfældig tegning">🎲<span>Overrask mig</span></button>
         <div class="ma-sheet-in">${OUTLINES.map(o => `<button class="ma-pick" data-k="${o.k}" aria-label="${o.navn}">
           <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${outlineArt(o.k)}</svg></button>`).join("")}</div></div>`;
@@ -962,7 +963,7 @@
     const url = gallery[i];
     if (!url) return;
     const b = q(".ma-big");
-    b.innerHTML = `<img src="${url}" alt="En af dine tegninger"><button class="ma-close" aria-label="Luk">✖</button>`;
+    b.innerHTML = `<img src="${url}" alt="En af dine tegninger"><button class="ma-close" aria-label="Luk"><svg viewBox="0 0 24 24" width="48%" height="48%" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button>`;
     b.hidden = false;
     b.querySelector(".ma-close").onclick = closeBig;
     b.onclick = ev => { if (ev.target === b) closeBig(); };
@@ -977,7 +978,7 @@
     gallery = liste || readGallery();
     const g = q(".ma-gal");
     g.hidden = false;
-    g.innerHTML = `<h2>Mine tegninger</h2><button class="ma-close" aria-label="Luk">✖</button>
+    g.innerHTML = `<h2>Mine tegninger</h2><button class="ma-close" aria-label="Luk"><svg viewBox="0 0 24 24" width="48%" height="48%" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button>
       <div class="ma-grid">${gallery.length
         ? gallery.map((d, i) => `<button class="ma-card" data-i="${i}" aria-label="Tegning"><img src="${d}" alt=""></button>`).join("")
         : `<div class="ma-empty">🎨</div>`}</div>`;

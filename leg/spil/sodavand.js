@@ -6,8 +6,23 @@
 // Ingen tabe-tilstand: effekterne klinger blidt af igen, og man kan altid blande en ny drink.
 (function () {
   const STI = "billeder/sodavand/";
+  const IB_STI = "billeder/isboden/";
   const GEM_KEY = "lk-sodavand";
   const KOMBO_IDS = ["jojo", "damp", "sursoed", "sovehop", "regnbue"];
+
+  const GUEST_PAIRS = [
+    ["kat", "hund"],
+    ["kanin", "pingvin"],
+    ["kat", "kanin"],
+    ["hund", "pingvin"]
+  ];
+
+  const PET_INFO = {
+    kat:     { name: "Kat",     dir: STI,    tag: "Miav! 🐱",    key: "sv-kat-toerstig",     say: "Miav! Jeg er tørstig! Bland en sjov sodavand til mig.", tone: [620, 780, 680] },
+    hund:    { name: "Hund",    dir: STI,    tag: "Vov! 🐶",     key: "sv-hund-toerstig",    say: "Vov! Må jeg smage en sjov sodavand?",                  tone: [280, 340, 260] },
+    kanin:   { name: "Kanin",   dir: IB_STI, tag: "Hop-hop! 🐰", key: "sv-kanin-toerstig",   say: "Hop-hop! Jeg er tørstig! Må jeg smage en sodavand?",   tone: [520, 660, 780] },
+    pingvin: { name: "Pingvin", dir: IB_STI, tag: "Pip-pip! 🐧", key: "sv-pingvin-toerstig", say: "Pip-pip! Kold sodavand er min livret!",                tone: [720, 880, 760] }
+  };
 
   const DRINKS = [
     { id: "sour",    label: "Sur citron",  nameKey: "sv-navn-sur",    ico: "🍋", color: "#ffe135", pose: "sour",   colFx: "sv-col-sour",   motFx: "sv-mot-sour",   key: "sv-sur",    say: "Uuuuh! Den er helt vildt sur!",       tag: "Uuuuh, SUR! 🍋",   sfx: "sour" },
@@ -21,7 +36,7 @@
   ];
 
   const ALL_KEYS = [
-    "sv-hej", "sv-mikser", "sv-cafe", "sv-kat-toerstig", "sv-hund-toerstig", "sv-vand", "sv-alle-kombo",
+    "sv-hej", "sv-mikser", "sv-cafe", "sv-kat-toerstig", "sv-hund-toerstig", "sv-kanin-toerstig", "sv-pingvin-toerstig", "is-skift-venner", "sv-vand", "sv-alle-kombo",
     "sv-kombo-jojo", "sv-kombo-damp", "sv-kombo-sursoed", "sv-kombo-sovehop", "sv-kombo-regnbue",
     ...DRINKS.map(d => d.key),
     ...DRINKS.map(d => d.nameKey)
@@ -71,13 +86,17 @@
     .sv-pill:active { transform: scale(0.93); }
     .sv-pill[hidden] { display: none; }
 
-    /* ==================== 2 SCENER ==================== */
+    /* ==================== 3 SCENER ==================== */
     .sv-view {
       position: absolute; inset: 0;
-      transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      visibility: visible;
+      transition: opacity 0.32s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
     }
-    .sv-view.out-left  { opacity: 0; pointer-events: none; transform: translateX(-6%); }
-    .sv-view.out-right { opacity: 0; pointer-events: none; transform: translateX(6%); }
+    .sv-view.out-left, .sv-view.out-right {
+      opacity: 0; pointer-events: none; visibility: hidden;
+      transform: scale(0.985);
+      transition: opacity 0.32s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.32s;
+    }
 
     /* ---------- SCENE 1: BLANDEBORDET (TRÆHYLDE MED 8 FLASKER) ---------- */
     .sv-lab {
@@ -86,16 +105,17 @@
     }
 
     .sv-shelves {
-      position: absolute; left: 0; right: 0; bottom: 58.8%; z-index: 6;
+      position: absolute; left: 0; right: 0; bottom: var(--sv-shelf-bottom, 58.8%); z-index: 6;
       display: flex; flex-direction: column; align-items: center; gap: 18px;
-      padding: 0 16px;
+      pointer-events: none;
     }
     .sv-shelf {
-      position: relative;
-      display: flex; align-items: flex-end; justify-content: center;
-      gap: clamp(6px, 1.6vw, 20px);
-      padding: 0 18px 0;
-      max-width: 900px; width: 78%;
+      position: relative; pointer-events: auto;
+      display: grid; grid-template-columns: repeat(8, minmax(0, 1fr));
+      align-items: end; justify-items: center;
+      gap: clamp(4px, 1vw, 14px);
+      padding: 0 10px;
+      width: var(--sv-shelf-width, min(900px, 76vw));
     }
     /* På iPad/desktop står flaskerne direkte på selve baggrundens tegnede træhylde */
     .sv-shelf::after { display: none; }
@@ -103,8 +123,8 @@
     .sv-bottle {
       position: relative; z-index: 2;
       background: none; border: none; padding: 0; cursor: pointer;
-      width: clamp(72px, 9.6vw, 112px);
-      display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px;
+      width: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px;
       transform-origin: center bottom;
       transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
       touch-action: manipulation;
@@ -124,7 +144,7 @@
       pointer-events: none;
     }
     .sv-bottle img {
-      width: 100%; height: clamp(92px, 13vw, 148px);
+      width: 100%; max-height: clamp(86px, 14vh, 144px);
       object-fit: contain; object-position: center bottom;
       pointer-events: none;
       filter: drop-shadow(0 6px 8px rgba(90, 52, 22, 0.22));
@@ -168,19 +188,26 @@
       transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     .sv-lab-cup.bump { transform: scale(1.09, 0.94); }
-    .sv-lab-cup svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 10px 16px rgba(74,46,27,0.2)); }
+    .sv-lab-cup svg { position: relative; z-index: 1; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 10px 16px rgba(74,46,27,0.2)); }
+    .sv-cup-rb::before {
+      content: ""; position: absolute; left: 50%; top: 52%; width: 122%; height: 86%;
+      transform: translate(-50%, -50%); border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,140,210,0.36) 0%, rgba(120,225,255,0.24) 55%, transparent 74%);
+      pointer-events: none; z-index: 0;
+    }
 
     .sv-rinse {
-      border: none; border-radius: 50%;
-      width: 66px; height: 66px; margin-bottom: 18px;
-      background: rgba(255,255,255,0.92);
-      font-size: 30px; cursor: pointer;
+      border: 3px solid #ffb8b0; border-radius: 20px;
+      width: 68px; height: 68px; margin-bottom: 14px; padding: 0; line-height: 1;
+      background: #ffe8e6;
+      font-family: var(--emoji); font-size: 28px; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 6px 16px rgba(74,46,27,0.16);
-      transition: transform 0.2s, opacity 0.25s;
+      box-shadow: 0 6px 14px rgba(74,46,27,0.14);
+      transition: transform 0.18s cubic-bezier(0.34,1.56,0.64,1), opacity 0.2s;
+      touch-action: manipulation;
     }
-    .sv-rinse.hide { opacity: 0; pointer-events: none; transform: scale(0.6); }
-    .sv-rinse:active { transform: scale(0.9); }
+    .sv-rinse.hide { opacity: 0; pointer-events: none; transform: scale(0.75); }
+    .sv-rinse:active { transform: scale(0.91); }
 
     /* Stor "Servér!" knap med mini-ikoner af Kat & Hund + pil (ingen tekst!) */
     .sv-serve {
@@ -208,15 +235,18 @@
       display: flex; flex-direction: column; justify-content: flex-end;
     }
     .sv-machines {
-      position: absolute; left: 0; right: 0; bottom: 58.8%; z-index: 6;
-      display: flex; align-items: flex-end; justify-content: center;
-      gap: clamp(14px, 3.6vw, 48px);
-      padding: 0 24px;
+      position: absolute; left: 50%; transform: translateX(-50%);
+      bottom: var(--sv-shelf-bottom, 58.8%); z-index: 6;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      align-items: end; justify-items: center;
+      gap: clamp(10px, 2.4vw, 36px);
+      width: var(--sv-shelf-width, min(900px, 76vw));
+      padding: 0 12px;
     }
     .sv-machine {
       position: relative; z-index: 2;
       background: none; border: none; padding: 0; cursor: pointer;
-      width: clamp(112px, 15vw, 192px);
+      width: 100%; max-width: 170px;
       display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 7px;
       transform-origin: center bottom;
       transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -225,14 +255,26 @@
     .sv-machine:hover { transform: translateY(-6px) scale(1.05); }
     .sv-machine:active { transform: scale(0.93); }
     .sv-machine img {
-      width: 100%; height: clamp(112px, 15vw, 188px);
+      width: 100%; max-height: clamp(100px, 16vh, 174px);
       object-fit: contain; object-position: center bottom;
       pointer-events: none;
       filter: drop-shadow(0 8px 10px rgba(90, 52, 22, 0.22));
     }
     .sv-machine.picked .sv-label {
-      background: #fff3b0; border-color: #f4a261;
+      background: #d8f8dc; border-color: #4ec964;
     }
+    .sv-machine-check {
+      position: absolute; top: 4px; right: 6px;
+      width: 28px; height: 28px; border-radius: 50%;
+      background: #3ec45d; color: #fff; border: 2px solid #fff;
+      font-size: 16px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.18);
+      opacity: 0; transform: scale(0.4);
+      transition: opacity 0.25s, transform 0.28s cubic-bezier(0.34,1.56,0.64,1);
+      pointer-events: none;
+    }
+    .sv-machine.picked .sv-machine-check { opacity: 1; transform: scale(1); }
     .sv-machine.sv-m-blend img { animation: sv-m-blend 0.11s linear infinite; }
     .sv-machine.sv-m-shake img { animation: sv-m-shake 0.24s ease-in-out infinite; }
     .sv-machine.sv-m-press img { animation: sv-m-press 0.42s ease-in-out 2; }
@@ -260,7 +302,7 @@
       position: relative; width: clamp(122px, 16.5vw, 156px); height: clamp(160px, 21.5vw, 206px);
       transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    .sv-mix-cup svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 10px 16px rgba(74,46,27,0.2)); }
+    .sv-mix-cup svg { position: relative; z-index: 1; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 10px 16px rgba(74,46,27,0.2)); }
     .sv-mix-cup.sv-cup-blend { animation: sv-m-blend 0.1s linear 9; }
     .sv-mix-cup.sv-cup-shake { animation: sv-m-shake 0.22s ease-in-out 4; }
     .sv-mix-cup.sv-cup-press { animation: sv-m-press 0.42s ease-in-out 2; }
@@ -275,20 +317,26 @@
     }
     .sv-mix-tag.show { transform: translateX(-50%) scale(1); }
 
-    /* ---------- INTERAKTIV MASKINE-STATION (OVERLAY I MIKSER-SCENEN) ---------- */
+    /* ---------- INTERAKTIV MASKINE-STATION (SAMME RUM I MIKSER-SCENEN) ---------- */
+    .sv-mixer .sv-machines, .sv-mixer .sv-counter { transition: opacity 0.24s ease; }
+    .sv-mixer.working .sv-machines { opacity: 0.28; pointer-events: none; }
+    .sv-mixer .sv-machine { transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease; }
+    .sv-mixer.working .sv-machine.in-use { opacity: 0; }
+    .sv-mixer.working .sv-counter { opacity: 0; pointer-events: none; }
+
     .sv-station {
       position: absolute; inset: 0; z-index: 19;
-      background: rgba(255, 246, 230, 0.84);
-      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-      padding: max(68px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+      background: transparent;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 12px;
+      padding: max(68px, env(safe-area-inset-top)) 20px max(26px, calc(env(safe-area-inset-bottom) + 18px));
       opacity: 0; pointer-events: none;
-      transition: opacity 0.28s ease;
+      transition: opacity 0.24s ease;
     }
     .sv-station.open { opacity: 1; pointer-events: auto; }
     .sv-st-close {
       position: absolute; top: max(76px, calc(env(safe-area-inset-top) + 64px)); right: max(16px, env(safe-area-inset-right));
-      border: none; border-radius: 50%; width: 54px; height: 54px;
+      border: none; border-radius: 50%; width: 54px; height: 54px; padding: 0; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
       background: rgba(255,255,255,0.95); color: #4a2e1b; font-size: 24px; font-weight: 900;
       cursor: pointer; box-shadow: 0 4px 12px rgba(74,46,27,0.15);
     }
@@ -512,7 +560,7 @@
     .sv-cup.nudge { animation: sv-cup-nudge 0.48s ease-in-out !important; }
     .sv-cup.dragging { transition: none; animation: none !important; cursor: grabbing; z-index: 18; }
     .sv-cup.empty { opacity: 0; pointer-events: none; animation: none !important; transform: translateX(-50%) scale(0.7); }
-    .sv-cup svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 8px 14px rgba(74,46,27,0.22)); }
+    .sv-cup svg { position: relative; z-index: 1; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 8px 14px rgba(74,46,27,0.22)); }
     @keyframes sv-cup-beckon {
       0%, 100% { transform: translateX(-50%) translateY(0) rotate(0deg); }
       45%      { transform: translateX(-50%) translateY(-8px) rotate(-3deg); }
@@ -638,9 +686,9 @@
 
     /* Telefon på højkant: 2 hylder med 4 flasker på hver, frit for 🏠-knappen */
     @media (max-width: 720px) {
-      .sv-top { padding-left: 72px; gap: 6px; }
-      .sv-stars { font-size: 15px; padding: 6px 10px; }
-      .sv-pill { min-height: 44px; padding: 0 12px; font-size: 14px; }
+      .sv-top { padding-left: 78px; gap: 6px; flex-wrap: wrap; }
+      .sv-stars { font-size: 14px; padding: 6px 9px; gap: 3px; }
+      .sv-pill { min-width: 44px; min-height: 44px; padding: 0 11px; font-size: 13px; white-space: nowrap; }
       .sv-lab, .sv-mixer {
         justify-content: space-between;
         background:
@@ -652,14 +700,14 @@
         margin-top: max(92px, calc(env(safe-area-inset-top) + 82px)); gap: 16px;
       }
       .sv-machines {
-        position: relative; bottom: auto;
+        position: relative; left: auto; transform: none; bottom: auto; width: 100%;
         margin-top: max(98px, calc(env(safe-area-inset-top) + 86px));
         display: grid; grid-template-columns: repeat(2, 1fr);
         justify-items: center; gap: 18px 12px; padding: 0 18px;
       }
       .sv-machine { width: 38vw; max-width: 150px; }
       .sv-machine img { height: 28vw; max-height: 112px; }
-      .sv-shelf { gap: 8px; padding: 0 10px 14px; width: 100%; }
+      .sv-shelf { display: flex; justify-content: center; gap: 8px; padding: 0 10px 14px; width: 100%; }
       .sv-shelf::after {
         display: block; content: ""; position: absolute; left: 4%; right: 4%; bottom: 0; height: 16px;
         background: linear-gradient(180deg, #e7b57c 0%, #d49a5d 70%, #b87e42 100%);
@@ -685,8 +733,10 @@
   const MAX_DRINK_MS = 2600;
   let root, alive, timers, intervals, mix, mixMethod, drinkMsLeft, saidForDrink, saidMixerIntro, pouring, mixing, scene, saved, dragState;
   let activeSlurpPet = null, slurpRaf = null, slurpMixSnapshot = null;
-  const petTimers = { kat: {}, hund: {} };
-  const drinkingPet = { kat: false, hund: false };
+  let guestPairIdx = 0;
+  const currentPets = () => GUEST_PAIRS[guestPairIdx];
+  const petTimers = { kat: {}, hund: {}, kanin: {}, pingvin: {} };
+  const drinkingPet = { kat: false, hund: false, kanin: false, pingvin: false };
 
   const later = (fn, ms) => { const id = setTimeout(() => alive && fn(), ms); timers.push(id); return id; };
   const every = (fn, ms) => { const id = setInterval(() => alive && fn(), ms); intervals.push(id); return id; };
@@ -720,6 +770,10 @@
 
   function playPourSound() {
     Spil.tone([340, 420, 520, 660, 780], 0.065, "sine");
+  }
+
+  function playBellChime() {
+    Spil.tone([880, 1175], 0.14, "sine");
   }
 
   function playFireWhoosh() {
@@ -829,13 +883,16 @@
     const isCafe = prefix === "svc";
     const isLab = prefix === "svl";
     const hasDrink = isCafe ? (mix.length > 0 && drinkMsLeft > 0) : (mix.length > 0);
+    const cupWrap = l0.closest(".sv-lab-cup, .sv-mix-cup, .sv-cup");
     if (!hasDrink) {
       l0.setAttribute("y", "116"); l1.setAttribute("y", "116"); l2.setAttribute("y", "116");
       if (foam) foam.setAttribute("opacity", "0");
       if (fizz) fizz.setAttribute("opacity", "0");
+      if (cupWrap) cupWrap.classList.remove("sv-cup-rb");
       return;
     }
     const isRb = new Set(mix.map(d => d.id)).size >= 3;
+    if (cupWrap) cupWrap.classList.toggle("sv-cup-rb", isRb);
     const blended = !isLab && (mixMethod === "blender" || mixMethod === "presser");
     if (blended) {
       const c0 = mix[0].color;
@@ -846,7 +903,7 @@
       const b2 = root.querySelector(`#${prefix}-b2`);
       if (b0) { b0.setAttribute("stop-color", c2); b1.setAttribute("stop-color", c1); b2.setAttribute("stop-color", c0); }
     }
-    const fill = (i) => isRb ? `url(#${prefix}-rb)` : blended ? `url(#${prefix}-blend)` : mix[i].color;
+    const fill = (i) => blended ? `url(#${prefix}-blend)` : mix[i].color;
 
     // I caféen synker væsken jævnt ned i takt med at dyrene slurper
     const frac = isCafe ? Math.max(0, drinkMsLeft / MAX_DRINK_MS) : 1;
@@ -879,7 +936,7 @@
     if (toMixer) toMixer.classList.toggle("hide", mix.length === 0);
 
     const hasCafeDrink = mix.length > 0 && drinkMsLeft > 0;
-    const anyDrinking = drinkingPet.kat || drinkingPet.hund;
+    const anyDrinking = Object.values(drinkingPet).some(Boolean);
     const cafeCup = root.querySelector(".sv-cup");
     const newBtn = root.querySelector(".sv-new-drink");
     if (cafeCup) {
@@ -913,6 +970,7 @@
     const mixer = root.querySelector(".sv-mixer");
     const cafe = root.querySelector(".sv-cafe");
     const resetBtn = root.querySelector(".sv-btn-reset");
+    const swapBtn = root.querySelector(".sv-btn-swap");
     const backBtn = root.querySelector(".sv-btn-back");
 
     lab.classList.remove("out-left", "out-right");
@@ -923,11 +981,13 @@
       mixer.classList.add("out-right");
       cafe.classList.add("out-right");
       resetBtn.hidden = true;
+      swapBtn.hidden = true;
       backBtn.hidden = true;
     } else if (next === "mixer") {
       lab.classList.add("out-left");
       cafe.classList.add("out-right");
       resetBtn.hidden = true;
+      swapBtn.hidden = true;
       backBtn.hidden = false;
       if (!saidMixerIntro) {
         saidMixerIntro = true;
@@ -941,11 +1001,12 @@
       lab.classList.add("out-left");
       mixer.classList.add("out-left");
       resetBtn.hidden = false;
+      swapBtn.hidden = false;
       backBtn.hidden = false;
       if (!saidCafeIntro && mix.length > 0 && drinkMsLeft > 0) {
         saidCafeIntro = true;
         later(() => {
-          if (scene === "cafe" && !drinkingPet.kat && !drinkingPet.hund && drinkMsLeft > 0) {
+          if (scene === "cafe" && !Object.values(drinkingPet).some(Boolean) && drinkMsLeft > 0) {
             Spil.say("Hvem skal smage din sodavand? Katten eller hunden?", null, "sv-cafe");
           }
         }, 350);
@@ -1043,6 +1104,11 @@
     stopBlendMotor();
     if (station && station.raf) cancelAnimationFrame(station.raf);
     if (station && station.el) station.el.remove();
+    if (root) {
+      const mx = root.querySelector(".sv-mixer");
+      if (mx) mx.classList.remove("working");
+      root.querySelectorAll(".sv-machine.in-use").forEach(b => b.classList.remove("in-use"));
+    }
     station = null;
     mixing = false;
   }
@@ -1121,16 +1187,7 @@
       </svg>`;
       hotspotHtml = `<div class="sv-hotspot hide" style="left:47%; top:82%; width:64px; height:64px;"></div>`;
     } else if (m.id === "shaker") {
-      overlaySvg = `<svg class="sv-st-liq" viewBox="0 0 100 173">
-        <defs>
-          <clipPath id="sv-sh-clip"><path d="M18 82 L82 82 L75 164 Q74 168 68 168 L32 168 Q26 168 25 164 Z"/></clipPath>
-        </defs>
-        <g clip-path="url(#sv-sh-clip)" opacity="0.88">
-          <rect class="sv-sh-l0" x="12" y="172" width="76" height="32" fill="${colors[0]}" style="transition: y 0.45s ease;"/>
-          <rect class="sv-sh-l1" x="12" y="172" width="76" height="30" fill="${colors[1]}" style="transition: y 0.45s ease;"/>
-          <rect class="sv-sh-l2" x="12" y="172" width="76" height="30" fill="${colors[2]}" style="transition: y 0.45s ease;"/>
-        </g>
-      </svg>`;
+      overlaySvg = "";
       hotspotHtml = `<div class="sv-hotspot hide" style="left:50%; top:58%; width:76px; height:76px;"></div>`;
     } else if (m.id === "presser") {
       overlaySvg = `<svg class="sv-st-liq" viewBox="0 0 100 105">
@@ -1155,7 +1212,7 @@
     const st = document.createElement("div");
     st.className = "sv-station";
     st.innerHTML = `
-      <button class="sv-st-close" type="button" aria-label="Luk">✕</button>
+      <button class="sv-st-close" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" width="46%" height="46%" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button>
       <div class="sv-st-hint">Hælder i ${m.label.toLowerCase()}...</div>
       <div class="sv-st-meter"><div class="sv-st-fill" style="background:linear-gradient(90deg, ${colors[0]}, ${colors[1]}, ${colors[2]})"></div></div>
       <div class="sv-st-stage">
@@ -1170,7 +1227,12 @@
         </div>
       </div>
     `;
-    root.querySelector(".sv-mixer").appendChild(st);
+    const mixerEl = root.querySelector(".sv-mixer");
+    const prevTag = mixerEl.querySelector(".sv-mix-tag");
+    if (prevTag) prevTag.classList.remove("show");
+    mixerEl.classList.add("working");
+    if (btnEl) btnEl.classList.add("in-use");
+    mixerEl.appendChild(st);
     requestAnimationFrame(() => st.classList.add("open"));
 
     const cupEl = st.querySelector(".sv-st-cup");
@@ -1272,6 +1334,7 @@
         // Maskinen vipper hen mod det tomme glas og hælder den færdige drink tilbage!
         later(() => {
           unitEl.classList.add("tilting");
+          streamEl.style.zIndex = "9";
           streamEl.style.background = colors[1];
           streamEl.style.left = "24%";
           streamEl.style.top = "36%";
@@ -1306,7 +1369,7 @@
       later(() => {
         if (!station) return;
         cupEl.style.left = "38.5%";
-        cupEl.style.bottom = "52px";
+        cupEl.style.bottom = "24px";
         cupEl.style.transform = "scale(0.74)";
         Spil.sfx.click();
       }, 120);
@@ -1325,9 +1388,10 @@
       }, 100);
       later(() => {
         if (!station) return;
+        streamEl.style.zIndex = "5";
         streamEl.style.left = "50%";
-        streamEl.style.top = "26%";
-        streamEl.style.height = "125px";
+        streamEl.style.top = "20%";
+        streamEl.style.height = "110px";
         streamEl.classList.add("on");
         playPourSound();
         setStationCupFill(cupEl, false, colors, null); // Glasset bliver tomt!
@@ -1720,7 +1784,38 @@
   /* ==================== DYR-TILSTAND & SERVERING ==================== */
   function setPose(pet, pose) {
     const img = root.querySelector(`#sv-img-${pet}`);
-    if (img) img.src = `${STI}${pet}-${pose}.webp`;
+    const info = PET_INFO[pet];
+    if (img && info) img.src = `${info.dir}${pet}-${pose}.webp`;
+  }
+
+  function renderGuests() {
+    const row = root.querySelector(".sv-row");
+    if (!row) return;
+    row.innerHTML = currentPets().map(pet => {
+      const info = PET_INFO[pet];
+      return `
+        <div class="sv-pet" id="sv-pet-${pet}" data-pet="${pet}" role="button" aria-label="${info.name}">
+          <div class="sv-tag" id="sv-tag-${pet}"></div>
+          <div class="sv-shadow"></div>
+          <div class="sv-motion"><img class="sv-img" id="sv-img-${pet}" src="${info.dir}${pet}-idle.webp" alt="${info.name}" draggable="false"></div>
+        </div>
+      `;
+    }).join("");
+    currentPets().forEach(pet => {
+      const el = root.querySelector(`#sv-pet-${pet}`);
+      if (el) el.onclick = () => onPetTap(pet);
+    });
+  }
+
+  function renderServeIcons() {
+    const btn = root.querySelector(".sv-serve-cafe");
+    if (!btn) return;
+    const [p1, p2] = currentPets();
+    btn.innerHTML = `
+      <img src="${PET_INFO[p1].dir}${p1}-idle.webp" alt="">
+      <img src="${PET_INFO[p2].dir}${p2}-idle.webp" alt="">
+      <span class="arr">➜</span>
+    `;
   }
 
   function clearPetOverlays(slot) {
@@ -1769,13 +1864,10 @@
   function onPetTap(pet) {
     if (!alive || drinkingPet[pet]) return;
     const slot = root.querySelector(`#sv-pet-${pet}`);
-    Spil.tone(pet === "kat" ? [620, 780, 680] : [280, 340, 260], 0.08, "triangle");
-    showTag(pet, pet === "kat" ? "Miav! 🐱" : "Vov! 🐶");
-    Spil.say(
-      pet === "kat" ? "Miav! Jeg er tørstig! Bland en sjov sodavand til mig." : "Vov! Må jeg smage en sjov sodavand?",
-      null,
-      pet === "kat" ? "sv-kat-toerstig" : "sv-hund-toerstig"
-    );
+    const info = PET_INFO[pet];
+    Spil.tone(info.tone, 0.08, "triangle");
+    showTag(pet, info.tag);
+    Spil.say(info.say, null, info.key);
     Spil.burstAt(slot, "💖");
     // Hvis der står et glas klar på bordet, lad det hoppe lidt som et venligt vink om at trække det hen til dyret
     if (mix.length > 0 && drinkMsLeft > 0) {
@@ -1968,14 +2060,30 @@
     petTimers[pet].calm = later(() => calmPet(pet), varighed);
   }
 
+  function swapGuests() {
+    if (!alive) return;
+    if (activeSlurpPet) stopSlurping(activeSlurpPet, false);
+    Object.keys(PET_INFO).forEach(p => { clearPetLoops(p); drinkingPet[p] = false; });
+    const fx = root.querySelector(".sv-fx");
+    if (fx) fx.innerHTML = "";
+    root.querySelector(".sv-banner").classList.remove("show");
+    guestPairIdx = (guestPairIdx + 1) % GUEST_PAIRS.length;
+    renderGuests();
+    renderServeIcons();
+    playBellChime();
+    Spil.say("Ding-dong! Nye venner på besøg!", null, "is-skift-venner");
+    syncAllUI();
+  }
+
   function resetPets() {
     if (!alive) return;
     if (activeSlurpPet) stopSlurping(activeSlurpPet, false);
-    drinkingPet.kat = false; drinkingPet.hund = false;
+    Object.keys(PET_INFO).forEach(p => { drinkingPet[p] = false; });
     root.querySelector(".sv-banner").classList.remove("show");
-    ["kat", "hund"].forEach(pet => {
+    currentPets().forEach(pet => {
       clearPetLoops(pet);
       const slot = root.querySelector(`#sv-pet-${pet}`);
+      if (!slot) return;
       clearPetOverlays(slot);
       slot.className = "sv-pet";
       setPose(pet, "idle");
@@ -1986,10 +2094,11 @@
     syncAllUI();
   }
 
-  /* Træk glasset tæt på katten eller hunden — de drikker automatisk når det kommer tæt på! */
+  /* Træk glasset tæt på en ven — de drikker automatisk når det kommer tæt på! */
   function petAtPoint(x, y) {
-    for (const pet of ["kat", "hund"]) {
+    for (const pet of currentPets()) {
       const el = root.querySelector(`#sv-pet-${pet}`);
+      if (!el) continue;
       const r = el.getBoundingClientRect();
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return pet;
     }
@@ -2011,14 +2120,15 @@
     const cup = root.querySelector(".sv-cup");
     const sr = dragState.sr;
     const hit = petAtPoint(e.clientX, e.clientY);
-
-    const tilt = hit === "kat" ? -24 : hit === "hund" ? 24 : 0;
+    const [p1, p2] = currentPets();
+    const tilt = hit === p1 ? -24 : hit === p2 ? 24 : 0;
     cup.style.left = (e.clientX - sr.left) + "px";
     cup.style.bottom = (sr.bottom - e.clientY - 40) + "px";
     cup.style.transform = `translateX(-50%) rotate(${tilt}deg) scale(1.06)`;
 
-    ["kat", "hund"].forEach(pet => {
-      root.querySelector(`#sv-pet-${pet}`).classList.toggle("drop-over", pet === hit);
+    currentPets().forEach(pet => {
+      const el = root.querySelector(`#sv-pet-${pet}`);
+      if (el) el.classList.toggle("drop-over", pet === hit);
     });
 
     if (hit !== activeSlurpPet) {
@@ -2034,7 +2144,10 @@
     dragState = null;
 
     if (activeSlurpPet) stopSlurping(activeSlurpPet, true);
-    ["kat", "hund"].forEach(pet => root.querySelector(`#sv-pet-${pet}`).classList.remove("drop-over"));
+    currentPets().forEach(pet => {
+      const el = root.querySelector(`#sv-pet-${pet}`);
+      if (el) el.classList.remove("drop-over");
+    });
     cup.style.left = "50%"; cup.style.bottom = ""; cup.style.transform = "";
     syncAllUI();
   }
@@ -2074,11 +2187,11 @@
       ["bg-vaerksted.webp?v=4k", "bg-cafe.webp?v=4k"].forEach(f => { const i = new Image(); i.src = `${STI}${f}`; });
       DRINKS.forEach(d => { const i = new Image(); i.src = `${STI}flaske-${d.id}.webp`; });
       MACHINES.forEach(m => { const i = new Image(); i.src = `${STI}maskine-${m.id}.webp`; });
-      ["kat", "hund"].forEach(p => ["idle","drink","sour","happy","sleepy"].forEach(m => { const i = new Image(); i.src = `${STI}${p}-${m}.webp`; }));
+      Object.entries(PET_INFO).forEach(([p, info]) => ["idle","drink","sour","happy","sleepy"].forEach(m => { const i = new Image(); i.src = `${info.dir}${p}-${m}.webp`; }));
 
       alive = true; timers = []; intervals = []; mix = []; mixMethod = null; drinkMsLeft = 0; saidForDrink = false; pouring = false; mixing = false; dragState = null;
       activeSlurpPet = null; slurpRaf = null; slurpMixSnapshot = null;
-      drinkingPet.kat = false; drinkingPet.hund = false;
+      Object.keys(PET_INFO).forEach(p => { drinkingPet[p] = false; });
       scene = "lab"; saidMixerIntro = false; saidCafeIntro = false;
       saved = loadSaved();
 
@@ -2087,6 +2200,7 @@
           <div class="sv-top">
             <div class="sv-stars" aria-label="Hemmelige blandinger"></div>
             <button class="sv-pill sv-btn-back" type="button" hidden aria-label="Tilbage til hylden">🧪 Hylde</button>
+            <button class="sv-pill sv-btn-swap" type="button" hidden aria-label="Skift venner">🔔 Venner</button>
             <button class="sv-pill sv-btn-reset" type="button" hidden aria-label="Giv frisk vand">💧 Vand</button>
           </div>
 
@@ -2094,7 +2208,7 @@
           <div class="sv-view sv-lab">
             <div class="sv-shelves"></div>
             <div class="sv-counter">
-              <button class="sv-rinse hide" type="button" aria-label="Tøm glasset">💧</button>
+              <button class="sv-rinse hide" type="button" aria-label="Tøm glasset">🗑️</button>
               <div class="sv-lab-cup">${cupSvgMarkup("svl")}</div>
               <button class="sv-serve sv-to-mixer hide" type="button" aria-label="Videre til mikseren">
                 <img src="${STI}maskine-blender.webp" alt="">
@@ -2108,6 +2222,7 @@
             <div class="sv-machines">
               ${MACHINES.map(m => `
                 <button class="sv-machine" type="button" data-machine="${m.id}" aria-label="${m.label}">
+                  <span class="sv-machine-check" aria-hidden="true">✓</span>
                   <span class="sv-label">${m.label}</span>
                   <img src="${STI}maskine-${m.id}.webp" alt="" draggable="false">
                 </button>
@@ -2118,29 +2233,14 @@
                 <div class="sv-mix-tag"></div>
                 ${cupSvgMarkup("svm")}
               </div>
-              <button class="sv-serve sv-serve-cafe" type="button" aria-label="Servér for katten og hunden">
-                <img src="${STI}kat-idle.webp" alt="">
-                <img src="${STI}hund-idle.webp" alt="">
-                <span class="arr">➜</span>
-              </button>
+              <button class="sv-serve sv-serve-cafe" type="button" aria-label="Servér for vennerne"></button>
             </div>
           </div>
 
           <!-- SCENE 3: CAFÉ-BORDET -->
           <div class="sv-view sv-cafe out-right">
             <div class="sv-banner"></div>
-            <div class="sv-row">
-              <div class="sv-pet" id="sv-pet-kat" data-pet="kat" role="button" aria-label="Kat">
-                <div class="sv-tag" id="sv-tag-kat"></div>
-                <div class="sv-shadow"></div>
-                <div class="sv-motion"><img class="sv-img" id="sv-img-kat" src="${STI}kat-idle.webp" alt="Kat" draggable="false"></div>
-              </div>
-              <div class="sv-pet" id="sv-pet-hund" data-pet="hund" role="button" aria-label="Hund">
-                <div class="sv-tag" id="sv-tag-hund"></div>
-                <div class="sv-shadow"></div>
-                <div class="sv-motion"><img class="sv-img" id="sv-img-hund" src="${STI}hund-idle.webp" alt="Hund" draggable="false"></div>
-              </div>
-            </div>
+            <div class="sv-row"></div>
             <div class="sv-cup empty" aria-label="Sodavandsglas">${cupSvgMarkup("svc")}</div>
             <button class="sv-new-drink" type="button" aria-label="Bland ny drink">🥤 Ny drink!</button>
             <div class="sv-fx"></div>
@@ -2148,11 +2248,26 @@
         </div>
       `;
       root = r.querySelector(".sv");
+      function alignShelf() {
+        const W = window.innerWidth, H = window.innerHeight;
+        if (W <= 720) {
+          root.style.removeProperty("--sv-shelf-bottom");
+          root.style.removeProperty("--sv-shelf-width");
+          return;
+        }
+        const scale = Math.max(W / 5504, H / 3072);
+        root.style.setProperty("--sv-shelf-bottom", Math.round(3072 * 0.588 * scale) + "px");
+        root.style.setProperty("--sv-shelf-width", Math.min(W - 32, Math.round(5504 * 0.675 * scale)) + "px");
+      }
+      alignShelf();
       renderStars();
       buildShelves();
+      renderGuests();
+      renderServeIcons();
 
       let lastNarrow = window.innerWidth <= 720;
       onResize = () => {
+        alignShelf();
         const nowNarrow = window.innerWidth <= 720;
         if (nowNarrow !== lastNarrow) { lastNarrow = nowNarrow; buildShelves(); }
       };
@@ -2181,11 +2296,9 @@
         goScene("cafe");
       };
       root.querySelector(".sv-btn-back").onclick = () => { Spil.sfx.click(); goScene("lab"); };
+      root.querySelector(".sv-btn-swap").onclick = swapGuests;
       root.querySelector(".sv-new-drink").onclick = () => { Spil.sfx.click(); goScene("lab"); };
       root.querySelector(".sv-btn-reset").onclick = resetPets;
-
-      root.querySelector("#sv-pet-kat").onclick = () => onPetTap("kat");
-      root.querySelector("#sv-pet-hund").onclick = () => onPetTap("hund");
 
       const cup = root.querySelector(".sv-cup");
       cup.addEventListener("pointerdown", onCupDown);
@@ -2214,7 +2327,7 @@
       if (onResize) { window.removeEventListener("resize", onResize); onResize = null; }
       timers.forEach(clearTimeout);
       intervals.forEach(clearInterval);
-      clearPetLoops("kat"); clearPetLoops("hund");
+      Object.keys(PET_INFO).forEach(clearPetLoops);
       timers = []; intervals = []; dragState = null;
     }
   });
