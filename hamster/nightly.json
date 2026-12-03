@@ -736,6 +736,29 @@
           }
         ]
       }
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Frost has blurred the round window into milky swirls, and I have no wish to step outside. Would you look at the weather along the lane for me?",
+      "extras": [
+        "Only a thin waning crescent moon remains now, rising late before dawn like a paring of silver.",
+        "Thursday surrendered its daylight before half past three, leaving the lane to damp cobbles and streetlamps.",
+        "The beeswax saucer and the two jam-sealed envelopes sit quietly behind my chipped blue teacup, unhurried by winter.",
+        "The mole next door must be stewing dried pears; a sweet, warm scent drifted softly under the skirting board.",
+        "I gave the going-out hat a quick brush by the peg, though it seems content to stay indoors till morning."
+      ],
+      "note": {
+        "text": "When daylight grows brief, a warm kettle and a dry sill are half a kingdom.",
+        "source": "Found under the door"
+      },
+      "quest": {
+        "kind": "weather",
+        "done": "Thank you. I have told the stove and my wool socks what sort of evening waits outside, and both approve of staying in.",
+        "keepsake": {
+          "name": "A frost-pressed alder cone",
+          "description": "A tiny dark alder cone stiff with rime, found wedged beside the outer doorframe after dusk."
+        }
+      }
     }
   ]
 }
