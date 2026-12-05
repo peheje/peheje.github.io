@@ -151,11 +151,6 @@
           <button class="st-indsaet">📥 Hent fra indsat tekst</button></div>
         <textarea class="st-tekst" placeholder="Indsæt teksten her (eller den kopierede tekst vises her)" spellcheck="false"></textarea>
         <p class="st-besked" role="status"></p></div>
-      <div class="st-kort st-fjern"><h3>🍽️ Fjernbetjening (par tablet)</h3>
-        <p class="st-fjern-status" style="margin:0 0 10px;font:500 15px/1.4 system-ui,sans-serif;opacity:.8"></p>
-        <input class="st-fjern-in" placeholder="Indsæt parrings-link fra foraeldre.html" spellcheck="false" style="width:100%;box-sizing:border-box;padding:10px;border-radius:12px;border:2px solid rgba(31,58,95,.2);font:14px system-ui,sans-serif;margin-bottom:10px">
-        <div class="st-knapper"><button class="st-fjern-gem">🔗 Par denne enhed</button></div>
-        <p class="st-fjern-msg" role="status" style="min-height:1.2em;margin:6px 0 0;font:700 14px system-ui,sans-serif"></p></div>
       <div class="st-knapper"><button class="st-opdater">🔄 Opdater app (tøm cache)</button>
         <button class="st-nul" style="margin-top:0">Nulstil statistik</button></div></div>`;
     document.body.appendChild(el);
@@ -166,7 +161,6 @@
     tegnUge(antalDage);
     el.querySelectorAll(".st-faner button").forEach(b => { b.onclick = () => tegnUge(Number(b.dataset.n)); });
     flyt(el);
-    parFjern(el);
     menuValg(el);
     el.querySelector(".st-opdater").onclick = async () => {
       const btn = el.querySelector(".st-opdater");
@@ -180,7 +174,7 @@
           const ks = await caches.keys();
           await Promise.all(ks.map(k => caches.delete(k)));
         }
-        await Promise.all(["./", "shared.js", "spil/katalog.js", "statistik.js", "fjernbetjening.js"].map(u => fetch(u, { cache: "reload" })));
+        await Promise.all(["./", "shared.js", "spil/katalog.js", "statistik.js"].map(u => fetch(u, { cache: "reload" })));
       } catch (e) {}
       location.replace(location.pathname + "?v=" + Date.now());
     };
@@ -247,26 +241,6 @@
       };
     });
     tegn();
-  }
-
-  function parFjern(el) {
-    const q = s => el.querySelector(s), st = q(".st-fjern-status"), inp = q(".st-fjern-in"), msg = q(".st-fjern-msg");
-    const har = () => !!(localStorage.getItem("lk-fjern-url") && localStorage.getItem("lk-fjern-token"));
-    st.textContent = har() ? "Status: Parret ✅ (lytter efter beskeder)" : "Status: Ikke parret endnu";
-    q(".st-fjern-gem").onclick = () => {
-      let v = (inp.value || "").trim();
-      const idx = v.indexOf("#fjern=");
-      if (idx !== -1) v = v.slice(idx + 7);
-      try { v = decodeURIComponent(v); } catch (e) {}
-      const [u, t] = v.split("|");
-      if (!u || !t || !/^https?:\/\//.test(u)) {
-        msg.textContent = "Ugyldigt parrings-link."; msg.style.color = "#b33"; return;
-      }
-      localStorage.setItem("lk-fjern-url", u.replace(/\/+$/, ""));
-      localStorage.setItem("lk-fjern-token", t.trim());
-      msg.textContent = "Parret! Genindlæser …"; msg.style.color = "#2a7a3a";
-      setTimeout(() => location.reload(), 600);
-    };
   }
 
   // Hold fingeren på overskriften i menuen i 1,5 sekund

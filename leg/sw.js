@@ -2,7 +2,7 @@
 // Relative stier gør, at den virker både på localhost (/) og GitHub Pages (/leg/).
 // Ved publicering erstatter scripts/publiser-github-pages.mjs automatisk CACHE med git-hashet,
 // så opdaterede lyde, billeder og spil slår igennem af sig selv på iPads.
-const CACHE = "legekassen-365f97b";
+const CACHE = "legekassen-785a097";
 const NET_TIMEOUT_MS = 2000;
 const KERNE = [
   "./",
@@ -11,7 +11,6 @@ const KERNE = [
   "./shared.js",
   "./spil/katalog.js",
   "./statistik.js",
-  "./fjernbetjening.js",
   "./manifest.webmanifest",
 ];
 
@@ -126,13 +125,11 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // Cachér ALDRIG cross-origin kald (fx Cloud Run SSE i fjernbetjening.js)
+  // Cachér ALDRIG cross-origin kald
   if (url.origin !== self.location.origin) return;
 
-  // Cachér ikke foraeldre.html (kræver live-forbindelse til fjernbetjening)
   const base = new URL("./", self.registration.scope).pathname;
   const rel = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname.replace(/^\/+/, "");
-  if (rel === "foraeldre.html") return;
 
   // Tredjepartsbiblioteker (versionsnummer i filnavn): cache-first
   if (/^vendor\//.test(rel)) {

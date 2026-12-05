@@ -10,15 +10,20 @@
 //    Tryk, så løfter en hvirvelvind den op i luften igen, og man flyver videre.
 // Ingen tabe-tilstand: man kan ikke styrte, kun lande.
 (function () {
-  const R = 175, S = 470;          // øens radius og terrænets størrelse
+  const R = 1150, S = 2600;         // øhavets radius og terrænets størrelse
   const FART = 10.5;               // grundfart fremad
-  const SYNK = .85;                // hvor hurtigt ræven daler (lavt, så man kan blive ved med at svæve)
-  const LOEFT = 7.5;               // vindsøjlernes løft
+  const SYNK = 1.15;               // hvor hurtigt ræven daler (daler støt, medmindre man bruger fart/opdrift)
+  const LOEFT = 9.5;               // vindsøjlernes løft
   const DREJ = 1.2;                // drejehastighed (radianer/s)
-  const LOFT = 100;                // højere op end det løfter vinden ikke
+  const LOFT = 125;                // højere op end det løfter vinden ikke
   const TOP = { x: -18, z: -26 };  // bjergtoppen, hvor man starter
-  const SOL = [-.5, .42, -.75];    // retning mod solen
-  const VINDE = [[34, -62], [-72, 18], [58, 38], [-22, 84], [104, -12], [-112, -64], [10, 20]];
+  const SOL = [-.25, .93, -.26];    // høj solretning, så skygger ikke strækker sig langt ned ad stejle skråninger
+  const VINDE = [
+    [34, -62], [-72, 18], [58, 38], [-22, 84], [104, -12], [-112, -64],
+    [-310, 230], [-620, 480], [-510, 560], [-740, 390],
+    [340, 90], [680, 180], [790, 290], [740, 40],
+    [120, -340], [240, -680], [380, -760], [110, -740]
+  ];
   const PIV = 4.6;                 // ræven hænger og svinger om dette punkt under skærmen
   const CELLER = 7, UNDER = 2, KORDE = 6, SPAN = 1.0, RR = 3.6, TOPH = 4.9; // skærmens form
   const SKAERMFARVER = ["#ff8a7a", "#ffb877", "#ffe07a", "#9ee39a", "#7cc8f2", "#a99cf2", "#f59ac8"];
@@ -28,16 +33,16 @@
   const BESOEGT = "lk-svaev-besoegt";
   const MOELLE_IKON = `<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block"><path d="M12 12 9 3.5a3 3 0 0 1 5.5 0Z" fill="#ffe07a" stroke="#3d2b3d" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 12 20.5 9a3 3 0 0 1 0 5.5Z" fill="#7cc8f2" stroke="#3d2b3d" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 12 15 20.5a3 3 0 0 1-5.5 0Z" fill="#ff8a7a" stroke="#3d2b3d" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 12 3.5 15a3 3 0 0 1 0-5.5Z" fill="#9ee39a" stroke="#3d2b3d" stroke-width="1.3" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.2" fill="#8b5e4a" stroke="#3d2b3d" stroke-width="1.2"/></svg>`;
   const VARTEGN_DEF = [
-    { id: "fyrtaarn",   ikon: "🗼", farve: "#ff8a7a", krav: 5,  x: 52,   z: 118, radius: 28, nyKey: "svaev-ny-fyrtaarn",   nyTekst: "Se! Der er kommet et fyrtårn på øen!",        landKey: "svaev-ved-fyrtaarn",   landTekst: "Hej fyrtårn! Se hvordan lyset drejer rundt!", emoji: "✨⭐🌊✨⭐" },
-    { id: "lejrbaal",   ikon: "🔥", farve: "#ffb877", krav: 10, x: -50,  z: 58,  radius: 28, nyKey: "svaev-ny-lejrbaal",   nyTekst: "Se! Der er kommet et lejrbål på øen!",        landKey: "svaev-ved-lejrbaal",   landTekst: "Hej lejrbål! Her er dejligt varmt!",          emoji: "🔥✨⭐🔥✨" },
-    { id: "vindmoelle", ikon: MOELLE_IKON, farve: "#9ee39a", krav: 15, x: 75,   z: 57,  radius: 28, nyKey: "svaev-ny-vindmoelle", nyTekst: "Se! Der er kommet en vindmølle på bakken!",   landKey: "svaev-ved-vindmoelle", landTekst: "Hej vindmølle! Se hvor hurtigt den drejer!",  emoji: "🌬️✨🌼⭐✨" },
-    { id: "luftballon", ikon: "🎈", farve: "#f59ac8", krav: 20, x: 76,   z: -80, radius: 28, nyKey: "svaev-ny-luftballon", nyTekst: "Se! Der er kommet en stor luftballon på øen!", landKey: "svaev-ved-luftballon", landTekst: "Hej luftballon! Den hopper af glæde!",        emoji: "🎈✨⭐🎈✨" },
-    { id: "sejlbaad",   ikon: "⛵", farve: "#7cc8f2", krav: 25, x: -128, z: 52,  radius: 30, nyKey: "svaev-ny-sejlbaad",   nyTekst: "Se! Der er kommet en sejlbåd ved stranden!",  landKey: "svaev-ved-sejlbaad",   landTekst: "Hej sejlbåd! God vind på vandet!",            emoji: "⛵💧✨⭐🌊" }
+    { id: "fyrtaarn",   ikon: "🗼", farve: "#ff8a7a", krav: 10,  x: 52,   z: 118, radius: 28, nyKey: "svaev-ny-fyrtaarn",   nyTekst: "Se! Der er kommet et fyrtårn på øen!",        landKey: "svaev-ved-fyrtaarn",   landTekst: "Hej fyrtårn! Se hvordan lyset drejer rundt!", emoji: "✨⭐🌊✨⭐" },
+    { id: "lejrbaal",   ikon: "🔥", farve: "#ffb877", krav: 25,  x: -50,  z: 58,  radius: 28, nyKey: "svaev-ny-lejrbaal",   nyTekst: "Se! Der er kommet et lejrbål på øen!",        landKey: "svaev-ved-lejrbaal",   landTekst: "Hej lejrbål! Her er dejligt varmt!",          emoji: "🔥✨⭐🔥✨" },
+    { id: "vindmoelle", ikon: MOELLE_IKON, farve: "#9ee39a", krav: 45,  x: 75,   z: 57,  radius: 28, nyKey: "svaev-ny-vindmoelle", nyTekst: "Se! Der er kommet en vindmølle på bakken!",   landKey: "svaev-ved-vindmoelle", landTekst: "Hej vindmølle! Se hvor hurtigt den drejer!",  emoji: "🌬️✨🌼⭐✨" },
+    { id: "luftballon", ikon: "🎈", farve: "#f59ac8", krav: 70,  x: 76,   z: -80, radius: 28, nyKey: "svaev-ny-luftballon", nyTekst: "Se! Der er kommet en stor luftballon på øen!", landKey: "svaev-ved-luftballon", landTekst: "Hej luftballon! Den hopper af glæde!",        emoji: "🎈✨⭐🎈✨" },
+    { id: "sejlbaad",   ikon: "⛵", farve: "#7cc8f2", krav: 100, x: -128, z: 52,  radius: 30, nyKey: "svaev-ny-sejlbaad",   nyTekst: "Se! Der er kommet en sejlbåd ved stranden!",  landKey: "svaev-ved-sejlbaad",   landTekst: "Hej sejlbåd! God vind på vandet!",            emoji: "⛵💧✨⭐🌊" }
   ];
-  // 8 smukke steder rundt om på øen, som regnbueringen flytter mellem for at lokke til at udforske nye steder
+  // 10 steder rundt om i øhavet (på tværs af alle 4 øer), som regnbueringen flytter mellem
   const RING_STEDER = [
     [48, 102], [-54, 62], [74, 48], [72, -74],
-    [-112, 46], [-95, -52], [12, -108], [108, -8]
+    [-620, 480], [-750, 390], [680, 180], [790, 290], [240, -680], [370, -760]
   ];
   const ROS = ["ros-0", "ros-1", "ros-2", "ros-3", "ros-4"];
   const roligt = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
@@ -107,14 +112,14 @@
     @media (prefers-reduced-motion:reduce){.sv-vent-ikon,.sv-knap,.sv-stj.pop,.sv-stempel.ny,.sv-stempel.pop,.sv-kompas.naer{animation:none}}
   `);
 
-  let T, root, alive, timers, raf, cv, renderer, scene, camera, envTex, sol, himmel, tidU, gradient;
+  let T, root, alive, timers, raf, cv, renderer, scene, camera, envTex, sol, himmel, tidU, gradient, maleri;
   let raev, rig, indre, raevPivot, krop, hoved, oejne = [], oerer = [], ben = [], hale, halePivot, toerklaede;
-  let skaermGeo, skaermMesh, snorGeo, spor, striber, vindPunkter, vindData, hvirvelPunkter, skyGrp, fugle, stjerner, vartegn = [], himmelRing = null;
+  let skaermGeo, skaermMesh, snorGeo, spor, striber, vindPunkter, vindData, hvirvelPunkter, skimPunkter, skyGrp, fugle, stjerner, vartegn = [], himmelRing = null;
   let tex = [], matCache = {};
   let fase, p, yaw, yawFart, vy, fart, bank, faseTid, sidstTid, landetI, landetVed = 0, ventOp = 700, kigYaw = 0, kigPitch = 0, kamPos, kamSe, kamRul, fov, fovKick;
   let kol = 1, svR = { x: 0, v: 0 }, svP = { x: 0, v: 0 }, haleS = { x: 0, v: 0 }, iVind = false, blink = 0, naesteBlink = 3;
   let finger = null, taster = { v: false, h: false, n: false, o: false, dyk: false }, styr = 0, styrTid = 0, flyveTid = 0;
-  let laen = 0, kropLaen = 0, kropHop = 0;   // læn frem (+) / tilbage (-)
+  let laen = 0, kropLaen = 0, kropHop = 0, skimEff = 0, skyEff = 0;   // læn frem (+) / tilbage (-) + ground/sky-effekt
   let sagt = {}, antalOp = 0, antalStj = 0, ventLyd = 0, naesteForan = 0, besoegt = new Set(), ringSidste = [];
   let lyd = null, musikTil = true;
   const MUSIK = "lk-svaev-musik";
@@ -123,7 +128,73 @@
   const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const klem = (x, a, b) => Math.max(a, Math.min(b, x));
 
-  /* ---------- Øen: højde som funktion af (x, z) ---------- */
+  /* ---------- Øhavet: start-ø + 3 store, vidt forskellige øer (3-4x areal) ---------- */
+  const OEER = [
+    { id: "eng",    x: 0,    z: 0,    r: 175 },
+    { id: "oerken", x: -620, z: 480,  r: 340 },
+    { id: "vulkan", x: 680,  z: 180,  r: 340 },
+    { id: "sne",    x: 240,  z: -680, r: 340 }
+  ];
+  function biome(x, z) {
+    let bedst = OEER[0], bd = 1e9;
+    for (const o of OEER) { const d = Math.hypot(x - o.x, z - o.z) / o.r; if (d < bd) { bd = d; bedst = o; } }
+    return bedst.id;
+  }
+  function kloeft(x, z, x1, z1, x2, z2, bredde, dybde) {
+    const dx = x2 - x1, dz = z2 - z1, l2 = dx * dx + dz * dz || 1;
+    const t = klem(((x - x1) * dx + (z - z1) * dz) / l2, 0, 1);
+    const d = Math.hypot(x - (x1 + t * dx), z - (z1 + t * dz));
+    return dybde * (1 - ss(0, bredde, d));
+  }
+  function hoejde(x, z) {
+    const n = fbm(x * .005 + 7, z * .005 + 3) - .5;
+
+    // 1) Start-øen (mindst, rund, alle 5 vartegn står sikkert på land)
+    const d1 = Math.hypot(x, z) / OEER[0].r + n * .32;
+    const oe1 = 1 - ss(.72, 1.02, d1);
+    const dx = x - TOP.x, dz = z - TOP.z;
+    const bjerg1 = Math.min(48, 56 * Math.exp(-(dx * dx + dz * dz) / (2 * 27 * 27)) * (.88 + .24 * fbm(x * .04, z * .04)));
+    const bakke2 = 24 * Math.exp(-((x - 70) ** 2 + (z - 55) ** 2) / (2 * 22 * 22));
+    const engH = (2.5 + 11 * fbm(x * .018, z * .018) + 5 * ss(.45, .8, fbm(x * .05 + 11, z * .05)) + bjerg1 + bakke2)
+      - kloeft(x, z, 18, -95, 42, 20, 20, 22);
+
+    // 2) Klit- & Canyon-kontinentet (aflang, buet halvø med sandklitter, fladt mesa-plateau og dyb canyon)
+    const ox = x - OEER[1].x, oz = z - OEER[1].z;
+    const u2 = ox * .78 + oz * .62, v2 = -ox * .62 + oz * .78 - Math.sin(u2 * .005) * 70;
+    const d2 = Math.hypot(u2 / 390, v2 / 225) + n * .22;
+    const oe2 = 1 - ss(.70, 1.02, d2);
+    const klitter = 6 + 12 * Math.sin(u2 * .032 + fbm(x * .012, z * .012) * 3.5) + 8 * fbm(x * .014, z * .014);
+    const mesa = 62 * (1 - ss(45, 95, Math.hypot(ox + 95, oz - 55)));
+    const tinde2 = 74 * Math.exp(-((ox - 125) ** 2 + (oz + 70) ** 2) / (2 * 45 * 45));
+    const oerkenH = klitter + mesa + tinde2 - kloeft(x, z, -760, 350, -480, 610, 38, 42);
+
+    // 3) Vulkan-atollen (hestesko / halvmåne med åben lagune mod vest og høje kraterrygge)
+    const vx = x - OEER[2].x, vz = z - OEER[2].z, dv = Math.hypot(vx, vz), va = Math.atan2(vz, vx);
+    const lagune = Math.max(0, -Math.cos(va + .25)); // åbning mod vest
+    const d3 = Math.abs(dv - 195) / 135 + lagune * .55 + n * .22;
+    const oe3 = 1 - ss(.68, 1.04, d3);
+    const ryg3 = 88 * Math.exp(-((dv - 200) ** 2) / (2 * 42 * 42)) * (.65 + .45 * Math.cos(va - .4) + .25 * fbm(x * .025, z * .025));
+    const sideKrater = 52 * Math.exp(-((vx - 110) ** 2 + (vz + 130) ** 2) / (2 * 45 * 45)) - 38 * Math.exp(-((vx - 110) ** 2 + (vz + 130) ** 2) / (2 * 16 * 16));
+    const vulkanH = 5 + 10 * fbm(x * .016, z * .016) + Math.max(0, ryg3) + sideKrater - kloeft(x, z, 720, 40, 890, 260, 34, 46);
+
+    // 4) Alpe- & Fjord-øen (takkede fjorde/næs + høje alpetinder op til ~105m og dybe dale)
+    const sx = x - OEER[3].x, sz = z - OEER[3].z, sd = Math.hypot(sx, sz), sa = Math.atan2(sz, sx);
+    const fjordForm = 1 + .32 * Math.cos(3 * sa + .7) + .18 * Math.sin(5 * sa - .4);
+    const d4 = sd / (300 * fjordForm) + n * .20;
+    const oe4 = 1 - ss(.70, 1.02, d4);
+    const alpe1 = 98 * Math.exp(-((sx + 55) ** 2 + (sz + 65) ** 2) / (2 * 48 * 48));
+    const alpe2 = 86 * Math.exp(-((sx - 85) ** 2 + (sz - 30) ** 2) / (2 * 44 * 44));
+    const alpe3 = 72 * Math.exp(-((sx - 10) ** 2 + (sz + 130) ** 2) / (2 * 38 * 38));
+    const sneRyg = (alpe1 + alpe2 + alpe3) * (.78 + .4 * Math.abs(fbm(x * .03, z * .03) - .5) * 2);
+    const sneH = 5 + 12 * fbm(x * .015, z * .015) + sneRyg - kloeft(x, z, 110, -560, 370, -790, 36, 52);
+
+    return Math.max(
+      -12 + (engH + 12) * oe1,
+      -12 + (oerkenH + 12) * oe2,
+      -12 + (vulkanH + 12) * oe3,
+      -12 + (sneH + 12) * oe4
+    );
+  }
   function hash(i, j) {
     let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + 1013904223) | 0;
     h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -136,15 +207,6 @@
     return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
   }
   function fbm(x, z) { let s = 0, a = .5, f = 1; for (let o = 0; o < 4; o++) { s += a * stoej(x * f, z * f); f *= 2.03; a *= .5; } return s / .9375; }
-  function hoejde(x, z) {
-    const d = Math.hypot(x, z) / R + (fbm(x * .008 + 7, z * .008 + 3) - .5) * .35;
-    const oe = 1 - ss(.72, 1.02, d);                  // 1 på øen, 0 ude i havet
-    const bakker = 2.5 + 11 * fbm(x * .018, z * .018) + 5 * ss(.45, .8, fbm(x * .05 + 11, z * .05));
-    const dx = x - TOP.x, dz = z - TOP.z;
-    const bjerg = Math.min(46, 54 * Math.exp(-(dx * dx + dz * dz) / (2 * 27 * 27)) * (.88 + .24 * fbm(x * .04, z * .04)));
-    const bakke2 = 24 * Math.exp(-((x - 70) ** 2 + (z - 55) ** 2) / (2 * 22 * 22));
-    return -12 + (bakker + bjerg + bakke2 + 12) * oe;
-  }
   const bund = (x, z) => Math.max(0, hoejde(x, z));   // jorden eller vandoverfladen
   function haeldning(x, z) {
     const gx = (hoejde(x + 1, z) - hoejde(x - 1, z)) / 2, gz = (hoejde(x, z + 1) - hoejde(x, z - 1)) / 2;
@@ -212,6 +274,51 @@
     gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(.35, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)");
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; tex.push(t); return t;
+  }
+  function maleriTex() {
+    // Subtil håndmalet billedbog-tekstur (sømløse penselstrøg + blødt papirkorn) til træer, sten og vartegn
+    const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
+    g.fillStyle = "#f7f5f2"; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 260; i++) {
+      const x = Math.random() * 128, y = Math.random() * 128, w = 8 + Math.random() * 22, h = 2 + Math.random() * 6;
+      const lys = Math.random() > .45 ? "rgba(255,255,255,0.14)" : "rgba(95,75,110,0.09)";
+      g.fillStyle = lys;
+      for (const ox of [-128, 0, 128]) for (const oy of [-128, 0, 128]) g.fillRect(x + ox, y + oy, w, h);
+    }
+    const t = new T.CanvasTexture(c);
+    t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(2, 2); t.colorSpace = T.SRGBColorSpace;
+    tex.push(t); return t;
+  }
+  function terraenMat() {
+    const mat = new T.MeshToonMaterial({ color: "#ffffff", gradientMap: gradient, vertexColors: true });
+    mat.customProgramCacheKey = () => "sv-terraen-tex";
+    mat.onBeforeCompile = sh => {
+      sh.vertexShader = "varying vec3 vWPos; varying vec3 vWNorm;\n" + sh.vertexShader
+        .replace("#include <begin_vertex>", `#include <begin_vertex>
+          vWPos = position;
+          vWNorm = normalize(normal);`);
+      sh.fragmentShader = `varying vec3 vWPos; varying vec3 vWNorm;
+        float svH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float svN(vec2 p){
+          vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(svH(i), svH(i + vec2(1.0, 0.0)), f.x), mix(svH(i + vec2(0.0, 1.0)), svH(i + vec2(1.0, 1.0)), f.x), f.y);
+        }
+        ` + sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+          float n1 = svN(vWPos.xz * 0.24);
+          float n2 = svN(vWPos.xz * 1.10);
+          float n3 = svN(vWPos.xz * 0.055);
+          float stejl = smoothstep(0.86, 0.56, vWNorm.y);
+          float flad = 1.0 - stejl;
+          // Fladt terræn: malede penselstrøg, fine græs-/sand-ribler og farvenuancer
+          float rible = sin(dot(vWPos.xz, vec2(0.52, 0.34)) + n1 * 3.2) * 0.035;
+          float fladTex = (n1 - 0.5) * 0.11 + (n2 - 0.5) * 0.08 + (n3 - 0.5) * 0.07 + rible;
+          // Stejle klipper: vandrette klippe-lag (strata) og rå sten-struktur
+          float strata = sin(vWPos.y * 0.85 + n3 * 5.5) * 0.075 + sin(vWPos.y * 2.1 + n1 * 3.0) * 0.035;
+          float klippeTex = strata + (n2 - 0.5) * 0.14;
+          float kyst = smoothstep(1.8, 0.0, vWPos.y);
+          diffuseColor.rgb *= (1.0 + flad * fladTex + stejl * klippeTex) * mix(1.0, 0.89, kyst * 0.7);`);
+    };
+    return mat;
   }
 
   /* ---------- Lyd: følger flyvningen ---------- */
@@ -289,9 +396,9 @@
     if (!lyd) return;
     const ac = lyd.ac, nu = ac.currentTime, saet = (param, v, tau = .15) => { try { param.setTargetAtTime(v, nu, tau); } catch (e) {} };
     const flyver = fase === "flyv", hvirvl = fase === "hvirvel";
-    const fn = klem((fart - 5) / 20, 0, 1);            // 0 = langsomt, 1 = dyk i høj fart
+    const fn = klem((fart - 5) / 28, 0, 1);            // 0 = langsomt, 1 = høj fart / dyk
     const swing = Math.abs(svR.v) + Math.abs(svP.v);   // hvor hurtigt ræven svinger
-    saet(lyd.vG.gain, flyver ? .02 + fn * fn * .15 + Math.max(0, -vy - 2.5) * .009 : hvirvl ? .1 : 0, .2);
+    saet(lyd.vG.gain, flyver ? .02 + fn * fn * .16 + Math.max(0, -vy - 2.5) * .009 + skimEff * .04 : hvirvl ? .1 : 0, .2);
     saet(lyd.vF.frequency, flyver ? 260 + fn * 820 : 700, .25);
     saet(lyd.sG.gain, flyver ? Math.min(.09, swing * .05 + Math.abs(yawFart) * .025) : 0, .08);
     saet(lyd.sF.frequency, 1300 + Math.min(1500, swing * 900), .1);
@@ -345,23 +452,24 @@
     renderer.toneMapping = T.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
     scene = new T.Scene();
-    scene.fog = new T.Fog(HORISONT, 160, 640);
-    camera = new T.PerspectiveCamera(60, 1, .3, 1800);
+    scene.fog = new T.Fog(HORISONT, 380, 1650);
+    camera = new T.PerspectiveCamera(60, 1, .3, 3200);
     tidU = { value: 0 };
-    gradient = new T.DataTexture(new Uint8Array([105, 170, 225, 255]), 4, 1, T.RedFormat);
+    gradient = new T.DataTexture(new Uint8Array([142, 188, 228, 255]), 4, 1, T.RedFormat);
     gradient.minFilter = gradient.magFilter = T.NearestFilter; gradient.needsUpdate = true; tex.push(gradient);
+    maleri = maleriTex();
 
-    himmel = new T.Mesh(new T.SphereGeometry(900, 32, 16), himmelMat()); himmel.renderOrder = -1; scene.add(himmel);
+    himmel = new T.Mesh(new T.SphereGeometry(1800, 32, 16), himmelMat()); himmel.renderOrder = -1; scene.add(himmel);
     const pm = new T.PMREMGenerator(renderer), envScene = new T.Scene();
     envScene.add(new T.Mesh(new T.SphereGeometry(50, 32, 16), himmel.material));
     envTex = pm.fromScene(envScene, .02).texture; scene.environment = envTex; pm.dispose();
     envScene.children[0].geometry.dispose();
 
-    // Lyst og varmt fra solen, lilla i skyggerne
-    scene.add(new T.HemisphereLight("#d4e6ff", "#b9a2d6", 1.25));
-    sol = new T.DirectionalLight("#ffe2b8", 2.1);
-    sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -.0006; sol.shadow.normalBias = .75;
-    Object.assign(sol.shadow.camera, { left: -115, right: 115, top: 115, bottom: -115, near: 10, far: 440 });
+    // Lyst og varmt fra solen, bløde pastellilla skygger
+    scene.add(new T.HemisphereLight("#e4f0ff", "#c7b3e0", 1.6));
+    sol = new T.DirectionalLight("#ffe8c4", 1.45);
+    sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.radius = 4; sol.shadow.bias = -.0004; sol.shadow.normalBias = .18;
+    Object.assign(sol.shadow.camera, { left: -165, right: 165, top: 165, bottom: -165, near: 10, far: 480 });
     scene.add(sol, sol.target);
     saetIndlaes(20); await hvile(); if (!alive) return false;
 
@@ -380,25 +488,45 @@
     const ok = await bygVartegn(saetIndlaes);
     if (!ok || !alive) return false;
 
-    bygRaev(); bygSkaerm(); bygSpor(); bygStriber();
+    bygRaev(); bygSkaerm(); bygSpor(); bygStriber(); bygSkim();
     saetIndlaes(92); await hvile(); if (!alive) return false;
     return true;
   }
 
   function bygTerraen() {
-    const N = 160, g = new T.PlaneGeometry(S, S, N, N); g.rotateX(-Math.PI / 2);
+    const N = 256, g = new T.PlaneGeometry(S, S, N, N); g.rotateX(-Math.PI / 2);
     const pa = g.attributes.position;
     for (let i = 0; i < pa.count; i++) pa.setY(i, hoejde(pa.getX(i), pa.getZ(i)));
     g.computeVertexNormals();
     const C = h => new T.Color(h);
     const P = { vaad: C("#e6c58c"), sand: C("#ffe2b0"), g1: C("#a6dc7c"), g2: C("#68b86c"), g3: C("#d2dc80"),
-      lyser: C("#f5b9d2"), gul: C("#ffe48a"), sten: C("#c3b3d6"), sten2: C("#a291bd") };
+      lyser: C("#f5b9d2"), gul: C("#ffe48a"), sten: C("#c3b3d6"), sten2: C("#a291bd"),
+      klit1: C("#ffd98e"), klit2: C("#f0b56d"), okker: C("#d9855b"),
+      vulk1: C("#6eb57a"), vulk2: C("#7e6c96"), vulkTop: C("#f2a88d"),
+      sne: C("#f8fbff"), is: C("#c6e8ff"), alpe: C("#9890b8") };
     const na = g.attributes.normal, farver = new Float32Array(pa.count * 3), o = new T.Color();
     for (let i = 0; i < pa.count; i++) {
-      const x = pa.getX(i), z = pa.getZ(i), h = pa.getY(i), ny = na.getY(i);
-      if (h < .25) o.copy(P.vaad);
-      else if (h < 1.9) o.copy(P.sand);
-      else {
+      const x = pa.getX(i), z = pa.getZ(i), h = pa.getY(i), ny = na.getY(i), bm = biome(x, z);
+      const klippe = bm === "oerken" ? P.okker : bm === "vulkan" ? P.vulk2 : bm === "sne" ? P.alpe : P.sten2;
+      if (h < 1.9) {
+        o.copy(h < .25 ? P.vaad : P.sand);
+        // Stejle kystskrænter skal være klippe hele vejen ned i vandet (ikke lys sand)
+        const kystStejl = ss(.90, .72, ny);
+        if (kystStejl > 0) o.lerp(klippe, kystStejl);
+      } else if (bm === "oerken") {
+        o.copy(P.klit1).lerp(P.klit2, ss(.35, .75, fbm(x * .03, z * .03))).lerp(P.okker, ss(28, 56, h));
+        const stejl = ss(.85, .64, ny);
+        if (stejl > 0) o.lerp(P.okker, stejl);
+      } else if (bm === "vulkan") {
+        o.copy(P.vulk1).lerp(P.vulk2, ss(16, 48, h)).lerp(P.vulkTop, ss(56, 74, h));
+        if (h < 9 && Math.hypot(x - 220, z - 45) < 30) o.lerp(P.sand, .65);
+        const stejl = ss(.86, .66, ny);
+        if (stejl > 0) o.lerp(P.vulk2, stejl);
+      } else if (bm === "sne") {
+        o.copy(P.is).lerp(P.sne, ss(14, 42, h));
+        const stejl = ss(.84, .62, ny);
+        if (stejl > 0) o.lerp(P.alpe, stejl * .9);
+      } else {
         o.copy(P.g1).lerp(P.g2, ss(.4, .7, fbm(x * .025 + 40, z * .025))).lerp(P.g3, ss(24, 46, h));
         if (h < 2.8) o.lerp(P.sand, .5);
         const eng = fbm(x * .045 - 13, z * .045 + 21);          // enge med lyserøde og gule blomster
@@ -409,19 +537,19 @@
       farver[i * 3] = o.r; farver[i * 3 + 1] = o.g; farver[i * 3 + 2] = o.b;
     }
     g.setAttribute("color", new T.BufferAttribute(farver, 3));
-    const m = new T.Mesh(g, toon("#ffffff", { vc: true })); m.receiveShadow = true; scene.add(m);
+    const m = new T.Mesh(g, terraenMat()); m.receiveShadow = true; scene.add(m);
   }
 
   function bygVand() {
     // Dybden under vandet gemmes i en tekstur, så vandet kan være lyst ved kysten og have skum langs stranden
-    const n = 256, data = new Uint8Array(n * n);
+    const n = 512, data = new Uint8Array(n * n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const x = (i + .5) / n * S - S / 2, z = (j + .5) / n * S - S / 2;
       data[j * n + i] = Math.round(klem(-hoejde(x, z) / 7, 0, 1) * 255);
     }
     const dyb = new T.DataTexture(data, n, n, T.RedFormat); dyb.minFilter = dyb.magFilter = T.LinearFilter; dyb.needsUpdate = true; tex.push(dyb);
     const u = T.UniformsUtils.merge([T.UniformsLib.fog]);
-    Object.assign(u, { uTid: tidU, uDybde: { value: dyb }, uLav: { value: srgb("#93ecd9") }, uDyb: { value: srgb("#3f9bd0") },
+    Object.assign(u, { uTid: tidU, uDybde: { value: dyb }, uLav: { value: srgb("#86f2df") }, uMellem: { value: srgb("#2d91cc") }, uDyb: { value: srgb("#1b5c94") },
       uSkum: { value: srgb("#ffffff") }, uSol: { value: new T.Vector3(...SOL).normalize() } });
     const mat = new T.ShaderMaterial({
       fog: true, uniforms: u,
@@ -429,31 +557,72 @@
         #include <fog_pars_vertex>
         void main(){
           vec4 w = modelMatrix * vec4(position, 1.0);
-          w.y += sin(w.x * 0.15 + uTid * 1.1) * 0.09 + cos(w.z * 0.13 + uTid * 0.9) * 0.09;
+          w.y += sin(w.x * 0.08 + uTid * 1.1) * 0.14 + cos(w.z * 0.07 + uTid * 0.9) * 0.14;
           vW = w.xyz;
           vec4 mvPosition = viewMatrix * w;
           gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
         }`,
-      fragmentShader: `uniform float uTid; uniform sampler2D uDybde; uniform vec3 uLav, uDyb, uSkum, uSol; varying vec3 vW;
+      fragmentShader: `uniform float uTid; uniform sampler2D uDybde; uniform vec3 uLav, uMellem, uDyb, uSkum, uSol; varying vec3 vW;
         #include <common>
         #include <fog_pars_fragment>
+        vec2 wHash(vec2 p){
+          p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+          return fract(sin(p) * 43758.5453);
+        }
+        float wCelle(vec2 p, float t){
+          vec2 i = floor(p), f = fract(p);
+          float md = 8.0;
+          for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+            vec2 g = vec2(float(x), float(y));
+            vec2 o = wHash(i + g);
+            o = 0.5 + 0.42 * sin(t + 6.2831 * o);
+            vec2 r = g + o - f;
+            md = min(md, dot(r, r));
+          }
+          return sqrt(md);
+        }
         void main(){
           float d = texture2D(uDybde, vW.xz / ${S}.0 + 0.5).r;
-          vec3 c = mix(uLav, uDyb, smoothstep(0.02, 0.55, d));
-          float b = 0.5 + 0.5 * sin(uTid * 1.6 - d * 45.0);
-          float skum = smoothstep(0.075, 0.0, d - 0.03 * b);
-          float skum2 = smoothstep(0.02, 0.0, abs(d - 0.12 - 0.05 * sin(uTid * 0.8 - d * 20.0))) * 0.35;
-          c = mix(c, uSkum, skum * 0.9 + skum2);
-          float n = sin(vW.x * 0.9 + uTid * 1.3) * sin(vW.z * 0.8 - uTid * 1.1) + sin((vW.x - vW.z) * 0.45 + uTid * 0.7) * 0.5;
+          vec3 c = mix(uLav, uMellem, smoothstep(0.015, 0.32, d));
+          c = mix(c, uDyb, smoothstep(0.32, 0.92, d));
+
+          // Stiliseret lysnetværk / vand-caustics i overfladen
+          float c1 = wCelle(vW.xz * 0.11 + vec2(uTid * 0.14, -uTid * 0.09), uTid * 1.1);
+          float c2 = wCelle(vW.xz * 0.065 + vec2(-uTid * 0.08, uTid * 0.11), uTid * 0.85);
+          float net = smoothstep(0.55, 0.92, c1) * 0.55 + smoothstep(0.58, 0.95, c2) * 0.45;
+          float kystF = 1.0 - smoothstep(0.1, 0.85, d);
+          c += mix(vec3(0.09, 0.18, 0.24), vec3(0.22, 0.34, 0.32), kystF) * net;
+
+          // Rullende bølger i 3 retninger + hvide skumkamme på åbent hav
+          float w1 = sin(dot(vW.xz, vec2(0.24, 0.14)) + uTid * 1.35 + c2 * 2.2);
+          float w2 = sin(dot(vW.xz, vec2(-0.17, 0.27)) - uTid * 1.05 + c1 * 2.0);
+          float w3 = sin(dot(vW.xz, vec2(0.09, -0.31)) + uTid * 1.65);
+          float kam = (w1 + w2 + w3 * 0.6) / 2.6;
+          c += vec3(0.05, 0.09, 0.12) * smoothstep(0.15, 0.85, kam);
+          float skumHav = smoothstep(0.76, 0.94, kam) * smoothstep(0.15, 0.4, d) * 0.55;
+          c = mix(c, uSkum, skumHav);
+
+          // Levende kystskum i flere bølgende bånd langs alle øerne
+          float b1 = sin(dot(vW.xz, vec2(0.10, 0.07)) - uTid * 1.3);
+          float skum = smoothstep(0.06, 0.0, d - 0.022 * (0.5 + 0.5 * b1));
+          float skum2 = smoothstep(0.016, 0.0, abs(d - 0.10 - 0.032 * sin(uTid * 0.9 - d * 28.0 + b1))) * 0.45;
+          float skum3 = smoothstep(0.014, 0.0, abs(d - 0.19 - 0.028 * cos(uTid * 0.75 - d * 22.0))) * 0.25;
+          c = mix(c, uSkum, clamp(skum * 0.95 + skum2 + skum3, 0.0, 1.0));
+
+          // Fresnel-himmelrefleksion + funklende solglimt på bølgeryggene
           vec3 v = normalize(cameraPosition - vW);
-          float glans = pow(max(dot(reflect(-uSol, vec3(0.0, 1.0, 0.0)), v), 0.0), 20.0);
-          c += vec3(1.0, 0.95, 0.85) * (smoothstep(1.05, 1.25, n) * (0.25 + glans) + glans * 0.2);
+          float fresnel = pow(1.0 - max(v.y, 0.0), 3.0);
+          c = mix(c, vec3(0.74, 0.90, 0.98), fresnel * 0.56);
+
+          vec3 nrm = normalize(vec3((w1 - w2) * 0.11, 1.0, (w2 + w3) * 0.11));
+          float glans = pow(max(dot(reflect(-uSol, nrm), v), 0.0), 36.0);
+          c += vec3(1.0, 0.96, 0.86) * (glans * 0.65 + smoothstep(0.84, 0.98, kam) * 0.16);
           gl_FragColor = vec4(c, 1.0);
           #include <fog_fragment>
         }`
     });
-    const v = new T.Mesh(new T.PlaneGeometry(3000, 3000, 80, 80), mat);
+    const v = new T.Mesh(new T.PlaneGeometry(6000, 6000, 80, 80), mat);
     v.rotation.x = -Math.PI / 2; scene.add(v);
   }
 
@@ -461,7 +630,7 @@
     // Lilla silhuetter af øer langt ude i disen giver dybde
     const mat = new T.MeshBasicMaterial({ color: "#c9b3d4" }), geo = new T.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2);
     for (let i = 0; i < 9; i++) {
-      const a = i / 9 * Math.PI * 2 + .4, r = 480 + (i % 3) * 40, h = 22 + (i * 37 % 34), b = 55 + (i * 23 % 60);
+      const a = i / 9 * Math.PI * 2 + .4, r = 1550 + (i % 3) * 120, h = 48 + (i * 37 % 65), b = 120 + (i * 23 % 110);
       const m = new T.Mesh(geo, mat);
       m.position.set(Math.cos(a) * r, -2, Math.sin(a) * r); m.scale.set(b, h, b * .6); m.rotation.y = -a;
       scene.add(m);
@@ -471,6 +640,22 @@
   function bygPlanter() {
     const stamme = new T.CylinderGeometry(.2, .32, 2.0, 6); stamme.translate(0, 1.0, 0);
     const gran = new T.LatheGeometry([[0, 1.1], [1.55, 1.1], [.65, 2.35], [1.25, 2.35], [.45, 3.5], [.9, 3.5], [0, 4.8]].map(([x, y]) => new T.Vector2(x, y)), 8);
+    const sneTop = new T.LatheGeometry([[0, 2.38], [1.28, 2.38], [.48, 3.53], [.93, 3.53], [0, 4.88]].map(([x, y]) => new T.Vector2(x, y)), 8);
+    const palmeStamme = new T.CylinderGeometry(.14, .28, 3.7, 6); palmeStamme.rotateZ(.12); palmeStamme.translate(.15, 1.8, 0);
+    // 5 buede palmeblade samlet i én geometri i toppen af stammen
+    const pk = [];
+    for (let b = 0; b < 5; b++) {
+      const a = b / 5 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), hx = -sa, hz = ca;
+      const x0 = .35, y0 = 3.55, z0 = 0;
+      const x1 = x0 + ca * 1.1, y1 = y0 + .45, z1 = z0 + sa * 1.1;
+      const x2 = x0 + ca * 2.1, y2 = y0 - .45, z2 = z0 + sa * 2.1;
+      pk.push(x0 + hx * .18, y0, z0 + hz * .18, x0 - hx * .18, y0, z0 - hz * .18, x1 + hx * .34, y1, z1 + hz * .34);
+      pk.push(x0 - hx * .18, y0, z0 - hz * .18, x1 - hx * .34, y1, z1 - hz * .34, x1 + hx * .34, y1, z1 + hz * .34);
+      pk.push(x1 + hx * .34, y1, z1 + hz * .34, x1 - hx * .34, y1, z1 - hz * .34, x2, y2, z2);
+    }
+    const palmeKrone = new T.BufferGeometry(); palmeKrone.setAttribute("position", new T.Float32BufferAttribute(pk, 3)); palmeKrone.computeVertexNormals();
+    const kaktus = new T.CylinderGeometry(.25, .21, 2.1, 7); kaktus.translate(0, 1.05, 0);
+    const krystal = new T.OctahedronGeometry(.85, 0); krystal.scale(.65, 1.9, .65); krystal.translate(0, .9, 0);
     const rund = new T.SphereGeometry(1.55, 11, 8); rund.scale(1, .9, 1); rund.translate(0, 3.1, 0);
     const busk = new T.SphereGeometry(.85, 10, 7); busk.scale(1, .75, 1); busk.translate(0, .45, 0);
     const sten = new T.DodecahedronGeometry(1, 0);
@@ -482,17 +667,20 @@
 
     const V = .0055; // samme vind for stamme og krone, så de hænger sammen
     const lav = (geo, n, o = {}) => {
-      const m = new T.InstancedMesh(geo, stil(new T.MeshToonMaterial({ color: "#ffffff", gradientMap: gradient, side: o.side || T.FrontSide }), { sway: o.sway || 0 }), n);
+      const m = new T.InstancedMesh(geo, stil(new T.MeshToonMaterial({ color: "#ffffff", map: o.map ? maleri : null, gradientMap: gradient, side: o.side || T.FrontSide }), { sway: o.sway || 0 }), n);
       m.castShadow = !!o.skygge; m.receiveShadow = true; m.count = 0; scene.add(m);
       if (o.tyk) { m.userData.o = new T.InstancedMesh(geo, stil(new T.MeshBasicMaterial({ color: STREG, side: T.BackSide }), { sway: o.sway || 0, tyk: o.tyk }), n); m.userData.o.count = 0; scene.add(m.userData.o); }
       return m;
     };
-    const mS = lav(stamme, 900, { sway: V, tyk: .07, skygge: true }), mG = lav(gran, 500, { sway: V, tyk: .09, skygge: true }),
-      mR = lav(rund, 500, { sway: V, tyk: .09, skygge: true }), mB = lav(busk, 400, { sway: .03, tyk: .06, skygge: true }),
-      mSt = lav(sten, 160, { tyk: .06, skygge: true }), mBl = lav(blomst, 1800, { sway: .5 }), mGr = lav(straa, 4000, { sway: 1.2, side: T.DoubleSide });
+    const mS = lav(stamme, 1400, { sway: V, tyk: .07, skygge: true, map: true }), mG = lav(gran, 800, { sway: V, tyk: .09, skygge: true, map: true }),
+      mSne = lav(sneTop, 450, { sway: V, map: true }),
+      mPS = lav(palmeStamme, 320, { sway: V, tyk: .06, skygge: true, map: true }), mPK = lav(palmeKrone, 320, { sway: V, side: T.DoubleSide, skygge: true }),
+      mKak = lav(kaktus, 240, { tyk: .06, map: true }), mKry = lav(krystal, 180, { tyk: .07 }),
+      mR = lav(rund, 800, { sway: V, tyk: .09, skygge: true, map: true }), mB = lav(busk, 600, { sway: .03, tyk: .06, map: true }),
+      mSt = lav(sten, 280, { tyk: .06, map: true }), mBl = lav(blomst, 2200, { sway: .5 }), mGr = lav(straa, 5000, { sway: 1.2, side: T.DoubleSide });
     const M = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), sk = new T.Vector3(), pos = new T.Vector3(), col = new T.Color();
-    const saet = (m, x, y, z, s, sy = s, farve, v = .06) => {
-      e.set(0, Math.random() * 6.3, 0); q.setFromEuler(e); sk.set(s, sy, s); pos.set(x, y, z);
+    const saet = (m, x, y, z, s, sy = s, farve, v = .06, rotY = Math.random() * 6.3) => {
+      e.set(0, rotY, 0); q.setFromEuler(e); sk.set(s, sy, s); pos.set(x, y, z);
       M.compose(pos, q, sk); m.setMatrixAt(m.count, M);
       if (m.userData.o) { m.userData.o.setMatrixAt(m.count, M); m.userData.o.count++; }
       col.set(farve).offsetHSL((Math.random() - .5) * .03, 0, (Math.random() - .5) * v); m.setColorAt(m.count, col);
@@ -500,23 +688,47 @@
     };
     const vedTop = (x, z) => Math.hypot(x - TOP.x, z - TOP.z) < 16 || VARTEGN_DEF.some(v => Math.hypot(x - v.x, z - v.z) < 15);
     const kroner = ["#7cc96b", "#7cc96b", "#9bd46a", "#62b56c", "#f7a8c4", "#f2c45a"];
-    for (let i = 0; i < 16000; i++) {
-      const x = (Math.random() * 2 - 1) * R * 1.05, z = (Math.random() * 2 - 1) * R * 1.05, h = hoejde(x, z);
+    for (let i = 0; i < 36000; i++) {
+      const o = i < 12000 ? OEER[0] : OEER[1 + (i % 3)];
+      const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * o.r * 1.15;
+      const x = o.x + Math.cos(a) * rr, z = o.z + Math.sin(a) * rr, h = hoejde(x, z);
       if (h < 1.5 || Math.hypot(x - TOP.x, z - TOP.z) < 4) continue;
-      const fl = haeldning(x, z), skov = fbm(x * .02 + 5, z * .02 - 9);
+      const fl = haeldning(x, z), skov = fbm(x * .02 + 5, z * .02 - 9), bm = o.id;
+      if (bm === "oerken") {
+        if (h < 14 && fl > .86 && Math.random() < .08 && mPS.count < 320 && mPK.count < 320) {
+          const s = .8 + Math.random() * .7, ry = Math.random() * 6.3;
+          saet(mPS, x, h - .2, z, s, s, "#a67550", .05, ry);
+          saet(mPK, x, h - .2, z, s, s, "#5fc46e", .06, ry);
+        } else if (h > 4 && h < 36 && fl > .84 && Math.random() < .045 && mKak.count < 240) {
+          const s = .7 + Math.random() * .9;
+          saet(mKak, x, h - .1, z, s, s * (.8 + Math.random() * .6), "#5fb865", .06);
+        } else if (fl < .82 && Math.random() < .05 && mSt.count < 280) { const s = .7 + Math.random() * 2.2; saet(mSt, x, h, z, s, s * .7, "#d9855b", .08); }
+        else if (h > 2 && fl > .86 && Math.random() < .025 && mB.count < 600) saet(mB, x, h - .1, z, .7 + Math.random() * .9, undefined, "#c7b26b");
+        continue;
+      }
       // (hold antallet under hver InstancedMesh' plads, ellers tegnes der skrald)
-      if (h > 2.6 && h < 40 && fl > .86 && skov > .5 && !vedTop(x, z) && mS.count < 900 && mG.count < 500 && mR.count < 500) {
-        const s = .7 + Math.random() * .8;
-        saet(mS, x, h - .2, z, s, s, "#8b5e4a");
-        if (h > 18 || Math.random() < .4) saet(mG, x, h - .2, z, s, s * (.9 + Math.random() * .4), "#3f9a7c");
-        else { const r = Math.random(); saet(mR, x, h - .2, z, s, s, r < .1 ? kroner[4] : r < .16 ? kroner[5] : kroner[Math.floor(Math.random() * 4)]); }
-      } else if (h > 2 && fl > .8 && Math.random() < .05 && mB.count < 400) saet(mB, x, h - .1, z, .7 + Math.random() * .9, undefined, "#5fae63");
-      else if (fl < .8 && Math.random() < .04 && mSt.count < 160) { const s = .6 + Math.random() * 1.6; saet(mSt, x, h, z, s, s * .7, "#c3b3d6", .08); }
-      else if (h > 2 && h < 62 && fl > .85 && Math.random() < .35 && mBl.count < 1800)
+      if ((bm === "vulkan" || (bm === "eng" && h < 4)) && h < 18 && fl > .86 && Math.random() < .05 && mPS.count < 320 && mPK.count < 320 && !vedTop(x, z)) {
+        const s = .85 + Math.random() * .7, ry = Math.random() * 6.3;
+        saet(mPS, x, h - .2, z, s, s, "#9e6e4a", .05, ry);
+        saet(mPK, x, h - .2, z, s, s, "#52bd69", .06, ry);
+      } else if (h > 2.6 && h < 52 && fl > .86 && skov > .48 && !vedTop(x, z) && mS.count < 1400 && mG.count < 800 && mR.count < 800) {
+        const s = .7 + Math.random() * .8, ry = Math.random() * 6.3;
+        saet(mS, x, h - .2, z, s, s, "#8b5e4a", .06, ry);
+        if (bm === "sne" || h > 18 || Math.random() < .4) {
+          const sy = s * (.9 + Math.random() * .4);
+          saet(mG, x, h - .2, z, s, sy, bm === "sne" ? "#3b8779" : "#3f9a7c", .06, ry);
+          if ((bm === "sne" || h > 34) && mSne.count < 450) saet(mSne, x, h - .2, z, s, sy, "#f8fbff", .02, ry);
+        } else { const r = Math.random(); saet(mR, x, h - .2, z, s, s, bm === "vulkan" ? "#f59e7a" : (r < .1 ? kroner[4] : r < .16 ? kroner[5] : kroner[Math.floor(Math.random() * 4)]), .06, ry); }
+      } else if ((bm === "vulkan" || bm === "sne") && h > 12 && Math.random() < .018 && mKry.count < 180) {
+        const s = .7 + Math.random() * 1.4;
+        saet(mKry, x, h - .2, z, s, s, bm === "sne" ? "#a8e6ff" : ["#ff8a66", "#ffd23f", "#c78aff"][Math.floor(Math.random() * 3)], .05);
+      } else if (h > 2 && fl > .8 && Math.random() < .04 && mB.count < 600) saet(mB, x, h - .1, z, .7 + Math.random() * .9, undefined, bm === "sne" ? "#b6e3eb" : "#5fae63");
+      else if (fl < .8 && Math.random() < .04 && mSt.count < 280) { const s = .6 + Math.random() * 1.9; saet(mSt, x, h, z, s, s * .7, bm === "vulkan" ? "#7e6c96" : bm === "sne" ? "#b8cde0" : "#c3b3d6", .08); }
+      else if (bm === "eng" && h > 2 && h < 62 && fl > .85 && Math.random() < .35 && mBl.count < 2200)
         saet(mBl, x, h, z, .8 + Math.random() * .6, undefined, ["#ffffff", "#ffe066", "#ff9fbf", "#ffffff", "#c9a7ff"][Math.floor(Math.random() * 5)], .04);
-      else if (h > 1.8 && h < 70 && fl > .82 && mGr.count < 4000) saet(mGr, x, h - .05, z, .8 + Math.random() * .9, undefined, "#7fc96a", .1);
+      else if (bm !== "sne" && h > 1.8 && h < 70 && fl > .82 && mGr.count < 5000) saet(mGr, x, h - .05, z, .8 + Math.random() * .9, undefined, bm === "vulkan" ? "#7ac47e" : "#7fc96a", .1);
     }
-    for (const m of [mS, mG, mR, mB, mSt, mBl, mGr]) {
+    for (const m of [mS, mG, mSne, mPS, mPK, mKak, mKry, mR, mB, mSt, mBl, mGr]) {
       m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
       if (m.userData.o) m.userData.o.instanceMatrix.needsUpdate = true;
     }
@@ -525,11 +737,11 @@
   function bygSkyer() {
     skyGrp = new T.Group(); scene.add(skyGrp);
     const pust = new T.SphereGeometry(1, 16, 12);
-    const n = 16 * 9, m = new T.InstancedMesh(pust, stil(new T.MeshToonMaterial({ color: "#ffffff", gradientMap: gradient, emissive: "#efe6ff", emissiveIntensity: .35 })), n);
+    const n = 20 * 9, m = new T.InstancedMesh(pust, stil(new T.MeshToonMaterial({ color: "#ffffff", gradientMap: gradient, emissive: "#efe6ff", emissiveIntensity: .35 })), n);
     const M = new T.Matrix4(), q = new T.Quaternion(), sk = new T.Vector3(), pos = new T.Vector3();
     let k = 0;
-    for (let c = 0; c < 16; c++) {
-      const a = c / 16 * Math.PI * 2 + Math.random() * .3, rr = 40 + Math.random() * 190;
+    for (let c = 0; c < 20; c++) {
+      const a = c / 20 * Math.PI * 2 + Math.random() * .35, rr = 80 + Math.random() * 920;
       const cx = Math.cos(a) * rr, cz = Math.sin(a) * rr, cy = 62 + Math.random() * 30, st = 1 + Math.random() * .8;
       for (let i = 0; i < 9; i++) {
         const midt = 1 - Math.abs(i - 4) / 5, s = (2.5 + midt * 4 + Math.random() * 1.5) * st;
@@ -583,7 +795,7 @@
     const mat = new T.MeshToonMaterial({ color: "#ffd23f", emissive: "#ffb000", emissiveIntensity: .45, gradientMap: gradient });
     const glimt = new T.SpriteMaterial({ map: prikTex(), color: "#fff1a8", transparent: true, opacity: .75, depthWrite: false, blending: T.AdditiveBlending });
     stjerner = [];
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 45; i++) {
       const grp = new T.Group(), m = new T.Mesh(geo, mat); m.scale.setScalar(1.7); m.castShadow = true; grp.add(m);
       m.add(new T.Mesh(geo, streg(.08)));
       const sp = new T.Sprite(glimt); sp.scale.setScalar(7); grp.add(sp);
@@ -592,9 +804,10 @@
   }
   function flytStjerne(s) {
     for (let k = 0; k < 40; k++) {
-      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R * .95, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const o = OEER[Math.floor(Math.random() * OEER.length)];
+      const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * o.r * .95, x = o.x + Math.cos(a) * r, z = o.z + Math.sin(a) * r;
       const y = bund(x, z) + 9 + Math.random() * 28;
-      if (y < 85 && (!p || Math.hypot(x - p.x, z - p.z) > 30)) { s.position.set(x, y, z); s.userData.y0 = y; break; }
+      if (y < 95 && (!p || Math.hypot(x - p.x, z - p.z) > 30)) { s.position.set(x, y, z); s.userData.y0 = y; break; }
     }
     s.visible = true;
   }
@@ -844,7 +1057,10 @@
     for (let idx = 0; idx < VARTEGN_DEF.length; idx++) {
       const def = VARTEGN_DEF[idx];
       const grp = new T.Group();
-      const y0 = def.id === "sejlbaad" ? 0 : hoejde(def.x, def.z);
+      const y0 = def.id === "sejlbaad" ? 0 : Math.min(
+        hoejde(def.x, def.z), hoejde(def.x + 4, def.z), hoejde(def.x - 4, def.z),
+        hoejde(def.x, def.z + 4), hoejde(def.x, def.z - 4)
+      );
       grp.position.set(def.x, y0, def.z);
       const indhold = new T.Group();
       grp.add(indhold);
@@ -934,7 +1150,7 @@
       } else if (def.id === "vindmoelle") {
         // Eventyr-vindmølle på bakketoppen med drejende vinger
         indhold.rotation.y = Math.atan2(-def.x, -def.z);
-        del(indhold, new T.CylinderGeometry(3.8, 4.4, 2.2, 12), "#c3b3d6", 0, .4, 0, { tyk: .11 });
+        del(indhold, new T.CylinderGeometry(3.8, 4.7, 4.6, 12), "#c3b3d6", 0, -.8, 0, { tyk: .11 });
         del(indhold, new T.CylinderGeometry(2.15, 3.55, 12.6, 14), "#fff4e0", 0, 7.6, 0, { tyk: .11 });
         del(indhold, new T.SphereGeometry(2.35, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), "#d95f5b", 0, 13.7, 0, { s: [1, 1.35, 1], tyk: .1 });
         del(indhold, new T.BoxGeometry(1.5, 2.5, .5), "#8b5e4a", 0, 2.5, 3.35, { tyk: .06 });
@@ -1268,7 +1484,8 @@
     let out = null;
     return (u, v, s, t, flagre, venstre, hoejre) => {
       if (!out) out = new T.Vector3();
-      const a = u * SPAN * (1 - kol * .45), sa = Math.sin(a), ca = Math.cos(a);
+      const tuck = fase === "flyv" ? Math.max(0, laen) * .22 : 0;
+      const a = u * SPAN * (1 - kol * .45 - tuck), sa = Math.sin(a), ca = Math.cos(a);
       const korde = 2.1 * (1 - .3 * u ** 4);
       const th = s ? -.06 * Math.sqrt(v) * (1 - v) : .62 * Math.sqrt(v) * (1 - v) * (1 - .4 * u ** 4);
       const boelge = Math.sin(t * 8 + u * 7 + v * 4) * .035 * v * flagre + Math.sin(t * 13 + u * 11) * .015 * flagre;
@@ -1376,10 +1593,10 @@
   function striberTrin(dt, flyver) {
     const m = striber.material, f = new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     const vel = new T.Vector3(f.x * fart, vy, f.z * fart), vn = vel.clone().normalize();
-    const maal = flyver ? klem((fart - 9) / 7, 0, 1) * .55 + .12 : 0;
+    const maal = flyver ? klem((fart - 9) / 14, 0, 1) * .62 + skimEff * .28 + skyEff * .15 + .1 : 0;
     m.opacity += (maal - m.opacity) * Math.min(1, dt * 3);
     if (m.opacity < .01) return;
-    const pa = striber.geometry.attributes.position, hojre = new T.Vector3(-f.z, 0, f.x), len = .6 + fart * .12;
+    const pa = striber.geometry.attributes.position, hojre = new T.Vector3(-f.z, 0, f.x), len = .6 + fart * .13 + skimEff * .8;
     striber.userData.d.forEach((q, i) => {
       const rel = q.clone().sub(p);
       if (rel.dot(vn) < -6 || rel.length() > 40) {
@@ -1389,6 +1606,45 @@
       pa.setXYZ(i * 2, q.x, q.y, q.z); pa.setXYZ(i * 2 + 1, q.x - vn.x * len, q.y - vn.y * len, q.z - vn.z * len);
     });
     pa.needsUpdate = true;
+  }
+
+  /* ---------- Skim-bølger / skumstriber når man flyver lavt og hurtigt over vand/land ---------- */
+  const SKIMN = 64;
+  function bygSkim() {
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.BufferAttribute(new Float32Array(SKIMN * 3), 3));
+    skimPunkter = new T.Points(g, new T.PointsMaterial({ size: 1.4, map: prikTex(), color: "#e8fbff", transparent: true, opacity: 0,
+      depthWrite: false, blending: T.AdditiveBlending }));
+    skimPunkter.frustumCulled = false;
+    skimPunkter.userData.d = Array.from({ length: SKIMN }, (_, i) => ({ x: 1e5, y: 0, z: 0, vx: 0, vz: 0, liv: i / SKIMN }));
+    scene.add(skimPunkter);
+  }
+  function skimTrin(dt) {
+    if (!skimPunkter) return;
+    const m = skimPunkter.material, aktiv = fase === "flyv" && skimEff > .12;
+    m.opacity += ((aktiv ? .3 + skimEff * .6 : 0) - m.opacity) * Math.min(1, dt * 7);
+    if (m.opacity < .01) return;
+    const arr = skimPunkter.geometry.attributes.position.array;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), hx = -fz, hz = fx;
+    const overVand = hoejde(p.x, p.z) < .35;
+    m.color.set(overVand ? "#e8fbff" : "#fff2d0");
+    skimPunkter.userData.d.forEach((d, i) => {
+      d.liv += dt * 1.9;
+      if (d.liv >= 1 && aktiv) {
+        d.liv = 0;
+        const side = i % 2 ? 1 : -1;
+        d.x = p.x + hx * side * (.8 + Math.random() * 1.1) - fx * 1.2;
+        d.z = p.z + hz * side * (.8 + Math.random() * 1.1) - fz * 1.2;
+        d.y = bund(d.x, d.z) + .25;
+        d.vx = (hx * side * (4.5 + Math.random() * 3) - fx * 3.5);
+        d.vz = (hz * side * (4.5 + Math.random() * 3) - fz * 3.5);
+      } else {
+        d.x += d.vx * dt; d.z += d.vz * dt;
+        d.y = bund(d.x, d.z) + .25 + Math.sin(d.liv * Math.PI) * .9;
+      }
+      arr[i * 3] = d.x; arr[i * 3 + 1] = d.y; arr[i * 3 + 2] = d.z;
+    });
+    skimPunkter.geometry.attributes.position.needsUpdate = true;
   }
 
   /* ---------- Styring ---------- */
@@ -1486,7 +1742,7 @@
     let l = 0, naermest = 1e9;
     for (const [x, z] of VINDE) {
       const d = Math.hypot(p.x - x, p.z - z); naermest = Math.min(naermest, d);
-      l += 1 - ss(7, 15, d);   // brede vindsøjler, så de er lette at ramme
+      l += 1 - ss(9, 19, d);   // brede vindsøjler, så de er lette at ramme også i høj fart
     }
     return { l: Math.min(1, l) * LOEFT * (1 - ss(LOFT - 25, LOFT, p.y)), naermest };
   }
@@ -1521,19 +1777,43 @@
       yaw += yawFart * dt;
       bank += (styr * .62 - bank) * Math.min(1, dt * 2.5);
       const { l, naermest } = vindLoeft();
-      // Nose-dive + moment: læn frem (pil ned / bunden af skærmen) dykker hurtigt og bygger høj fart op.
-      // Farten bevares længe efter dykket, og læner man sig tilbage (pil op / toppen), omsættes farten til opdrift (swoop)!
+      const vindF = Math.min(1, l / LOEFT);
+      const hOver = p.y - bund(p.x, p.z);
+      // 1) Ground Effect (skim): tæt over vand/strand ved høj fart dannes en luftpude der bremser synket og danner bølger
+      skimEff = (1 - ss(1.0, 5.5, hOver)) * klem((fart - 12.5) / 10, 0, 1);
+      // 2) Sky-surf: højt oppe i sky-laget glider man lidt længere
+      skyEff = ss(56, 70, p.y) * (1 - ss(88, 108, p.y));
+      // 3) Ridge lift: flyv hurtigt op ad en skråning for ekstra opdrift
+      const fx = Math.sin(yaw), fz = Math.cos(yaw);
+      const stigning = (bund(p.x + fx * 3, p.z + fz * 3) - bund(p.x - fx * 3, p.z - fz * 3)) / 6;
+      const ridge = stigning > .06 && fart > 12 && hOver < 20
+        ? Math.min(1.2, stigning * 2.0) * (1 - ss(7, 20, hOver)) * Math.max(0, fart - 11) * .38 : 0;
+
+      // Exo One-loop: dyk stuper ned og bygger høj fart op; træk op for at omsætte farten til stejl opstigning.
+      // Inde i vindsøjler dominerer løftet over dyk, og høj fart giver et ekstra katapult-boost (slingshot).
       const dyk = Math.max(0, laen);
-      const synk = SYNK * (1 + Math.abs(styr) * .25) * (laen > 0 ? 1 : 1 + laen * .35) + dyk * dyk * 8.0;
+      const dykSynk = dyk * dyk * 13.5 * (1 - vindF * .7);
+      let synk = SYNK * (1 + Math.abs(styr) * .25) * (laen > 0 ? 1 : 1 + laen * .25) + dykSynk;
+      synk *= (1 - skimEff * .85) * (1 - skyEff * .35);
       const overskud = Math.max(0, fart - FART);
-      const swoop = overskud * (laen < 0 ? -laen * .48 : dyk < .15 ? .07 : 0);
-      vy += ((-synk + l + swoop) - vy) * Math.min(1, dt * (dyk > .2 ? 2.4 : 1.9));
-      if (vy < -1.4) fart += (-vy - 1.2) * 1.45 * dt;
-      if (laen < 0 && swoop > 0) fart -= swoop * .75 * dt;
-      const fartMaal = FART + (laen < 0 ? laen * 4.5 : dyk * 6);
-      const modstand = fart > fartMaal ? .28 : 1.15;
+      const swoop = overskud * (laen < 0 ? -laen * .62 : dyk < .15 ? .04 : 0);
+      const slingshot = overskud * .22 * vindF;
+      const skyLoft = skyEff * Math.max(0, fart - 16) * .03;
+      let maalVy = -synk + l + slingshot + swoop + ridge + skyLoft;
+      const iSkim = skimEff > .25 && dyk < .35 && hOver < 3.4;
+      if (iSkim) maalVy = Math.max(maalVy, (3.2 - hOver) * .9);
+      const vyResp = iSkim && vy < 0 ? 6.5 : vindF > .15 ? 4.2 : (laen < -.1 && overskud > 2) ? 3.5 : dyk > .2 ? 3.2 : 2.0;
+      vy += (maalVy - vy) * Math.min(1, dt * vyResp);
+
+      if (vy < -1.0) fart += (-vy - .8) * 2.4 * dt;
+      if (vindF > .1) fart += vindF * 2.8 * dt;
+      if (laen < 0 && swoop > 0) fart -= swoop * .45 * dt;
+      const fartMaal = FART + (laen < 0 ? laen * 3.5 : dyk * 12);
+      const modstand = fart > fartMaal
+        ? (.18 + dyk * .05) * (1 - skimEff * .35) * (1 - skyEff * .3)
+        : 1.3;
       fart += (fartMaal - fart) * Math.min(1, dt * modstand);
-      fart = klem(fart, 5.5, 30);
+      fart = klem(fart, 5.5, 52);
       laenMaal = laen > 0 ? laen * .82 : laen * .45;
       p.x += Math.sin(yaw) * fart * dt; p.z += Math.cos(yaw) * fart * dt; p.y += vy * dt;
       const ind = l > .3 * LOEFT;
@@ -1545,6 +1825,7 @@
       if (!sagt.styr && flyveTid > 7 && styrTid < .5 && !Spil.isTalking()) { sagt.styr = true; Spil.say("Hold fingeren til venstre eller til højre for at dreje.", null, "svaev-styr"); }
       if (!sagt.vind && naermest < 30 && flyveTid > 3 && !Spil.isTalking()) { sagt.vind = true; Spil.say("Flyv ind i den glitrende vind, så kommer du højt op!", null, "svaev-vind"); }
     } else if (fase === "landet") {
+      skimEff = 0; skyEff = 0;
       bank += -bank * Math.min(1, dt * 2.5); styr *= .9; yawFart = 0; laen *= .9;
       kol = Math.min(1, kol + dt * 1.5);
       if (landetI === "vand") hop = Math.sin(t * 2) * .06 - .1;
@@ -1633,7 +1914,7 @@
     const x = p.x + fx * afst - fz * side, z = p.z + fz * afst + fx * side;
     const y = klem(p.y + vy * afst / Math.max(fart, 5) + .5, bund(x, z) + 5, 88);
     valgt.position.set(x, y, z); valgt.userData.y0 = y; valgt.visible = true; valgt.userData.ventTil = 0;
-    naesteForan = 2.5;
+    naesteForan = 10;
   }
 
   function givStjerner(antal, sp, stille, forsinkOp) {
@@ -1667,7 +1948,7 @@
       }
       s.position.y = s.userData.y0 + Math.sin(t * 1.5 + s.id) * .4;
       if (flyver && s.position.distanceTo(c) < 6) {
-        s.visible = false; s.userData.ventTil = t + 10; naesteForan = Math.min(naesteForan, 1.2);
+        s.visible = false; s.userData.ventTil = t + 10; naesteForan = 10;
         Spil.tone([1047, 1319, 1568, 2093], .07, "sine");
         const sp = skaermPunkt(s.position.clone().setY(s.position.y - 1.2)); if (!roligt()) Spil.burst(sp.x, sp.y, "⭐✨🌟✨");
         givStjerner(1, sp, false);
@@ -1729,6 +2010,7 @@
     raev.updateMatrixWorld(true);
     sporTrin(fase === "flyv");
     striberTrin(dt, fase === "flyv");
+    skimTrin(dt);
     stjerneTrin(dt, t);
     himmelRingTrin(dt, t);
     vindTrin(dt);
@@ -1750,7 +2032,7 @@
     id: "svaeveren", navn: "Svæveren", ikon: IKON, farve: "#bfe3ff",
     start(rt) {
       alive = true; timers = []; tex = []; matCache = {}; sidstTid = 0; finger = null; taster = { v: false, h: false, n: false, o: false, dyk: false }; laen = 0; kropLaen = 0; kropHop = 0;
-      sagt = {}; antalOp = 0; naesteForan = 3; styrTid = 0; ringSidste = []; himmelRing = null;
+      sagt = {}; antalOp = 0; naesteForan = 10; styrTid = 0; ringSidste = []; himmelRing = null; skimEff = 0; skyEff = 0;
       try { musikTil = localStorage.getItem(MUSIK) !== "0"; } catch (e) { musikTil = true; } flyveTid = 0; faseTid = 0; fase = "start"; styr = 0; kol = 1;
       oejne = []; oerer = []; ben = []; kamRul = 0; fov = 60; fovKick = 0; iVind = false;
       svR = { x: 0, v: 0 }; svP = { x: 0, v: 0 }; haleS = { x: 0, v: 0 };
