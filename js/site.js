@@ -99,12 +99,6 @@ const sites = [
     category: "Images",
   },
   {
-    url: "/gentrail.html",
-    name: "GenTrail",
-    about: "Generate, compare, and score walking loops from a trailhead point selected on the map.",
-    category: "Map",
-  },
-  {
     url: "/burrow.html",
     name: "The Burrow",
     about: "A room behind a door too small for you.",
@@ -121,11 +115,7 @@ const sites = [
 const internalSites = sites.filter(
   (site) =>
     site.url.startsWith("/") &&
-    (!site.requiresHamsterUnlock || hamsterBurrowUnlocked()) &&
-    !(
-      window.location.hostname.includes("github.io") &&
-      site.url === "/gentrail.html"
-    ),
+    (!site.requiresHamsterUnlock || hamsterBurrowUnlocked()),
 );
 
 function hamsterBurrowUnlocked() {
