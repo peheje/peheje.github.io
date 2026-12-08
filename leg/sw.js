@@ -2,7 +2,7 @@
 // Relative stier gør, at den virker både på localhost (/) og GitHub Pages (/leg/).
 // Ved publicering erstatter scripts/publiser-github-pages.mjs automatisk CACHE med git-hashet,
 // så opdaterede lyde, billeder og spil slår igennem af sig selv på iPads.
-const CACHE = "legekassen-785a097";
+const CACHE = "legekassen-d38a928";
 const NET_TIMEOUT_MS = 2000;
 const KERNE = [
   "./",
