@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Legekassen">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="apple-touch-icon" href="billeder/ikon-192.png">
+<link rel="apple-touch-icon" href="images/icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800&display=swap">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <style>
@@ -30,14 +30,14 @@ body{background:var(--meadow);color:var(--ink);font-family:var(--display);
 button{font-family:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 
-/* Menu: der er mange fliser (19+). Derfor op til 7 pr. række i landskab og lidt mindre luft,
-   så alle fliser kan være på skærmen. På helt små telefoner ruller menuen lodret i stedet for at klippe. */
+/* Menu: many tiles (19+). Up to 7 per row in landscape with tighter spacing so all tiles fit on screen.
+   On very small phones, the menu scrolls vertically instead of clipping. */
 .menu{height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(6px,2.4vh,20px);
   padding-block:2vh;overflow-y:auto;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
   background:radial-gradient(120% 60% at 50% 110%,var(--meadow-deep) 0 45%,transparent 46%),var(--meadow)}
 .menu h1{margin:0;font-weight:800;font-size:clamp(28px,6vh,74px);text-align:center}
-/* auto-marginer midterstiller indholdet, men lader det starte foroven hvis det ikke kan være der */
+/* Auto margins center the content while letting it start at the top if it overflows */
 .menu>:first-child{margin-top:auto}
 .menu>:last-child{margin-bottom:auto}
 .tiles{display:flex;flex-wrap:wrap;gap:clamp(14px,3vw,40px);justify-content:center;max-width:calc(3 * clamp(120px,24vmin,230px) + 2 * clamp(14px,3vw,40px) + 2px)}
@@ -58,7 +58,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
   font-family:var(--emoji);background:var(--card);box-shadow:0 5px 0 rgba(31,58,95,.25);font-size:clamp(24px,4vh,36px)}
 .home:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(31,58,95,.25)}
 
-/* Delt af flere spil */
+/* Shared by multiple games */
 .balloon{position:absolute;bottom:-25vh;width:clamp(80px,14vh,140px);aspect-ratio:3/4;border-radius:50% 50% 48% 48%;
   animation:rise linear forwards;display:block;z-index:1}
 .balloon::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:8vh;background:#ffffffaa}
@@ -80,54 +80,54 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <button class="home" id="home" hidden aria-label="Tilbage til menuen">🏠</button>
 
 <script src="shared.js"></script>
-<script src="spil/katalog.js"></script>
+<script src="games/catalog.js"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id);
   let running=null, openTok=0, loadTimer=0;
 
-  // Menuen: forældre kan skjule spil (lk-menu-skjult, sættes i voksen-panelet i statistik.js), alle synlige står på deres faste plads.
-  const laes=k=>{try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:[]}catch(e){return[]}};
-  function flise(g){
-    const b=document.createElement("button");b.className="tile";b.style.background=g.farve;
-    // Tegning fra billeder/menu/<id>.webp; mangler den, bruges spillets emoji
-    b.innerHTML=`<span class="ic"><img src="billeder/menu/${g.id}.webp" alt="" draggable="false"></span><span class="nm">${g.navn}</span>`;
-    b.querySelector("img").onerror=function(){this.parentNode.textContent=g.ikon};
+  // Menu: parents can hide games (lk-menu-hidden, set in the adult panel in stats.js); all visible tiles keep their fixed position.
+  const readList=k=>{try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:[]}catch(e){return[]}};
+  function makeTile(g){
+    const b=document.createElement("button");b.className="tile";b.style.background=g.color;
+    // Illustration from images/menu/<id>.webp; if missing, falls back to the game's emoji icon
+    b.innerHTML=`<span class="ic"><img src="images/menu/${g.id}.webp" alt="" draggable="false"></span><span class="nm">${g.name}</span>`;
+    b.querySelector("img").onerror=function(){this.parentNode.textContent=g.icon};
     b.onclick=()=>open(g);return b;
   }
-  function tegnMenu(){
-    const skjult=laes("lk-menu-skjult");
-    let synlige=Spil.games.filter(g=>!skjult.includes(g.id));
-    if(!synlige.length)synlige=Spil.games; // alle skjult ved en fejl: vis alle hellere end en tom menu
+  function renderMenu(){
+    const hidden=readList("lk-menu-hidden");
+    let visible=Game.games.filter(g=>!hidden.includes(g.id));
+    if(!visible.length)visible=Game.games; // if all were hidden by mistake, show all rather than an empty menu
     $("tiles").innerHTML="";
-    synlige.forEach(g=>$("tiles").appendChild(flise(g)));
+    visible.forEach(g=>$("tiles").appendChild(makeTile(g)));
   }
-  Spil.tegnMenu=tegnMenu;
-  tegnMenu();
+  Game.renderMenu=renderMenu;
+  renderMenu();
 
   function startLoaded(g){
     clearTimeout(loadTimer);
     $("stage").innerHTML="";
     running=g;
     g.start($("stage"));
-    Spil._emit("start",g);
+    Game._emit("start",g);
   }
   function open(g){
     const my=++openTok;
     clearTimeout(loadTimer);
-    Spil.sfx.click();
+    Game.sfx.click();
     $("menu").hidden=true;$("stage").hidden=false;$("home").hidden=false;
     try{history.replaceState(null,"","#"+g.id)}catch(e){}
     if(g._loaded && typeof g.start==="function"){
       startLoaded(g);
       return;
     }
-    // Vis en blid indlæsnings-flise hvis hentningen tager mere end et øjeblik (fx langsomt net)
+    // Show a gentle loading tile if fetching takes more than a moment (e.g. slow network)
     loadTimer=setTimeout(()=>{
       if(my!==openTok)return;
-      $("stage").innerHTML=`<div style="height:100%;display:grid;place-items:center;font-size:clamp(64px,16vmin,130px);background:${g.farve}">${g.ikon}</div>`;
+      $("stage").innerHTML=`<div style="height:100%;display:grid;place-items:center;font-size:clamp(64px,16vmin,130px);background:${g.color}">${g.icon}</div>`;
     },180);
-    Spil.load(g).then(loaded=>{
+    Game.load(g).then(loaded=>{
       if(my!==openTok)return;
       startLoaded(loaded);
     }).catch(()=>{
@@ -137,36 +137,36 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
   function home(){
     openTok++;
     clearTimeout(loadTimer);
-    if(running){const g=running;running=null;g.stop();Spil._emit("stop",g);}
-    Spil.dyb="";
-    Spil.stopTalking();
-    Spil.music && Spil.music.stop();
-    $("stage").innerHTML="";$("stage").hidden=true;$("home").hidden=true;tegnMenu();$("menu").hidden=false;
+    if(running){const g=running;running=null;g.stop();Game._emit("stop",g);}
+    Game.deep="";
+    Game.stopTalking();
+    Game.music && Game.music.stop();
+    $("stage").innerHTML="";$("stage").hidden=true;$("home").hidden=true;renderMenu();$("menu").hidden=false;
     try{history.replaceState(null,"",location.pathname)}catch(e){}
-    Spil.say("Hvad vil du spille?",null,"hvad-vil-du");
+    Game.say("Hvad vil du spille?",null,"what-to-play");
   }
   $("home").onclick=home;
-  // Ingen højrekliksmenu (eller lang-tryk-menu): børn kommer nemt til at trykke på den
+  // Disable context menu (or long-press menu): children easily trigger it by accident
   document.addEventListener("contextmenu",e=>e.preventDefault());
 
-  // Færdige lydfiler (lyd/*.mp3) bruges altid; browserens stemme kun hvis en fil mangler (vælges automatisk).
-  Spil.preload(["hvad-vil-du"]);
+  // Pre-recorded audio files (audio/*.mp3) are always used; browser speech only if a file is missing (auto-selected).
+  Game.preload(["what-to-play"]);
 
-  // Dybt link (til test af en bestemt rettelse): #spil eller #spil/tilstand, fx #dino-aeg/sandkasse,
-  // eller ?spil=dino-aeg&dyb=sandkasse. Spillet kan læse Spil.dyb i start() og springe direkte til tilstanden.
-  Spil.dyb = "";
+  // Deep link (for testing a specific state): #game-id or #game-id/state, e.g. #dino-egg/sandbox,
+  // or ?game=dino-egg&deep=sandbox. The game can read Game.deep in start() and jump straight to that state.
+  Game.deep = "";
   try{
     const qs = new URLSearchParams(location.search), h = location.hash.slice(1).split("/");
-    const id = qs.get("spil") || h[0], g = Spil.games.find(x => x.id === id);
-    if (g){ Spil.dyb = qs.get("dyb") || h.slice(1).join("/") || ""; open(g); }
+    const id = qs.get("game") || h[0], g = Game.games.find(x => x.id === id);
+    if (g){ Game.deep = qs.get("deep") || h.slice(1).join("/") || ""; open(g); }
   }catch(e){}
-  // Service Worker til offline-brug (fejler stille på file:// eller hvis ikke understøttet)
+  // Service Worker for offline use (fails silently on file:// or if unsupported)
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
 })();
 </script>
-<!-- Statistik for voksne: hold fingeren på overskriften i menuen -->
-<script src="statistik.js"></script>
+<!-- Adult statistics panel: hold the menu heading for 1.5s -->
+<script src="stats.js"></script>
 
 </body></html>

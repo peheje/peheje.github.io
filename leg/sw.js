@@ -1,39 +1,39 @@
-// Service Worker til Legekassen — gør appen brugbar offline på iPad og telefon.
-// Relative stier gør, at den virker både på localhost (/) og GitHub Pages (/leg/).
-// Ved publicering erstatter scripts/publiser-github-pages.mjs automatisk CACHE med git-hashet,
-// så opdaterede lyde, billeder og spil slår igennem af sig selv på iPads.
-const CACHE = "legekassen-d38a928";
+// Service Worker for Legekassen — enables offline use on iPad and phone.
+// Relative paths make it work both on localhost (/) and GitHub Pages (/leg/).
+// When publishing, scripts/publish-github-pages.mjs automatically stamps CACHE with the git hash
+// so updated audio, images, and games roll out automatically on iPads.
+const CACHE = "legekassen-f595b37";
 const NET_TIMEOUT_MS = 2000;
-const KERNE = [
+const CORE = [
   "./",
   "./index.html",
   "./favicon.ico",
   "./shared.js",
-  "./spil/katalog.js",
-  "./statistik.js",
+  "./games/catalog.js",
+  "./stats.js",
   "./manifest.webmanifest",
 ];
 
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await cache.addAll(KERNE);
-    // Præ-cachér alle spil/*.js og menu-fliser fra spil/katalog.js, så første online-besøg er nok til offline-brug
+    await cache.addAll(CORE);
+    // Pre-cache all games/*.js and menu tiles from games/catalog.js so a single online visit is enough for offline play
     try {
-      const kat = await cache.match("./spil/katalog.js");
-      if (kat) {
-        const tekst = await kat.text();
-        const m = tekst.match(/^Spil\.katalog\((\[[\s\S]*\])\);/m);
+      const cat = await cache.match("./games/catalog.js");
+      if (cat) {
+        const text = await cat.text();
+        const m = text.match(/^Game\.catalog\((\[[\s\S]*\])\);/m);
         if (m) {
-          const liste = JSON.parse(m[1]);
-          const filer = new Set();
-          const fliser = [];
-          for (const g of liste) {
-            for (const f of (g.filer || ["spil/" + g.id + ".js"])) filer.add("./" + f);
-            fliser.push("./billeder/menu/" + g.id + ".webp");
+          const list = JSON.parse(m[1]);
+          const files = new Set();
+          const tiles = [];
+          for (const g of list) {
+            for (const f of (g.files || ["games/" + g.id + ".js"])) files.add("./" + f);
+            tiles.push("./images/menu/" + g.id + ".webp");
           }
-          await Promise.allSettled([...filer].map((u) => cache.add(u).catch(() => {})));
-          await Promise.allSettled(fliser.map((u) => cache.add(u).catch(() => {})));
+          await Promise.allSettled([...files].map((u) => cache.add(u).catch(() => {})));
+          await Promise.allSettled(tiles.map((u) => cache.add(u).catch(() => {})));
         }
       }
     } catch (err) {}
@@ -49,8 +49,8 @@ self.addEventListener("activate", (e) => {
   );
 });
 
-// Cache-first til versionsstyrede/uændrede filer (vendor, Google Fonts)
-async function cacheFoerst(req) {
+// Cache-first for versioned/immutable files (vendor, Google Fonts)
+async function cacheFirst(req) {
   const cached = await caches.match(req);
   if (cached) return cached;
   const res = await fetch(req);
@@ -61,9 +61,9 @@ async function cacheFoerst(req) {
   return res;
 }
 
-// Stale-while-revalidate til lyd og billeder: svarer straks fra cache (0 ms / offline),
-// og opdaterer stille i baggrunden hvis filen er ændret på serveren.
-async function cacheMedOpdatering(req, evt) {
+// Stale-while-revalidate for audio and images: responds immediately from cache (0 ms / offline),
+// and quietly updates in the background if the file changed on the server.
+async function staleWhileRevalidate(req, evt) {
   const cached = await caches.match(req);
   const netP = fetch(req).then(async (res) => {
     if (res && (res.status === 200 || res.type === "opaque")) {
@@ -79,10 +79,10 @@ async function cacheMedOpdatering(req, evt) {
   return netP;
 }
 
-// Network-first med kort timeout og cache-fallback til HTML og JS:
-// frisk online, men hænger aldrig på langsomt/ustabilt wi-fi.
-async function netFoerst(req, erNav, evt) {
-  const cached = await caches.match(req, { ignoreSearch: erNav });
+// Network-first with a short timeout and cache fallback for HTML and JS:
+// fresh when online, but never hangs on slow/flaky Wi-Fi.
+async function networkFirst(req, isNav, evt) {
+  const cached = await caches.match(req, { ignoreSearch: isNav });
   const netP = fetch(req).then(async (res) => {
     if (res && res.status === 200) {
       const cache = await caches.open(CACHE);
@@ -95,9 +95,9 @@ async function netFoerst(req, erNav, evt) {
     let tid;
     const timeoutP = new Promise((res) => { tid = setTimeout(() => res(null), NET_TIMEOUT_MS); });
     try {
-      const vinder = await Promise.race([netP.catch(() => null), timeoutP]);
+      const winner = await Promise.race([netP.catch(() => null), timeoutP]);
       clearTimeout(tid);
-      if (vinder) return vinder;
+      if (winner) return winner;
     } catch (err) {
       clearTimeout(tid);
     }
@@ -108,7 +108,7 @@ async function netFoerst(req, erNav, evt) {
   try {
     return await netP;
   } catch (err) {
-    if (erNav) {
+    if (isNav) {
       return (await caches.match("./index.html")) || (await caches.match("./"));
     }
     throw err;
@@ -119,31 +119,31 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
 
-  // Google Fonts caches blidt, så de virker offline uden at fejle
+  // Cache Google Fonts gently so they work offline without failing
   if (url.origin === "https://fonts.googleapis.com" || url.origin === "https://fonts.gstatic.com") {
-    e.respondWith(cacheFoerst(e.request).catch(() => new Response("", { status: 504 })));
+    e.respondWith(cacheFirst(e.request).catch(() => new Response("", { status: 504 })));
     return;
   }
 
-  // Cachér ALDRIG cross-origin kald
+  // NEVER cache cross-origin requests
   if (url.origin !== self.location.origin) return;
 
   const base = new URL("./", self.registration.scope).pathname;
   const rel = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname.replace(/^\/+/, "");
 
-  // Tredjepartsbiblioteker (versionsnummer i filnavn): cache-first
+  // Third-party libraries (versioned in filename): cache-first
   if (/^vendor\//.test(rel)) {
-    e.respondWith(cacheFoerst(e.request));
+    e.respondWith(cacheFirst(e.request));
     return;
   }
 
-  // Lyd og billeder: stale-while-revalidate, så fornyede lyde/sprites slår igennem uden manuel cache-tømning
-  if (/^(lyd|billeder)\//.test(rel)) {
-    e.respondWith(cacheMedOpdatering(e.request, e));
+  // Audio and images: stale-while-revalidate so updated sounds/sprites roll out without manual cache clearing
+  if (/^(audio|images)\//.test(rel)) {
+    e.respondWith(staleWhileRevalidate(e.request, e));
     return;
   }
 
-  // HTML, manifest og JS (inkl. spil/*.js): network-first med 2s timeout og offline-fallback
-  const erNav = e.request.mode === "navigate";
-  e.respondWith(netFoerst(e.request, erNav, e));
+  // HTML, manifest, and JS (including games/*.js): network-first with 2s timeout and offline fallback
+  const isNav = e.request.mode === "navigate";
+  e.respondWith(networkFirst(e.request, isNav, e));
 });
