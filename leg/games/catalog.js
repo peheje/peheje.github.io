@@ -29,5 +29,6 @@ Game.catalog([
   { "id": "flashlight", "name": "Lommelygten", "icon": "🔦", "color": "#b8c4f2" },
   { "id": "flower-garden", "name": "Haven", "icon": "🌷", "color": "#d9f2cc" },
   { "id": "soda-maker", "name": "Sodavand", "icon": "🥤", "color": "#ffe4b5" },
-  { "id": "ice-cream-shop", "name": "Isboden", "icon": "🍦", "color": "#ffd6ec" }
+  { "id": "ice-cream-shop", "name": "Isboden", "icon": "🍦", "color": "#ffd6ec" },
+  { "id": "fireworks", "name": "Fyrværkeri", "icon": "🎆", "color": "#c9b8ff" }
 ]);
