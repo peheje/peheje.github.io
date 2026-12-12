@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>shader.play — live WebGL playground</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: #05060a; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #gl:active { cursor: grabbing; }
+
+  #panel {
+    position: fixed; top: 16px; left: 16px; width: 250px; z-index: 10;
+    padding: 14px 16px; color: #cfd3dd; user-select: none;
+    background: rgba(10, 12, 18, 0.72);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 14px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    transition: opacity .25s, transform .25s;
+  }
+  #panel.hidden { opacity: 0; transform: translateX(-12px); pointer-events: none; }
+  .title { font-size: 15px; font-weight: 700; letter-spacing: .5px; color: #fff; margin-bottom: 4px; }
+  .title span { color: #7aa2ff; }
+  .subtitle { font-size: 10px; color: #5b6270; margin-bottom: 12px; }
+  .presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .presets button {
+    padding: 7px 0; font: inherit; font-size: 12px; cursor: pointer;
+    background: rgba(255,255,255,.06); color: #cfd3dd;
+    border: 1px solid rgba(255,255,255,.09); border-radius: 8px;
+    transition: background .15s, border-color .15s;
+  }
+  .presets button:hover { background: rgba(255,255,255,.12); }
+  .presets button.active { background: rgba(92,124,250,.22); border-color: #5c7cfa; color: #a5b8ff; }
+  .slider-row { display: flex; align-items: center; gap: 8px; margin: 9px 0; font-size: 11px; color: #9aa1b0; }
+  .slider-row .name { width: 44px; }
+  .slider-row .val { width: 36px; text-align: right; color: #cfd3dd; }
+  input[type=range] { flex: 1; accent-color: #5c7cfa; height: 14px; }
+  .hints { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.07); font-size: 10px; line-height: 1.6; color: #5b6270; }
+  .hints b { color: #8a91a0; font-weight: 600; }
+
+  .mic-row { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  #mic {
+    flex: 1; padding: 7px 0; font: inherit; font-size: 12px; cursor: pointer;
+    background: rgba(255,255,255,.06); color: #cfd3dd;
+    border: 1px solid rgba(255,255,255,.09); border-radius: 8px;
+  }
+  #mic.on { background: rgba(255,99,132,.18); border-color: #ff6384; color: #ffb3c4; }
+  #meter { width: 72px; height: 8px; background: rgba(255,255,255,.08); border-radius: 4px; overflow: hidden; }
+  #meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #5c7cfa, #ff6384); }
+
+  #fps {
+    position: fixed; top: 16px; right: 16px; z-index: 10;
+    padding: 6px 10px; font-size: 11px; color: #7dd87d;
+    background: rgba(10,12,18,.72); border: 1px solid rgba(255,255,255,.09);
+    border-radius: 8px; backdrop-filter: blur(14px);
+  }
+  #err {
+    position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 20;
+    padding: 12px 14px; font-size: 12px; line-height: 1.5; white-space: pre-wrap;
+    color: #ff8787; background: rgba(30, 10, 14, .9);
+    border: 1px solid rgba(255, 100, 100, .35); border-radius: 10px;
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<script>
+// ES5-only fallback check — runs even where the main script can't parse (e.g. IE)
+(function () {
+  try {
+    var c = document.createElement('canvas');
+    var ok = window.WebGL2RenderingContext && c.getContext && c.getContext('webgl2');
+    if (!ok) {
+      document.addEventListener('DOMContentLoaded', function () {
+        var d = document.createElement('div');
+        d.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;background:#05060a;color:#cfd3dd;font:16px monospace;text-align:center;padding:24px;z-index:99';
+        d.textContent = 'shader.play needs WebGL2 — please open this page in Chrome, Edge, or Firefox.';
+        document.body.appendChild(d);
+      });
+    }
+  } catch (e) {}
+})();
+</script>
+
+<div id="panel">
+  <div class="title">shader<span>.play</span></div>
+  <div class="subtitle">live fragment shaders · raw WebGL2 · no deps</div>
+  <div class="presets">
+    <button data-mode="0" class="active">Nebula</button>
+    <button data-mode="1">Julia</button>
+    <button data-mode="2">Blob</button>
+    <button data-mode="3">Kaleido</button>
+  </div>
+  <div class="slider-row"><span class="name">speed</span><input id="s-speed" type="range" min="0" max="3" step="0.01" value="1"><span class="val" id="v-speed">1.00</span></div>
+  <div class="slider-row"><span class="name">color</span><input id="s-hue" type="range" min="0" max="6.2832" step="0.01" value="0"><span class="val" id="v-hue">0.00</span></div>
+  <div class="slider-row"><span class="name">detail</span><input id="s-detail" type="range" min="0" max="1" step="0.01" value="0.5"><span class="val" id="v-detail">0.50</span></div>
+  <div class="slider-row"><span class="name">zoom</span><input id="s-zoom" type="range" min="-2" max="4" step="0.01" value="0"><span class="val" id="v-zoom">1.0×</span></div>
+  <div class="mic-row">
+    <button id="mic">🎤 audio: off</button>
+    <div id="meter"><div id="meter-fill"></div></div>
+  </div>
+  <div class="hints">
+    <b>drag</b> pan · <b>scroll</b> zoom · <b>1-4</b> scenes · <b>M</b> mic<br>
+    <b>space</b> randomize · <b>H</b> hide UI · <b>F</b> fullscreen · <b>S</b> save PNG
+  </div>
+</div>
+
+<div id="fps">-- fps</div>
+<pre id="err" hidden></pre>
+
+<script id="vs" type="x-shader/x-vertex">#version 300 es
+void main() {
+  // fullscreen triangle from gl_VertexID — no attributes needed
+  vec2 v = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  gl_Position = vec4(v * 2.0 - 1.0, 0.0, 1.0);
+}
+</script>
+
+<script id="fs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+
+uniform vec2  u_res;
+uniform float u_time;
+uniform vec2  u_pan;
+uniform float u_zoom;
+uniform float u_hue;
+uniform float u_detail;
+uniform vec2  u_mouse;   // centered, aspect-corrected
+uniform float u_audio;   // smoothed mic level 0..1
+uniform int   u_mode;
+
+out vec4 fragColor;
+
+#define PI 3.141592653589793
+
+vec3 palette(float t) {
+  return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67)));
+}
+
+vec3 hueShift(vec3 col, float h) {
+  const vec3 k = vec3(0.57735027);
+  float c = cos(h);
+  return col * c + cross(k, col) * sin(h) + k * dot(k, col) * (1.0 - c);
+}
+
+// ---------- scene 0: nebula plasma ----------
+vec3 plasma(vec2 uv, float t) {
+  float oct = 1.0 + floor(u_detail * 6.0);
+  vec2 p = uv * 3.0;
+  p += u_audio * 0.35 * vec2(sin(t * 2.7), cos(t * 3.1));   // audio sway
+  float v = 0.0, amp = 1.0, tot = 0.0;
+  mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+  for (float i = 1.0; i <= 7.0; i += 1.0) {
+    if (i > oct) break;
+    v += amp * (sin(p.x * 1.7 * i + t * (0.5 + 0.10 * i))
+              + sin(p.y * 2.3 * i - t * (0.4 + 0.13 * i))
+              + sin((p.x + p.y) * (i + 0.7) + t * 0.6));
+    tot += amp;
+    amp *= 0.72;
+    p = rot * p * 1.6 + 0.25 * sin(t * 0.35 + i);
+  }
+  v /= tot * 3.0;
+  float g = smoothstep(-1.0, 1.0, v * (1.0 + u_audio * 0.8));
+  vec3 col = palette(g * 1.5 + t * 0.05);
+  return col * (0.45 + 0.75 * g) * (0.85 + 0.5 * u_audio);
+}
+
+// ---------- scene 1: julia set ----------
+vec3 julia(vec2 uv, float t) {
+  vec2 c = vec2(-0.72 + 0.17 * sin(t * 0.21), 0.24 + 0.19 * cos(t * 0.17));
+  c += u_mouse * u_detail * 0.35;               // mouse warps the fractal
+  c += vec2(sin(t * 6.3), cos(t * 5.1)) * u_audio * 0.12;  // audio wobble
+  vec2 z = uv * 1.6 / u_zoom + u_pan;
+  vec2 dz = vec2(1.0, 0.0);                     // orbit derivative for DE
+  float maxIter = 40.0 + u_detail * 200.0;
+  float m = -1.0;
+  float trap = 1e10;
+  for (float i = 0.0; i < 240.0; i += 1.0) {
+    if (i >= maxIter) break;
+    dz = 2.0 * vec2(z.x * dz.x - z.y * dz.y, z.x * dz.y + z.y * dz.x);
+    z = vec2(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y) + c;
+    float d2 = dot(z, z);
+    float rr = sqrt(max(d2, 1e-8));
+    trap = min(trap, min(abs(rr - 0.9), 2.0 * abs(rr - 0.45)));  // dual ring orbit-trap
+    if (d2 > 64.0) { m = i + 5.0 - log2(log2(d2)); break; }
+  }
+  if (m < 0.0) {
+    // interior: orbit-trap banding (robust to derivative collapse)
+    // + distance-estimate glow as a highlight accent
+    float d2 = max(dot(z, z), 1.0001);
+    float dn = max(sqrt(dot(dz, dz)), 1e-10);
+    float de = 0.25 * sqrt(d2) * log(d2) / dn;
+    float glow = clamp(exp(-de * 45.0), 0.0, 1.0);
+    float band = clamp(trap * 4.0, 0.0, 1.0);
+    vec3 col = palette(band * 0.9 + t * 0.03);
+    return col * (0.32 + 0.68 * (1.0 - band)) * 0.95
+         + vec3(0.9, 0.95, 1.0) * glow * 0.55;
+  }
+  vec3 col = palette(m * 0.011 + t * 0.03);
+  return col * (0.35 + 0.65 * smoothstep(0.0, 12.0, m)) * (0.85 + 0.45 * u_audio);
+}
+
+// ---------- scene 2: raymarched blob ----------
+float mapDist(vec3 p, float t) {
+  vec3 q = p - vec3(0.0, 0.1, 3.2);
+  float ball = length(q) - 1.05;
+  ball += 0.10 * sin(7.0 * q.x + t * 2.0)
+           * sin(7.0 * q.y - t * 1.6)
+           * sin(7.0 * q.z + t * 1.2)
+           * (1.0 + u_audio * 2.5);
+  ball -= 0.12 * u_audio;                       // swells with sound
+  float plane = p.y + 1.2;
+  return min(ball, plane);
+}
+
+vec3 calcNormal(vec3 p, float t) {
+  vec2 e = vec2(0.0015, 0.0);
+  return normalize(vec3(
+    mapDist(p + e.xyy, t) - mapDist(p - e.xyy, t),
+    mapDist(p + e.yxy, t) - mapDist(p - e.yxy, t),
+    mapDist(p + e.yyx, t) - mapDist(p - e.yyx, t)));
+}
+
+vec3 raymarch(vec2 uv, float t) {
+  vec3 ta = vec3(0.0, 0.1, 3.2);                 // orbit target (blob center)
+  float a = t * 0.22;
+  vec3 ro = ta + vec3(sin(a) * 3.2, 0.6, cos(a) * 3.2);
+  vec3 fw = normalize(ta - ro);
+  vec3 rt = normalize(cross(vec3(0.0, 1.0, 0.0), fw));
+  vec3 up = cross(fw, rt);
+  vec3 rd = normalize(uv.x * rt + uv.y * up + fw * 1.35);
+
+  float dist = 0.0, hit = -1.0;
+  for (float i = 0.0; i < 90.0; i += 1.0) {
+    float d = mapDist(ro + rd * dist, t);
+    if (d < 0.0012) { hit = dist; break; }
+    dist += d * 0.9;
+    if (dist > 14.0) break;
+  }
+
+  vec3 col = vec3(0.015, 0.02, 0.045) + vec3(0.05, 0.03, 0.08) * (0.5 + 0.5 * rd.y);
+  if (hit > 0.0) {
+    vec3 pos = ro + rd * hit;
+    vec3 n = calcNormal(pos, t);
+    vec3 lig = normalize(vec3(0.6, 0.8, -0.4));
+    float dif = clamp(dot(n, lig), 0.0, 1.0);
+    float spe = pow(clamp(dot(reflect(rd, n), lig), 0.0, 1.0), 28.0);
+    float fre = pow(1.0 - clamp(dot(n, -rd), 0.0, 1.0), 3.0);
+    vec3 base = palette(0.55 + 0.25 * pos.y);
+    col = base * (0.12 + 0.88 * dif) + vec3(1.0) * spe * 0.9 + base * fre * 0.7;
+    col *= exp(-0.045 * hit);
+  }
+  return col;
+}
+
+// ---------- scene 3: kaleidoscopic IFS ----------
+vec3 tunnel(vec2 uv, float t) {
+  vec2 p = uv * 2.2 / u_zoom + u_pan;
+  float a = atan(p.y, p.x);
+  float r = length(p) + 0.0001;
+  float seg = 6.0 + floor(u_detail * 10.0);
+  a = mod(a, 2.0 * PI / seg) - PI / seg;
+  p = vec2(cos(a), sin(a)) * r;
+  p.x += 0.15 * sin(t * 0.5);
+
+  vec2 z = p * 1.5;
+  vec3 acc = vec3(0.0);
+  float n = 5.0 + floor(u_detail * 9.0);
+  float ra = 0.6 + t * 0.15 + u_audio * 1.2;
+  mat2 rot = mat2(cos(ra), sin(ra), -sin(ra), cos(ra));
+  for (float i = 0.0; i < 14.0; i += 1.0) {
+    if (i >= n) break;
+    z = abs(z);
+    z -= 0.6 + 0.25 * sin(t * 0.4 + i);
+    z = rot * z * (1.3 - 0.12 * u_audio);
+    acc += palette(i * 0.13 + t * 0.05) * exp(-2.5 * length(z));
+  }
+  return clamp(acc * 0.5 * (1.0 + u_audio * 1.6), vec3(0.0), vec3(1.2));
+}
+
+void main() {
+  vec2 frag = gl_FragCoord.xy;
+  vec2 uv = (frag - 0.5 * u_res) / u_res.y;
+  float t = u_time;
+
+  vec2 suv = uv / u_zoom + u_pan;   // pan/zoom-aware coords
+  vec2 uvn = uv / u_zoom;
+
+  vec3 col;
+  if      (u_mode == 0) col = plasma(suv, t);
+  else if (u_mode == 1) col = julia(suv, t);
+  else if (u_mode == 2) col = raymarch(uvn, t);
+  else                 col = tunnel(suv, t);
+
+  col = hueShift(col, u_hue);
+  col = max(col, vec3(0.0));
+
+  // vignette
+  col *= 0.35 + 0.65 * (1.0 - smoothstep(0.4, 1.6, length(uv)));
+  // film grain
+  float grain = fract(sin(dot(frag + fract(t), vec2(12.9898, 78.233))) * 43758.5453);
+  col += (grain - 0.5) * 0.028;
+
+  fragColor = vec4(col, 1.0);
+}
+</script>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gl');
+  const errEl = document.getElementById('err');
+  const fpsEl = document.getElementById('fps');
+  const panel = document.getElementById('panel');
+
+  function fail(msg) {
+    errEl.hidden = false;
+    errEl.textContent = msg;
+    console.error(msg);
+  }
+
+  const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true });
+  if (!gl) { fail('WebGL2 not supported in this browser.'); return; }
+
+  function compile(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      fail('Shader compile error:\n' + gl.getShaderInfoLog(s));
+      return null;
+    }
+    return s;
+  }
+
+  const vs = compile(gl.VERTEX_SHADER, document.getElementById('vs').textContent);
+  const fs = compile(gl.FRAGMENT_SHADER, document.getElementById('fs').textContent);
+  if (!vs || !fs) return;
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    fail('Link error:\n' + gl.getProgramInfoLog(prog));
+    return;
+  }
+  gl.useProgram(prog);
+  gl.bindVertexArray(gl.createVertexArray());
+
+  const U = {};
+  for (const n of ['u_res','u_time','u_pan','u_zoom','u_hue','u_detail','u_mouse','u_audio','u_mode'])
+    U[n] = gl.getUniformLocation(prog, n);
+
+  // ---------------- state ----------------
+  const PRESETS = [
+    { name: 'Nebula', mode: 0 },
+    { name: 'Julia',  mode: 1 },
+    { name: 'Blob',   mode: 2 },
+    { name: 'Kaleido',mode: 3 },
+  ];
+  const state = {
+    mode: 0, pan: [0, 0], zoom: 1,
+    speed: 1, hue: 0, detail: 0.5,
+    time: 0,
+  };
+  const mouse = [0, 0];
+
+  // ---------------- UI wiring ----------------
+  const $ = (id) => document.getElementById(id);
+  const sliders = {
+    speed:  { el: $('s-speed'),  val: $('v-speed'),  fmt: v => v.toFixed(2),        set: v => state.speed = v },
+    hue:    { el: $('s-hue'),    val: $('v-hue'),    fmt: v => v.toFixed(2),        set: v => state.hue = v },
+    detail: { el: $('s-detail'), val: $('v-detail'), fmt: v => v.toFixed(2),        set: v => state.detail = v },
+    zoom:   { el: $('s-zoom'),   val: $('v-zoom'),   fmt: v => Math.pow(2, v).toFixed(1) + '×', set: v => state.zoom = Math.pow(2, v) },
+  };
+  for (const [key, s] of Object.entries(sliders)) {
+    const apply = () => { const v = parseFloat(s.el.value); s.set(v); s.val.textContent = s.fmt(v); };
+    s.el.addEventListener('input', apply);
+    apply();
+  }
+  function syncSliders() {
+    sliders.speed.el.value = state.speed;
+    sliders.hue.el.value = state.hue;
+    sliders.detail.el.value = state.detail;
+    sliders.zoom.el.value = Math.log2(state.zoom);
+    for (const s of Object.values(sliders)) s.val.textContent = s.fmt(parseFloat(s.el.value));
+  }
+
+  const presetBtns = [...document.querySelectorAll('.presets button')];
+  function setMode(mode) {
+    state.mode = mode;
+    state.pan = [0, 0];
+    state.zoom = 1;
+    syncSliders();
+    presetBtns.forEach(b => b.classList.toggle('active', +b.dataset.mode === mode));
+  }
+  presetBtns.forEach(b => b.addEventListener('click', () => { setMode(+b.dataset.mode); b.blur(); }));
+
+  // ---------------- interaction ----------------
+  let dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointerup', () => dragging = false);
+  canvas.addEventListener('pointermove', e => {
+    mouse[0] = (e.clientX / innerWidth - 0.5) * (innerWidth / innerHeight);
+    mouse[1] = 0.5 - e.clientY / innerHeight;
+    if (!dragging) return;
+    const s = 2 / (innerHeight * Math.min(devicePixelRatio || 1, 2)) / state.zoom;
+    state.pan[0] -= (e.clientX - lastX) * s;
+    state.pan[1] += (e.clientY - lastY) * s;
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    state.zoom = Math.min(64, Math.max(0.03, state.zoom * Math.exp(-e.deltaY * 0.0012)));
+    sliders.zoom.el.value = Math.log2(state.zoom);
+    sliders.zoom.val.textContent = sliders.zoom.fmt(Math.log2(state.zoom));
+  }, { passive: false });
+
+  addEventListener('keydown', e => {
+    if (/INPUT|BUTTON|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.code >= 'Digit1' && e.code <= 'Digit4') setMode(+e.code.slice(-1) - 1);
+    else if (e.code === 'KeyM') toggleAudio();
+    else if (e.code === 'KeyH') panel.classList.toggle('hidden');
+    else if (e.code === 'KeyF') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    else if (e.code === 'KeyS') {
+      const a = document.createElement('a');
+      a.download = 'shader-frame.png';
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    } else if (e.code === 'Space') {
+      e.preventDefault();
+      state.hue = Math.random() * Math.PI * 2;
+      state.detail = Math.random();
+      state.speed = 0.4 + Math.random() * 1.8;
+      syncSliders();
+    }
+  });
+
+  // ---------------- mic audio ----------------
+  const audio = { enabled: false, level: 0, ctx: null, analyser: null, buf: null, stream: null };
+  const micBtn = $('mic'), meterFill = $('meter-fill');
+
+  async function toggleAudio() {
+    if (audio.enabled) {
+      audio.enabled = false;
+      if (audio.stream) audio.stream.getTracks().forEach(t => t.stop());
+      if (audio.ctx) audio.ctx.close();
+      audio.ctx = audio.analyser = audio.stream = null;
+      micBtn.textContent = '🎤 audio: off';
+      micBtn.classList.remove('on');
+      return;
+    }
+    try {
+      audio.stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      });
+      audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.ctx.state === 'suspended') await audio.ctx.resume();
+      audio.analyser = audio.ctx.createAnalyser();
+      audio.analyser.fftSize = 1024;
+      audio.buf = new Float32Array(audio.analyser.fftSize);
+      audio.ctx.createMediaStreamSource(audio.stream).connect(audio.analyser);
+      audio.enabled = true;
+      micBtn.textContent = '🎤 audio: on';
+      micBtn.classList.add('on');
+    } catch (err) {
+      micBtn.textContent = '🎤 mic blocked';
+      console.warn('mic error:', err && err.message);
+    }
+  }
+  micBtn.addEventListener('click', () => { toggleAudio(); micBtn.blur(); });
+
+  // noise gate + attack/release smoothing: fast attack, slow release
+  function filterAudio(dt) {
+    let target = 0;
+    if (audio.enabled && audio.analyser) {
+      audio.analyser.getFloatTimeDomainData(audio.buf);
+      let rms = 0;
+      for (let i = 0; i < audio.buf.length; i++) rms += audio.buf[i] * audio.buf[i];
+      rms = Math.sqrt(rms / audio.buf.length);
+      target = Math.min(1, Math.max(0, (rms - 0.012) * 9));   // gate + gain
+    }
+    const k = 1 - Math.exp(-dt * (target > audio.level ? 30 : 6));
+    audio.level += (target - audio.level) * k;
+    meterFill.style.width = (audio.level * 100).toFixed(1) + '%';
+  }
+
+  // ---------------- render loop ----------------
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const w = Math.floor(innerWidth * dpr), h = Math.floor(innerHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w; canvas.height = h;
+      gl.viewport(0, 0, w, h);
+    }
+  }
+
+  let last = performance.now(), frames = 0, fpsTimer = 0;
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    state.time += dt * state.speed;
+
+    frames++; fpsTimer += dt;
+    if (fpsTimer >= 0.5) {
+      fpsEl.textContent = Math.round(frames / fpsTimer) + ' fps';
+      frames = 0; fpsTimer = 0;
+    }
+
+    filterAudio(dt);
+    resize();
+    gl.uniform2f(U.u_res, canvas.width, canvas.height);
+    gl.uniform1f(U.u_time, state.time);
+    gl.uniform2f(U.u_pan, state.pan[0], state.pan[1]);
+    gl.uniform1f(U.u_zoom, state.zoom);
+    gl.uniform1f(U.u_hue, state.hue);
+    gl.uniform1f(U.u_detail, state.detail);
+    gl.uniform2f(U.u_mouse, mouse[0], mouse[1]);
+    gl.uniform1i(U.u_mode, state.mode);
+    gl.uniform1f(U.u_audio, audio.level);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // test hook
+  window.__shaderPlay = { state, gl, audio };
+})();
+</script>
+</body>
+</html>
