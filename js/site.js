@@ -45,12 +45,6 @@ const sites = [
     category: "Kids",
   },
   {
-    url: "/playdate.html",
-    name: "Playdate",
-    about: "Lav hurtigt en dansk besked til en spontan legeaftale.",
-    category: "Kids",
-  },
-  {
     url: "/days.html",
     name: "Days",
     about: "Calculate days, weekends, months, and years between two dates.",
