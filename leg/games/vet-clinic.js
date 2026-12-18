@@ -741,19 +741,13 @@
       sc.classList.add("happy");
     }, 950);
 
-    // Unicorns have no recorded animal sound — play a magical sparkle arpeggio instead
-    if (animal.soundKey === null) {
-      Game.tone([880, 1174.66, 1318.51, 1567.98, 2093], 0.08, "sine");
-      Game.say("Mums, hvor smager det godt! Hør, hvor glad den er!", () => {
-        if (!alive) return;
-        $(".vc-next").hidden = false;
-      }, ["vet-yum"]);
-    } else {
-      Game.say("Mums, hvor smager det godt! Hør, hvor glad den er!", () => {
-        if (!alive) return;
-        $(".vc-next").hidden = false;
-      }, ["vet-yum", "animal-" + animal.id]);
-    }
+    // Unicorns have no recorded animal sound — play a magical sparkle arpeggio right after "Hør, hvor glad den er!"
+    const isMagic = animal.soundKey === null;
+    Game.say("Mums, hvor smager det godt! Hør, hvor glad den er!", () => {
+      if (!alive) return;
+      if (isMagic) Game.tone([880, 1174.66, 1318.51, 1567.98, 2093], 0.08, "sine");
+      $(".vc-next").hidden = false;
+    }, isMagic ? ["vet-yum"] : ["vet-yum", "animal-" + animal.id]);
     later(() => { if (alive && celebrating && !awaitingTreat) $(".vc-next").hidden = false; }, 2200);
   }
 
