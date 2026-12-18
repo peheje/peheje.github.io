@@ -56,6 +56,12 @@
       id: "sheep", name: "Fåret", icon: "🐑", treat: "🥕",
       arrives: "Se, her kommer fåret! Det har brug for hjælp.",
       anchor: { forehead: [130, 74], nose: [130, 112], chest: [130, 178], belly: [130, 194], scratch: [154, 212] }
+    },
+    {
+      id: "unicorn", name: "Enhjørningen", icon: "🦄", treat: "⭐",
+      arrives: "Se, her kommer enhjørningen! Den har brug for hjælp.",
+      soundKey: null, // No recorded animal sound — play a magical sparkle instead
+      anchor: { forehead: [86, 66], nose: [46, 117], chest: [97, 147], belly: [142, 157], scratch: [97, 208] }
     }
   ];
 
@@ -711,10 +717,19 @@
       sc.classList.add("happy");
     }, 950);
 
-    Game.say("Mums, hvor smager det godt! Hør, hvor glad den er!", () => {
-      if (!alive) return;
-      $(".vc-next").hidden = false;
-    }, ["vet-yum", "animal-" + animal.id]);
+    // Unicorns have no recorded animal sound — play a magical sparkle arpeggio instead
+    if (animal.soundKey === null) {
+      Game.tone([880, 1174.66, 1318.51, 1567.98, 2093], 0.08, "sine");
+      Game.say("Mums, hvor smager det godt! Hør, hvor glad den er!", () => {
+        if (!alive) return;
+        $(".vc-next").hidden = false;
+      }, ["vet-yum"]);
+    } else {
+      Game.say("Mums, hvor smager det godt! Hør, hvor glad den er!", () => {
+        if (!alive) return;
+        $(".vc-next").hidden = false;
+      }, ["vet-yum", "animal-" + animal.id]);
+    }
     later(() => { if (alive && celebrating && !awaitingTreat) $(".vc-next").hidden = false; }, 2200);
   }
 
@@ -1006,7 +1021,8 @@
         "vet-hint-stethoscope", "vet-hint-bandage", "vet-hint-ice",
         "vet-hint-tissue", "vet-hint-tweezers", "vet-hint-xray",
         ...ANIMALS.map(d => "vet-arrives-" + d.id),
-        ...ANIMALS.map(d => "animal-" + d.id),
+        ...ANIMALS.filter(d => d.soundKey !== null).map(d => "animal-" + d.id),
+        "is-unicorn",
         ...BANDAGES.map(p => "color-" + p.id)
       ]);
 
@@ -1085,7 +1101,12 @@
         const d = ANIMALS.find(x => x.id === k.dataset.animal);
         if (!d) return;
         Game.burstAt(k, "💚⭐✨");
-        Game.say(d.name, null, Game.yesAnimal(d.id));
+        if (d.soundKey === null) {
+          Game.tone([880, 1174.66, 1567.98], 0.07, "sine");
+          Game.say(d.name, null, ["is-unicorn"]);
+        } else {
+          Game.say(d.name, null, Game.yesAnimal(d.id));
+        }
       };
 
       root.addEventListener("pointerdown", onPointerDown);
@@ -1093,10 +1114,13 @@
       window.addEventListener("pointerup", onPointerUp);
       window.addEventListener("pointercancel", onPointerUp);
 
-      // Deep test links: #vet-clinic/xray, /splinter, /fever, /sniffles, /heart, /healed
+      // Deep test links: #vet-clinic/xray, /splinter, /fever, /sniffles, /heart, /healed, /unicorn
       if (Game.deep === "healed") {
         startPatient(ANIMALS[0], ["splinter"]);
         openGallery();
+      } else if (Game.deep === "unicorn" || Game.deep.startsWith("unicorn-")) {
+        const task = Game.deep.startsWith("unicorn-") ? Game.deep.slice(8) : "fever";
+        startPatient(ANIMALS.find(a => a.id === "unicorn"), [TASK_INFO[task] ? task : "fever"]);
       } else if (TASK_INFO[Game.deep]) {
         startPatient(ANIMALS[0], [Game.deep]);
       } else {
