@@ -203,7 +203,7 @@
     /* Silly foam crown / bubble beard gag (non-interactive overlay on the duck) */
     .bt-gag{position:absolute;pointer-events:none;z-index:3;opacity:0;transform:scale(.4);transition:opacity .25s,transform .35s cubic-bezier(.3,1.6,.5,1)}
     .bt-duck.gag-crown .bt-gag-crown,.bt-duck.gag-beard .bt-gag-beard{opacity:1;transform:scale(1)}
-    .bt-gag-crown{left:40%;top:-36%;width:58%;height:42%;display:flex;align-items:flex-end;justify-content:center}
+    .bt-gag-crown{left:40%;top:-26%;width:58%;height:42%;display:flex;align-items:flex-end;justify-content:center}
     .bt-gag-crown .crown{font-family:var(--emoji);font-size:clamp(22px,min(5vh,7.5vw),44px);line-height:1;
       filter:drop-shadow(0 2px 3px rgba(31,58,95,.25));position:relative;z-index:2;transform:rotate(6deg)}
     .bt-gag-crown i,.bt-gag-beard i{position:absolute;border-radius:50%;pointer-events:none;
@@ -328,9 +328,11 @@
       Game.burstAt(btn, "🫧✨⭐💫");
       Game.sfx.pop(); splash(.2, .14); quack();
       score++; drawStars();
-      addFoam(1);
+      const advance = () => { if (score % 5 === 0) party(); else nextRound(Math.random() * PRAISE.length | 0); };
+      const triggered = addFoam(1, () => later(() => { if (alive) advance(); }, 350));
       later(() => { const d = q(".bt-duck"); if (d) { d.classList.remove("hop"); void d.offsetWidth; d.classList.add("hop"); } }, 300);
-      later(() => { if (score % 5 === 0) party(); else nextRound(Math.random() * PRAISE.length | 0); }, 950);
+      if (!triggered) later(advance, 950);
+      else later(() => { if (alive && busy) advance(); }, 3800);
     } else {
       // Gentle feedback: bubble puffs and returns, and the voice names the number
       btn.classList.remove("puff"); void btn.offsetWidth; btn.classList.add("puff");
@@ -446,19 +448,20 @@
     const duck = q(".bt-water > .bt-duck");
     if (duck) duck.classList.remove("gag-crown", "gag-beard");
   }
-  function addFoam(amount = 1) {
-    if (!alive || foamGag) return;
+  function addFoam(amount = 1, onDone = null) {
+    if (!alive || foamGag) return false;
     foamLevel += amount;
-    if (foamLevel < FOAM_THRESHOLD) return;
+    if (foamLevel < FOAM_THRESHOLD) return false;
     foamGag = true;
     const duck = q(".bt-water > .bt-duck");
-    if (!duck) return;
+    if (!duck) return false;
     const isCrown = Math.random() < .5;
     duck.classList.remove("gag-crown", "gag-beard");
     duck.classList.add(isCrown ? "gag-crown" : "gag-beard");
     Game.burstAt(duck, "🫧✨");
-    if (isCrown) Game.say("Wow! En fin skum-krone!", null, "bath-bubble-crown");
-    else Game.say("Hi-hi! Se, et stort skum-skæg!", null, "bath-bubble-beard");
+    if (isCrown) Game.say("Wow! En fin skum-krone!", onDone, "bath-bubble-crown");
+    else Game.say("Hi-hi! Se, et stort skum-skæg!", onDone, "bath-bubble-beard");
+    return true;
   }
 
   /* ---------- Duck and ducklings markup ---------- */

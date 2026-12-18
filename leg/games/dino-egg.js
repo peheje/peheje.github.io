@@ -479,7 +479,7 @@
           Game.burstAt(hero, quirk.burst);
           Game.say(quirk.text, () => later(go, 600), quirk.key);
         }, 300), m ? [`dino-${m.key}`, `dino-${dn.k}`] : `dino-${dn.k}`);
-        later(go, g ? 11000 : 8500);
+        later(go, g ? 13500 : 10500);
       }, 500);
     }, 1100);
   }

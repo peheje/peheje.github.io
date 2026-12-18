@@ -756,7 +756,7 @@
     grp.userData.eyes = eyes;
 
     if (ch.gift === "sunglasses") {
-      const sg = new T.Group(); sg.position.set(0, y2 + r2 * .20, r2 * 1.00);
+      const sg = new T.Group(); sg.position.set(0, y2 + r2 * .20, r2 * 1.06);
       const lensMat = toon("#1d2033");
       const frameMat = toon("#2d2842");
       const shineMat = toon("#dff4ff", { emissive: "#b8e6ff", emissiveIntensity: .35 });
@@ -1317,7 +1317,14 @@
       choices: { ...choices }
     });
     later(() => { if (phase === "party") showNextBtn("⛄", true, true); }, 1800);
-    later(() => { if (phase === "party") showGarden(true); }, 4800);
+    later(() => {
+      if (phase === "party") {
+        // Re-save if a gift was toggled during the party window
+        const list = loadSaved();
+        if (list.length) { list[list.length - 1].choices = { ...choices }; try { localStorage.setItem(SAVE_KEY, JSON.stringify(list)); } catch (e) {} }
+        showGarden(true);
+      }
+    }, 4800);
   }
 
   function buildSnowmanFromData(d) {

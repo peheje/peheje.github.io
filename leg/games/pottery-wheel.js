@@ -836,8 +836,12 @@
     }
     const [key, text] = ADMIRE[Math.floor(Math.random() * ADMIRE.length)];
     if (!saidSpin) {
-      saidSpin = true;
-      Game.say(text, () => { if (alive && inspected) Game.say("Træk med fingeren, så drejer krukken rundt.", null, "pot-spin"); }, key);
+      Game.say(text, () => {
+        if (alive && inspected && inspected.dir > 0 && !saidSpin) {
+          saidSpin = true;
+          Game.say("Træk med fingeren, så drejer krukken rundt.", null, "pot-spin");
+        }
+      }, key);
     } else Game.say(text, null, key);
   }
   function putBack() {

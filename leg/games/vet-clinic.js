@@ -704,7 +704,7 @@
         if (animal.id === "unicorn") return MAGIC_SWALLOWED[Math.random() * MAGIC_SWALLOWED.length | 0];
         const sig = SIGNATURE_SWALLOWED[animal.id];
         if (sig && Math.random() < 0.7) return sig;
-        const generic = SWALLOWED.filter(s => s.key !== "vet-xray-key" && s.key !== "vet-xray-ring");
+        const generic = SWALLOWED.filter(s => s.key !== "vet-xray-key");
         return generic[Math.random() * generic.length | 0];
       })() : null,
       fever: ty.includes("fever") ? 1 : 0,
@@ -791,8 +791,7 @@
     const isFav = icon === animal.treat;
     const sc = $(".vc-scene");
     sc.classList.add("munch");
-    Game.burstAt(sc, icon + "💚⭐✨❤️");
-    if (isFav) Game.burstAt(sc, icon + "🎉⭐✨❤️💖");
+    Game.burstAt(sc, isFav ? icon + "🎉⭐✨❤️💖" : icon + "💚⭐✨❤️");
 
     saved.count++;
     saved.animals[animal.id] = (saved.animals[animal.id] || 0) + 1;

@@ -423,14 +423,18 @@
     spawnSparkles(a.x, a.y - a.sz * 0.2, 16, sp ? sp.sparkle : "#ffe680");
     if (!still) Game.burst(a.x, a.y - a.sz * 0.25, sp ? sp.burst : "✨⭐🌟✨⭐");
     playAnimalSynth(a.data.id);
+    const isLast = animals.every(x => x.found) && !celebrate;
+    let celebStarted = false;
+    const goCeleb = () => { if (!celebStarted && alive) { celebStarted = true; startCelebration(); } };
     if (sp) {
-      Game.say(sp.line, null, sp.key);
+      const keys = a.data.id === "owl" || a.data.id === "frog" ? [sp.key, "animal-" + a.data.id] : sp.key;
+      Game.say(sp.line, isLast ? () => later(goCeleb, 250) : null, keys);
     } else {
-      Game.say(a.data.line, null, a.data.audio);
+      Game.say(a.data.line, isLast ? () => later(goCeleb, 250) : null, a.data.audio);
     }
 
-    if (animals.every(x => x.found) && !celebrate) {
-      later(startCelebration, 1750);
+    if (isLast) {
+      later(goCeleb, sp ? 4800 : 2800);
     }
   }
 

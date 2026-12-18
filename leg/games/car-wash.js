@@ -225,7 +225,7 @@
     .cw-spot.point{animation:cw-point 1s ease-in-out infinite}
     @keyframes cw-point{50%{scale:1.2}}
     /* Playful secret dirty decal near the car */
-    .cw-decal{position:absolute;left:82%;top:42%;translate:-50% -50%;font-size:calc(var(--bw) * .085);line-height:1;
+    .cw-decal{position:absolute;left:74%;top:56%;translate:-50% -50%;font-size:calc(var(--bw) * .085);line-height:1;
       pointer-events:none;rotate:-12deg;filter:drop-shadow(0 2px 3px rgba(31,58,95,.22));
       transition:opacity .45s,scale .45s cubic-bezier(.3,1.5,.5,1)}
     .cw-inner.clean .cw-decal{opacity:0;scale:.2}
@@ -293,7 +293,7 @@
 
   let root, car, inner, driver, spotsEl, decal, hand, layer, counter, jet, waterLayer, sudsLayer;
   let alive, timers, dragId, busy, step, tool = -1, wrongCount = 0, lastHintedTool = 0, praised, washed, hintT, hintEnd, spray, lastPuff, holdT, pointer;
-  let lastColor = -1, lastDriver = -1, lastReason = -1;
+  let lastColor = -1, lastDriver = -1, lastReason = -1, carSeq = 0;
   // Deep link for testing (Game.deep): "<task>-<step>", e.g. "wheels", "windows-soap", "sponge", "clean".
   // Task: body/wheels/windows. Step: water/soap/sponge/clean. Nothing is saved in test mode.
   let deepTask = "", deepStep = 0, testMode = false;
@@ -664,6 +664,7 @@
     do ci = (Math.random() * COLORS.length) | 0; while (ci === lastColor);
     do di = (Math.random() * DRIVERS.length) | 0; while (di === lastDriver);
     do ri = (Math.random() * DIRTY_REASONS.length) | 0; while (ri === lastReason && DIRTY_REASONS.length > 1);
+    const myCarId = ++carSeq;
     lastColor = ci; lastDriver = di; lastReason = ri;
     const col = COLORS[ci];
     const reason = DIRTY_REASONS[ri];
@@ -688,21 +689,23 @@
       busy = false;
       if (first && testMode) { jumpTo(deepStep, col, o); return; }
       if (first) {
-        say("wash-hi");
-        later(() => whenQuiet(() => {
-          if (inner.style.getPropertyValue("--c") === col[0] && step === 0 && !busy)
+        Game.say(LINES["wash-hi"], () => later(() => {
+          if (alive && carSeq === myCarId && step === 0 && !busy && !Game.isTalking()) {
             Game.say(reason.text, null, reason.key);
-        }, 7000), 350);
+            hintIn(11000);
+          }
+        }, 350), "wash-hi");
       } else whenQuiet(() => {     // let "Tak for hjælpen!" from the previous car finish
-        if (inner.style.getPropertyValue("--c") === col[0] && step === 0) {
-          Game.say(LINES["wash-" + col[1]] + " " + LINES[o.start], null, ["wash-" + col[1], o.start]);
-          later(() => whenQuiet(() => {
-            if (inner.style.getPropertyValue("--c") === col[0] && step === 0 && !busy)
+        if (alive && carSeq === myCarId && step === 0) {
+          Game.say(LINES["wash-" + col[1]] + " " + LINES[o.start], () => later(() => {
+            if (alive && carSeq === myCarId && step === 0 && !busy && !Game.isTalking()) {
               Game.say(reason.text, null, reason.key);
-          }, 5000), 350);
+              hintIn(11000);
+            }
+          }, 350), ["wash-" + col[1], o.start]);
         }
       }, 4000);
-      hintIn(11000);
+      hintIn(14000);
     }, 1250);
   }
 
