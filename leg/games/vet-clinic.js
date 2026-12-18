@@ -59,11 +59,34 @@
     },
     {
       id: "unicorn", name: "Enhjørningen", icon: "🦄", treat: "⭐",
+      sprite: "unicorn-sol", // gallery fallback; each visit uses a random named persona below
       arrives: "Se, her kommer enhjørningen! Den har brug for hjælp.",
       soundKey: null, // No recorded animal sound — play a magical sparkle instead
       anchor: { forehead: [86, 66], nose: [46, 117], chest: [97, 147], belly: [142, 157], scratch: [97, 208] }
     }
   ];
+
+  // The three unicorns from Unicorn Stable visit the vet by name. All three sprites share
+  // Sol's pose, so the anchor points above fit every persona. Favorite treats match the
+  // stable game (Sol→apple, Måne→carrot, Blomst→cupcake).
+  const UNICORN_PERSONAS = [
+    { name: "Sol", sprite: "unicorn-sol", treat: "🍎",
+      arrives: "Se, her kommer Sol! Den har brug for hjælp.", arriveKey: "vet-arrives-sol" },
+    { name: "Måne", sprite: "unicorn-maane", treat: "🥕",
+      arrives: "Se, her kommer Måne! Den har brug for hjælp.", arriveKey: "vet-arrives-maane" },
+    { name: "Blomst", sprite: "unicorn-blomst", treat: "🧁",
+      arrives: "Se, her kommer Blomst! Den har brug for hjælp.", arriveKey: "vet-arrives-blomst" }
+  ];
+
+  // Assign a random named persona for this visit; other animals pass through unchanged.
+  // Already-persona'd animals pass through too, so card and exam table never disagree.
+  function withPersona(d) {
+    if (d.id !== "unicorn" || d.personaName) return d;
+    const p = UNICORN_PERSONAS[Math.random() * UNICORN_PERSONAS.length | 0];
+    return { ...d, ...p, personaName: p.name }; // id stays "unicorn": one shared gallery/save entry
+  }
+
+  const spriteOf = d => d.sprite || d.id;
 
   // Silly items the animal may have swallowed (discovered with the x-ray scanner!)
   const SWALLOWED = [
@@ -498,10 +521,11 @@
     state.activeTask = activeTask();
     sc.classList.toggle("hurt", !celebrating);
     const img = sc.querySelector(".vc-animal-img");
-    if (img.dataset.animal !== animal.id) {
-      img.src = `images/vet-clinic/${animal.id}.webp`;
+    const sprite = spriteOf(animal);
+    if (img.dataset.animal !== sprite) {
+      img.src = `images/vet-clinic/${sprite}.webp`;
       img.alt = animal.name;
-      img.dataset.animal = animal.id;
+      img.dataset.animal = sprite;
     }
     $(".vc-over").innerHTML = drawOverlay(animal, state);
 
@@ -581,7 +605,7 @@
     $(".vc-colors").hidden = true;
 
     const three = Game.shuffle(ANIMALS.slice()).slice(0, 3);
-    waitingPatients = three.map(d => ({ animal: d, tasks: buildTasksFor() }));
+    waitingPatients = three.map(d => ({ animal: withPersona(d), tasks: buildTasksFor() }));
 
     const v = $(".vc-wait");
     v.hidden = false;
@@ -589,7 +613,7 @@
       const icons = p.tasks.map(t => toolIcon(TASK_INFO[t])).join("");
       return `<button class="vc-patient-card" data-idx="${i}" aria-label="${p.animal.name}">
         <div class="vc-patient-bubble">${icons}</div>
-        <img src="images/vet-clinic/${p.animal.id}.webp" alt="${p.animal.name}">
+        <img src="images/vet-clinic/${spriteOf(p.animal)}.webp" alt="${p.animal.name}">
       </button>`;
     }).join("");
 
@@ -609,7 +633,7 @@
     awaitingTreat = false;
     xrayPos = null;
     patientNum++;
-    animal = chosenAnimal || ANIMALS[Math.random() * ANIMALS.length | 0];
+    animal = withPersona(chosenAnimal || ANIMALS[Math.random() * ANIMALS.length | 0]);
     heartTime = 0;
     $(".vc-next").hidden = true;
     $(".vc-treats").hidden = true;
@@ -649,7 +673,7 @@
         if (!alive || celebrating) return;
         const a = activeTask();
         if (a) Game.say(TASK_INFO[a].startText, null, TASK_INFO[a].startKey);
-      }, "vet-arrives-" + animal.id);
+      }, animal.arriveKey || "vet-arrives-" + animal.id);
     }, 300);
 
     if (state.sniffles > 0) {
@@ -984,7 +1008,7 @@
     $(".vc-gal-grid").innerHTML = ANIMALS.map(d => {
       const n = saved.animals[d.id] || 0;
       return `<button class="vc-gal-card${n ? "" : " unvisited"}" data-animal="${d.id}" aria-label="${d.name}">
-        <img src="images/vet-clinic/${d.id}.webp" alt="${d.name}"><small>${n ? "💚 " + n : "—"}</small></button>`;
+        <img src="images/vet-clinic/${spriteOf(d)}.webp" alt="${d.name}"><small>${n ? "💚 " + n : "—"}</small></button>`;
     }).join("");
     Game.say("Her er alle de dyr, du har hjulpet!", null, "vet-healed-list");
   }
@@ -1020,7 +1044,8 @@
         "vet-treat", "vet-yum", "vet-healed-list",
         "vet-hint-stethoscope", "vet-hint-bandage", "vet-hint-ice",
         "vet-hint-tissue", "vet-hint-tweezers", "vet-hint-xray",
-        ...ANIMALS.map(d => "vet-arrives-" + d.id),
+        ...ANIMALS.filter(d => d.id !== "unicorn").map(d => "vet-arrives-" + d.id),
+        ...UNICORN_PERSONAS.map(p => p.arriveKey),
         ...ANIMALS.filter(d => d.soundKey !== null).map(d => "animal-" + d.id),
         "is-unicorn",
         ...BANDAGES.map(p => "color-" + p.id)
