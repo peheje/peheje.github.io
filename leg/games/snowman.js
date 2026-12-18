@@ -58,8 +58,13 @@
 
   const NEW_CHOICES = () => ({
     neck: null, outfit: null, buttons: null, arms: "branches", prop: null,
-    face: null, glasses: null, nose: null, hair: null, hat: null
+    face: null, glasses: null, nose: null, hair: null, hat: null, gift: null
   });
+
+  const GIFT_ITEMS = [
+    { id: "sunglasses", icon: "🕶️", text: "Se lige! Solbriller til snemanden!", sound: "snow-gift-sunglasses" },
+    { id: "cocoa", icon: "☕", text: "Mmm! En kop varm kakao!", sound: "snow-gift-cocoa" },
+  ];
 
   const ICON = "☃️";
 
@@ -83,6 +88,8 @@
     .sm-top{position:absolute;top:calc(2vh + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));
       display:flex;gap:clamp(10px,1.6vw,16px);z-index:5;pointer-events:none}
     .sm-top button{position:relative;pointer-events:auto;width:clamp(56px,8.5vh,80px);aspect-ratio:1;font-size:clamp(28px,4.6vh,42px)}
+    .sm-top .sm-giftbtn{border:4px solid #fff}
+    .sm-top .sm-giftbtn.picked{border-color:#ffcf3f;background:#fff9e2}
     .sm-decor{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));
       display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(8px,1.5vw,16px);pointer-events:none;
       padding:0 calc(clamp(76px,13vh,120px) + 26px);z-index:4}
@@ -748,7 +755,23 @@
     }
     grp.userData.eyes = eyes;
 
-    if (ch.glasses === "glasses" || ch.face === "glasses") {
+    if (ch.gift === "sunglasses") {
+      const sg = new T.Group(); sg.position.set(0, y2 + r2 * .20, r2 * 1.00);
+      const lensMat = toon("#1d2033");
+      const frameMat = toon("#2d2842");
+      const shineMat = toon("#dff4ff", { emissive: "#b8e6ff", emissiveIntensity: .35 });
+      for (const s of [-1, 1]) {
+        const lens = outlined(new T.CylinderGeometry(r2 * .24, r2 * .24, r2 * .05, 16), lensMat, .016);
+        lens.rotation.x = Math.PI / 2; lens.scale.set(1.12, 1, .86);
+        lens.position.x = s * r2 * .34; sg.add(lens);
+        const shine = new T.Mesh(new T.BoxGeometry(r2 * .14, r2 * .035, r2 * .01), shineMat);
+        shine.position.set(s * r2 * .34 - r2 * .06, r2 * .07, r2 * .032);
+        shine.rotation.z = .65; sg.add(shine);
+      }
+      const bridge = new T.Mesh(new T.BoxGeometry(r2 * .28, r2 * .055, r2 * .045), frameMat);
+      bridge.position.y = r2 * .07; sg.add(bridge);
+      rootNode.add(sg);
+    } else if (ch.glasses === "glasses" || ch.face === "glasses") {
       const gl = new T.Group(); gl.position.set(0, y2 + r2 * .20, r2 * .97);
       const frameMat = toon("#d43b3b");
       for (const s of [-1, 1]) {
@@ -961,7 +984,7 @@
 
     // --- ARMS, MITTENS & HANDHELD PROPS ---
     const arms = [];
-    const hasArms = ch.arms || ch.prop;
+    const hasArms = ch.arms || ch.prop || ch.gift === "cocoa";
     if (hasArms) {
       const branchMat = toon("#7a4b32");
       for (const s of [-1, 1]) {
@@ -1012,6 +1035,23 @@
           const light = new T.PointLight("#ffae33", 2.2, 6);
           light.position.set(0, -.22, .2); lan.add(light);
           arm.add(lan);
+        } else if (s === -1 && ch.gift === "cocoa") {
+          const mug = new T.Group(); mug.position.set(-r1 * 1.06, r1 * .36, .20); mug.rotation.z = -.32;
+          const cup = outlined(new T.CylinderGeometry(r1 * .22, r1 * .19, r1 * .40, 14), redMat, .02);
+          mug.add(cup);
+          const handle = outlined(new T.TorusGeometry(r1 * .11, r1 * .035, 8, 12, Math.PI * 1.3), whiteMat, .015);
+          handle.position.set(-r1 * .20, 0, 0); handle.rotation.z = Math.PI * .35; mug.add(handle);
+          const drink = new T.Mesh(new T.CylinderGeometry(r1 * .19, r1 * .19, r1 * .04, 14), toon("#4e2c1d"));
+          drink.position.y = r1 * .19; mug.add(drink);
+          for (const [mx, mz] of [[-.06, .04], [.06, -.04]]) {
+            const mallow = new T.Mesh(new T.CylinderGeometry(r1 * .055, r1 * .055, r1 * .06, 8), whiteMat);
+            mallow.position.set(mx * r1, r1 * .22, mz * r1); mug.add(mallow);
+          }
+          for (const [sx, sy, sr] of [[-.05, .36, .06], [.06, .48, .08]]) {
+            const puff = new T.Mesh(new T.SphereGeometry(r1 * sr, 8, 6), toon("#ffffff", { emissive: "#eef6ff", emissiveIntensity: .35 }));
+            puff.position.set(sx * r1, sy * r1, 0); mug.add(puff);
+          }
+          arm.add(mug);
         }
         rootNode.add(arm); arms.push(arm);
       }
@@ -1095,6 +1135,38 @@
     }
   }
 
+  function updateGiftBtn() {
+    const b = $(".sm-giftbtn");
+    if (!b) return;
+    const item = GIFT_ITEMS.find(g => g.id === choices.gift);
+    b.textContent = item ? item.icon : "🎁";
+    b.classList.toggle("picked", Boolean(item));
+    b.setAttribute("aria-label", item ? item.text : "Overraskelsesgave");
+    b.hidden = !(phase === "body" || phase === "head" || phase === "party");
+  }
+
+  function toggleGift() {
+    if (phase !== "body" && phase !== "head" && phase !== "party") return;
+    const idx = GIFT_ITEMS.findIndex(g => g.id === choices.gift);
+    const next = idx < GIFT_ITEMS.length - 1 ? GIFT_ITEMS[idx + 1] : null;
+    choices.gift = next ? next.id : null;
+    updateGiftBtn();
+    buildDecor(activeGrp, balls.map(k => k.r), choices);
+    decorHop = .9; snowmanWobble = .2;
+    if (rabbitGrp) rabbitGrp.userData.hop = .8;
+    if (next) {
+      Game.sfx.pop();
+      bells([659.25, 880, 1046.5], .08);
+      const r0 = balls[0] ? balls[0].r : 1, r1 = balls[1] ? balls[1].r : .8, r2 = balls[2] ? balls[2].r : .6;
+      const spY = next.id === "sunglasses" ? stackY([r0, r1, r2], 2) + r2 * .2 : stackY([r0, r1, r2], 1);
+      const sp = screenPoint(new T.Vector3(0, spY, 0));
+      if (!reducedMotion()) Game.burst(sp.x, sp.y, `${next.icon}✨🎁⭐`);
+      Game.say(next.text, null, next.sound);
+    } else {
+      Game.sfx.click();
+    }
+  }
+
   function newSnowman(speak = true) {
     phase = "roll"; focusedSnowman = null; hopAnim = null; rollTarget = null;
     clearActive();
@@ -1102,6 +1174,7 @@
     activeGrp.visible = true; spotRing.visible = true;
     if (driftsGrp) driftsGrp.visible = true;
     choices = NEW_CHOICES();
+    updateGiftBtn();
     $(".sm-decor").hidden = true;
     $(".sm-back").hidden = true;
     $(".sm-gardenbtn").hidden = !loadSaved().length;
@@ -1180,6 +1253,7 @@
     if (driftsGrp) driftsGrp.visible = false;
     $(".sm-gardenbtn").hidden = true;
     $(".sm-back").hidden = true;
+    updateGiftBtn();
     buildDecor(activeGrp, balls.map(k => k.r), choices);
     renderDecorButtons(BODY_DECOR);
     showNextBtn("✅", true, true);
@@ -1192,6 +1266,7 @@
   function toDecorHead(speak = true) {
     phase = "head";
     $(".sm-back").hidden = false;
+    updateGiftBtn();
     buildDecor(activeGrp, balls.map(k => k.r), choices);
     renderDecorButtons(HEAD_DECOR);
     showNextBtn("✅", true, Boolean(choices.nose || choices.hat));
@@ -1222,6 +1297,7 @@
     phase = "party";
     $(".sm-decor").hidden = true;
     $(".sm-back").hidden = true;
+    updateGiftBtn();
     showNextBtn("✅", false);
     if (!choices.nose) choices.nose = "carrot";
     if (!choices.arms && !choices.prop) choices.arms = "branches";
@@ -1297,6 +1373,7 @@
     $(".sm-decor").hidden = true;
     $(".sm-back").hidden = true;
     $(".sm-gardenbtn").hidden = true;
+    updateGiftBtn();
     buildGardenSnowmen(isNew);
     showNextBtn("⛄", true, true);
     frameCamera();
@@ -1741,6 +1818,7 @@
         "snow-broom", "snow-candy-cane", "snow-lantern", "snow-lashes", "snow-glasses",
         "snow-beard", "snow-carrot", "snow-rudolph", "snow-strawberry", "snow-braids",
         "snow-santa-hat", "snow-top-hat", "snow-crown", "snow-beanie", "snow-antlers",
+        "snow-gift-sunglasses", "snow-gift-cocoa",
         "snow-snowing", "snow-night", "snow-day", "snow-alive", "snow-garden", "snow-tree", "snow-new", ...PRAISE
       ]);
       rt.innerHTML = `<div class="sm"><canvas class="sm-cv"></canvas><div class="sm-wait">${ICON}</div>
@@ -1748,6 +1826,7 @@
         <button class="sm-back" hidden aria-label="Tilbage til kroppen">⬇️</button>
         <button class="sm-next" hidden aria-label="Videre">✅</button>
         <div class="sm-top">
+          <button class="sm-giftbtn" hidden aria-label="Overraskelsesgave">🎁</button>
           <button class="sm-snowbtn" aria-label="Snesky">🌨️</button>
           <button class="sm-nightbtn" aria-label="Julenat">🌙</button>
           <button class="sm-gardenbtn" hidden aria-label="Se julehaven">⛄</button>
@@ -1757,6 +1836,7 @@
       $(".sm-next").addEventListener("click", advance);
       $(".sm-back").addEventListener("click", () => { if (phase === "head") toDecorBody(false); });
       $(".sm-gardenbtn").addEventListener("click", () => { Game.sfx.click(); showGarden(false); });
+      $(".sm-giftbtn").addEventListener("click", toggleGift);
       $(".sm-snowbtn").addEventListener("click", () => {
         summonCloud();
         const b = $(".sm-snowbtn");

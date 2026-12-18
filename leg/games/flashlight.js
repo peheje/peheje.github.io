@@ -409,14 +409,25 @@
   }
 
   /* ---------- Discovery, hint & celebration ---------- */
+  const SPECIAL_FINDS = {
+    owl: { line: "Gab! Godnat, lille ugle!", key: "flash-sleepy-owl", burst: "💤✨💤", sparkle: "#c8d8ff" },
+    hedgehog: { line: "Pindsvinet er søvnigt! Godnat!", key: "flash-sleepy-hedgehog", burst: "💤⭐💤", sparkle: "#ffe8a6" },
+    frog: { line: "Hop! Frøen blev helt forskrækket!", key: "flash-jump-frog", burst: "💦✨💦", sparkle: "#9be8ff" },
+  };
+
   function discover(a) {
     a.found = true; a.charge = 1; a.pop = 0; a.react = 1; a.reactCool = 2.4; a.hintGlow = 0;
+    const sp = SPECIAL_FINDS[a.data.id];
     autoHintT = time + 18;
     renderHud(); pulseJar();
-    spawnSparkles(a.x, a.y - a.sz * 0.2, 16, "#ffe680");
-    if (!still) Game.burst(a.x, a.y - a.sz * 0.25, "✨⭐🌟✨⭐");
+    spawnSparkles(a.x, a.y - a.sz * 0.2, 16, sp ? sp.sparkle : "#ffe680");
+    if (!still) Game.burst(a.x, a.y - a.sz * 0.25, sp ? sp.burst : "✨⭐🌟✨⭐");
     playAnimalSynth(a.data.id);
-    Game.say(a.data.line, null, a.data.audio);
+    if (sp) {
+      Game.say(sp.line, null, sp.key);
+    } else {
+      Game.say(a.data.line, null, a.data.audio);
+    }
 
     if (animals.every(x => x.found) && !celebrate) {
       later(startCelebration, 1750);
@@ -711,9 +722,19 @@
   /* ---------- The 8 animals (storybook sprites with glowing yellow eyes) ---------- */
   function animalPose(a) {
     const s = a.sz;
-    const bounce = a.found ? (still ? 1 : 0.9 + 0.1 * a.pop + Math.sin(a.pop * Math.PI) * 0.16) : 0.72 + a.charge * 0.18;
-    const hop = a.react > 0 ? Math.sin(a.react * Math.PI) * s * 0.2 : 0;
+    let bounce = a.found ? (still ? 1 : 0.9 + 0.1 * a.pop + Math.sin(a.pop * Math.PI) * 0.16) : 0.72 + a.charge * 0.18;
+    let hop = a.react > 0 ? Math.sin(a.react * Math.PI) * s * 0.2 : 0;
     const sway = still ? 0 : Math.sin(time * 2.1 + a.ph) * (a.found ? 0.04 : 0.014);
+    if (!still && a.react > 0) {
+      if (a.data.id === "owl") {
+        // Subtle sleepy yawn/pulse
+        bounce *= 1 + Math.sin(a.react * Math.PI) * 0.12;
+        hop *= 0.35;
+      } else if (a.data.id === "frog") {
+        // Quick startled hop
+        hop = Math.sin(Math.min(1, (1 - a.react) * 1.6) * Math.PI) * s * 0.55;
+      }
+    }
     const drawSz = s * 1.42;
     const oy = -drawSz * 0.54;
     return { s, bounce, hop, sway, drawSz, oy };
@@ -933,6 +954,7 @@
         "flash-hi", "flash-hint", "flash-moon", "flash-goodnight", "flash-new",
         "flash-scene-forest", "flash-scene-farm", "flash-scene-jungle",
         "flash-fact-moon",
+        "flash-sleepy-owl", "flash-sleepy-hedgehog", "flash-jump-frog",
       ]);
       alive = true; timers = []; saidFacts = new Set(); lastFactT = -99;
       r.innerHTML = `<div class="fl">

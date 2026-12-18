@@ -330,6 +330,13 @@
     .us-parade-txt{position:absolute;top:10%;left:0;right:0;text-align:center;font-family:var(--display);
       font-weight:900;color:#7a3fb8;font-size:clamp(22px,5vmin,42px);text-shadow:0 2px 0 #fff}
 
+    /* Vet Clinic bandage sticker badge */
+    .us-vet-badge{position:absolute;left:34%;top:72%;z-index:6;pointer-events:none;
+      width:clamp(28px,6vmin,40px);height:clamp(28px,6vmin,40px);border-radius:50%;
+      border:3px solid #d94848;box-shadow:0 2px 6px rgba(40,20,60,.28);
+      display:grid;place-items:center;font-family:var(--emoji);font-size:clamp(14px,3vmin,20px);
+      line-height:1;transform:translate(-50%,-50%) rotate(-12deg)}
+
     @media (prefers-reduced-motion:reduce){
       .us-body,.us-wings,.us-aura,.us-thought,.us-action-pill,.us-shadow,.us-bubble,.us-drop,.us-unicorn.m-rainbow,.us-stall-uni,.us-parade-uni,.us-stall-need img{animation:none!important}
       .us-tiara,.us-garland,.us-tangle,.us-rainbow-svg,.us-unicorn-anchor{transition-duration:.15s}
@@ -376,9 +383,26 @@
   const AURAS = ["pink", "lavender", "mint", "gold", "rainbow"];
   const HARP_NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
 
+  const VET_BANDAGES = {
+    red:    { bg: "#ff6b6b", border: "#d94848", motif: "❤️" },
+    blue:   { bg: "#4d96ff", border: "#2b6fd6", motif: "⭐" },
+    yellow: { bg: "#ffd13b", border: "#d9a416", motif: "😊" },
+    green:  { bg: "#5cc46b", border: "#3b9c49", motif: "🍀" },
+    purple: { bg: "#b57dff", border: "#864fd9", motif: "🦄" },
+  };
+  function getVetBandage() {
+    try {
+      const d = JSON.parse(localStorage.getItem("lk-vet-clinic") || "null");
+      const id = d && d.bandages && d.bandages.unicorn;
+      return (id && VET_BANDAGES[id]) || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   let root, alive, timers, rafId, tool, dragging, dragTreat, celebrating, flying;
   let hasTiara, hasGarland, hasWings, auraStep;
-  let view, curUni, uniStates, treatGiven, treatNeed, caredSet, paradeShown, welcomed;
+  let view, curUni, uniStates, treatGiven, treatNeed, caredSet, paradeShown, welcomed, vetGreeted;
   let mudCanvas, mudCtx, foamCanvas, foamCtx, magicCanvas, magicCtx, unicornImg;
   let mudAmount, foamAmount, maxMud, maxFoam, harpIdx, lastSfxAt, lastDropAt, lastBubbleAt;
   let done, magicSparks, magicRibbon, winListeners;
@@ -1342,7 +1366,7 @@
         "unicorn-wings", "unicorn-wings-off", "unicorn-fly", "unicorn-apple", "unicorn-carrot", "unicorn-cupcake",
         "unicorn-happy", "unicorn-celebrate", "unicorn-again",
         "unicorn-stable-welcome", "unicorn-hi-sol", "unicorn-hi-maane", "unicorn-hi-blomst",
-        "unicorn-wrong-treat", "unicorn-parade", "unicorn-back-stable"
+        "unicorn-wrong-treat", "unicorn-parade", "unicorn-back-stable", "unicorn-vet-bandage"
       ]);
       alive = true; timers = []; winListeners = []; magicSparks = []; magicRibbon = [];
       tool = "sponge"; dragging = false; dragTreat = null; celebrating = false; flying = false;
@@ -1353,7 +1377,7 @@
       root = r;
       view = "stable"; curUni = null;
       uniStates = loadUniStates();
-      caredSet = new Set(); paradeShown = false; welcomed = false;
+      caredSet = new Set(); paradeShown = false; welcomed = false; vetGreeted = false;
       treatGiven = 0; treatNeed = 1;
       renderStable();
       // Small debug hook for automated play-testing (harmless in production).
@@ -1371,6 +1395,7 @@
       winListeners = [];
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       const uni = curUnicorn();
+      const vetBandage = getVetBandage();
 
       root.innerHTML = `<div class="us">
         <button class="us-back-btn" type="button" aria-label="Tilbage til stalden">↩ Stalden</button>
@@ -1401,6 +1426,7 @@
               <img class="us-tiara" src="images/unicorn-stable/tiara.webp" alt="" draggable="false">
               <img class="us-garland" src="images/unicorn-stable/garland.webp" alt="" draggable="false">
               <div class="us-tangles"></div>
+              ${vetBandage ? `<div class="us-vet-badge" style="background:${vetBandage.bg};border-color:${vetBandage.border}" aria-hidden="true">${vetBandage.motif}</div>` : ""}
               <div class="us-shine"></div>
             </div>
           </div>
@@ -1595,7 +1621,12 @@
       else unicornImg.addEventListener("load", initRound, { once: true });
 
       if (!reducedMotion()) rafId = requestAnimationFrame(renderMagicLoop);
-      Game.say(`Hej, jeg er ${uni.name}! Skal vi lege?`, null, "unicorn-hi-" + uni.id);
+      if (vetBandage && !vetGreeted) {
+        vetGreeted = true;
+        Game.say("Hej! Jeg har stadig mit fine plaster fra dyrlægen!", null, "unicorn-vet-bandage");
+      } else {
+        Game.say(`Hej, jeg er ${uni.name}! Skal vi lege?`, null, "unicorn-hi-" + uni.id);
+      }
     },
     stop() {
       alive = false;

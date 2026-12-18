@@ -159,6 +159,12 @@
     parasaurolophus: "Parasaurolophus spiller musik med sit horn!",
     spinosaurus: "Spinosaurus hopper i vandet! Plask!",
   };
+  // Random hatchling quirk shown and spoken right after a dino hatches
+  const QUIRKS = [
+    { key: "dino-quirk-jump", text: "Se! Den her dino elsker at hoppe!", burst: "⭐⬆️✨" },
+    { key: "dino-quirk-spark", text: "Atju! Den nyser små gnister!", burst: "✨🔥💫" },
+    { key: "dino-quirk-leaf", text: "Mums! Den napper et lækkert blad!", burst: "🌿🍃💚" },
+  ];
 
   const EGG = "M100 10 C158 10 190 116 190 168 C190 224 150 254 100 254 C50 254 10 224 10 168 C10 116 42 10 100 10 Z";
   const CRACKS = [
@@ -465,10 +471,15 @@
       later(() => {
         const s = hero.querySelector(".dn-svg"); s.classList.add("roar"); voice(dn.k);
         later(() => s.classList.remove("roar"), 1000);
-        // fly to the collection once the name is spoken — or after a safety delay
+        // fly to the collection once the name and a random hatchling quirk are spoken — or after a safety delay
+        const quirk = QUIRKS[Math.random() * QUIRKS.length | 0];
         let went = false; const go = () => { if (went) return; went = true; toValley(hero, dn, g); };
-        Game.say((m ? `Wow! En ${m.label.toLowerCase()}-dino! ` : "") + dn.name, () => later(go, 700), m ? [`dino-${m.key}`, `dino-${dn.k}`] : `dino-${dn.k}`);
-        later(go, g ? 8000 : 5500);
+        Game.say((m ? `Wow! En ${m.label.toLowerCase()}-dino! ` : "") + dn.name, () => later(() => {
+          if (went) return;
+          Game.burstAt(hero, quirk.burst);
+          Game.say(quirk.text, () => later(go, 600), quirk.key);
+        }, 300), m ? [`dino-${m.key}`, `dino-${dn.k}`] : `dino-${dn.k}`);
+        later(go, g ? 11000 : 8500);
       }, 500);
     }, 1100);
   }
@@ -792,6 +803,7 @@
     start(r) {
       Game.preload(["dino-tap", "dino-something", "dino-hatching", "dino-new", "dino-all", "dino-trick-hint", "dino-gold", "dino-gold-egg", "dino-all-gold",
         "dino-bronze", "dino-bronze-egg", "dino-all-bronze", "dino-silver", "dino-silver-egg", "dino-all-silver",
+        ...QUIRKS.map(q => q.key),
         ...DINOS.flatMap(d => [`dino-${d.k}`, `dino-trick-${d.k}`])]);
       alive = true; timers = []; valley = null; walkers = [];
       found = read("lk-dinos").filter(k => byK(k));

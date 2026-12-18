@@ -140,6 +140,15 @@
 
   const TREATS = ["🦴", "🍎", "🥕", "🍌", "🐟", "🍓", "🌿", "🥜"];
 
+  const FAV_TREATS = {
+    "🍎": { key: "vet-fav-apple",   text: "Åh ja! Den elsker sprøde æbler! Mums!" },
+    "🥕": { key: "vet-fav-carrot",  text: "Åh ja! Den elsker søde gulerødder! Mums!" },
+    "🧁": { key: "vet-fav-cupcake", text: "Åh ja! Den elsker kage med krymmel! Mums!" },
+    "🦴": { key: "vet-fav-bone",    text: "Åh ja! Den elsker et lækkert kødben! Mums!" },
+    "🐟": { key: "vet-fav-fish",    text: "Åh ja! Den elsker fisk! Mums!" }
+  };
+  const FAV_TREAT_DEFAULT = { key: "vet-fav-treat", text: "Åh ja! Det er lige dens livret! Mums!" };
+
   // The 6 tools in the tray (each has a hand-painted WebP sprite in images/vet-clinic/)
   const TOOLS = [
     { id: "xray", icon: "🔍", image: "images/vet-clinic/xray.webp", name: "Røntgen", color: "#e4e2ff",
@@ -779,9 +788,11 @@
     $(".vc-treats").hidden = true;
     sfxCrunch();
 
+    const isFav = icon === animal.treat;
     const sc = $(".vc-scene");
     sc.classList.add("munch");
     Game.burstAt(sc, icon + "💚⭐✨❤️");
+    if (isFav) Game.burstAt(sc, icon + "🎉⭐✨❤️💖");
 
     saved.count++;
     saved.animals[animal.id] = (saved.animals[animal.id] || 0) + 1;
@@ -794,13 +805,16 @@
       sc.classList.add("happy");
     }, 950);
 
-    // Unicorns have no recorded animal sound — play a magical sparkle arpeggio right after "Hør, hvor glad den er!"
+    // Unicorns have no recorded animal sound — play a magical sparkle arpeggio right after the voice line finishes
     const isMagic = animal.soundKey === null;
-    Game.say("Mums, hvor smager det godt! Hør, hvor glad den er!", () => {
+    const fav = isFav ? (FAV_TREATS[icon] || FAV_TREAT_DEFAULT) : null;
+    const sayText = fav ? fav.text : "Mums, hvor smager det godt! Hør, hvor glad den er!";
+    const sayKey = fav ? fav.key : "vet-yum";
+    Game.say(sayText, () => {
       if (!alive) return;
       if (isMagic) Game.tone([880, 1174.66, 1318.51, 1567.98, 2093], 0.08, "sine");
       $(".vc-next").hidden = false;
-    }, isMagic ? ["vet-yum"] : ["vet-yum", "animal-" + animal.id]);
+    }, isMagic ? [sayKey] : [sayKey, "animal-" + animal.id]);
     later(() => { if (alive && celebrating && !awaitingTreat) $(".vc-next").hidden = false; }, 2200);
   }
 
@@ -1097,6 +1111,7 @@
         "vet-fever", "vet-sniffles", "vet-heart",
         "vet-bandage-ok", "vet-fever-ok", "vet-sniffles-ok", "vet-heart-ok",
         "vet-treat", "vet-yum", "vet-healed-list",
+        ...Object.values(FAV_TREATS).map(f => f.key), FAV_TREAT_DEFAULT.key,
         "vet-hint-stethoscope", "vet-hint-bandage", "vet-hint-ice",
         "vet-hint-tissue", "vet-hint-tweezers", "vet-hint-xray",
         ...ANIMALS.filter(d => d.id !== "unicorn").map(d => "vet-arrives-" + d.id),

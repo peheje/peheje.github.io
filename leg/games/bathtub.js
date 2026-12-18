@@ -200,14 +200,35 @@
       55%{transform:translate(calc(var(--dx) * .7),var(--dy)) scale(1);opacity:1}
       100%{transform:translate(var(--dx),calc(var(--dy) + 60px)) scale(.8);opacity:0}}
 
+    /* Silly foam crown / bubble beard gag (non-interactive overlay on the duck) */
+    .bt-gag{position:absolute;pointer-events:none;z-index:3;opacity:0;transform:scale(.4);transition:opacity .25s,transform .35s cubic-bezier(.3,1.6,.5,1)}
+    .bt-duck.gag-crown .bt-gag-crown,.bt-duck.gag-beard .bt-gag-beard{opacity:1;transform:scale(1)}
+    .bt-gag-crown{left:40%;top:-36%;width:58%;height:42%;display:flex;align-items:flex-end;justify-content:center}
+    .bt-gag-crown .crown{font-family:var(--emoji);font-size:clamp(22px,min(5vh,7.5vw),44px);line-height:1;
+      filter:drop-shadow(0 2px 3px rgba(31,58,95,.25));position:relative;z-index:2;transform:rotate(6deg)}
+    .bt-gag-crown i,.bt-gag-beard i{position:absolute;border-radius:50%;pointer-events:none;
+      background:radial-gradient(circle at 34% 28%,#fff 0 48%,#f2fbff 74%,#d6ecf8 100%);
+      box-shadow:inset 0 -2px 4px rgba(90,150,185,.18),0 2px 4px rgba(31,58,95,.14)}
+    .bt-gag-crown i:nth-of-type(1){left:2%;bottom:-2%;width:34%;aspect-ratio:1}
+    .bt-gag-crown i:nth-of-type(2){right:2%;bottom:-4%;width:30%;aspect-ratio:1}
+    .bt-gag-crown i:nth-of-type(3){left:22%;bottom:-8%;width:28%;aspect-ratio:1}
+    .bt-gag-crown i:nth-of-type(4){right:20%;bottom:-8%;width:26%;aspect-ratio:1}
+    .bt-gag-beard{left:57%;top:35%;width:48%;height:34%}
+    .bt-gag-beard i:nth-of-type(1){left:6%;top:0;width:44%;aspect-ratio:1}
+    .bt-gag-beard i:nth-of-type(2){left:34%;top:-6%;width:46%;aspect-ratio:1}
+    .bt-gag-beard i:nth-of-type(3){right:-2%;top:2%;width:40%;aspect-ratio:1}
+    .bt-gag-beard i:nth-of-type(4){left:18%;top:34%;width:48%;aspect-ratio:1}
+    .bt-gag-beard i:nth-of-type(5){left:42%;top:38%;width:40%;aspect-ratio:1}
+
     @media (prefers-reduced-motion:reduce){
       .bt-b,.bt-duck .dk,.bt-duck::after,.bt-wave,.bt-foam span,.bt-dot{animation:none!important}
       .bt-drop,.bt-partybubble{display:none}
-      .bt-duck.small{transition:opacity .2s}
+      .bt-duck.small,.bt-gag{transition:opacity .2s}
     }
   `);
 
-  let root, alive, timers, busy, score, target, lastTarget, fullSentence = false;
+  let root, alive, timers, busy, score, target, lastTarget, fullSentence = false, foamLevel = 0, foamGag = false;
+  const FOAM_THRESHOLD = 3;
   const later = (fn, ms) => timers.push(setTimeout(() => alive && fn(), ms));
   const q = sel => root.querySelector(sel);
 
@@ -307,6 +328,7 @@
       Game.burstAt(btn, "🫧✨⭐💫");
       Game.sfx.pop(); splash(.2, .14); quack();
       score++; drawStars();
+      addFoam(1);
       later(() => { const d = q(".bt-duck"); if (d) { d.classList.remove("hop"); void d.offsetWidth; d.classList.add("hop"); } }, 300);
       later(() => { if (score % 5 === 0) party(); else nextRound(Math.random() * PRAISE.length | 0); }, 950);
     } else {
@@ -417,21 +439,45 @@
         base * (.8 + Math.random() * .3), false);
   }
 
+  /* ---------- Foam gag (bubble beard / foam crown) ---------- */
+  function clearFoamGag() {
+    foamLevel = 0;
+    foamGag = false;
+    const duck = q(".bt-water > .bt-duck");
+    if (duck) duck.classList.remove("gag-crown", "gag-beard");
+  }
+  function addFoam(amount = 1) {
+    if (!alive || foamGag) return;
+    foamLevel += amount;
+    if (foamLevel < FOAM_THRESHOLD) return;
+    foamGag = true;
+    const duck = q(".bt-water > .bt-duck");
+    if (!duck) return;
+    const isCrown = Math.random() < .5;
+    duck.classList.remove("gag-crown", "gag-beard");
+    duck.classList.add(isCrown ? "gag-crown" : "gag-beard");
+    Game.burstAt(duck, "🫧✨");
+    if (isCrown) Game.say("Wow! En fin skum-krone!", null, "bath-bubble-crown");
+    else Game.say("Hi-hi! Se, et stort skum-skæg!", null, "bath-bubble-beard");
+  }
+
   /* ---------- Duck and ducklings markup ---------- */
   const DUCK = `<div class="dk"><div class="tail"></div><div class="torso"></div><div class="wing"></div>
-    <div class="head"></div><div class="beak"></div><div class="eye"></div></div>`;
+    <div class="head"></div><div class="beak"></div><div class="eye"></div>
+    <div class="bt-gag bt-gag-crown" aria-hidden="true"><span class="crown">👑</span><i></i><i></i><i></i><i></i></div>
+    <div class="bt-gag bt-gag-beard" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>`;
 
   Game.register({
     id: "bathtub", name: "Badekarret", icon: "🛁", color: "var(--sky)",
     start(r) {
-      Game.preload(["bath-hi", "bath-party",
+      Game.preload(["bath-hi", "bath-party", "bath-bubble-beard", "bath-bubble-crown",
         ...WORDS.map((_, i) => `bath-pop-${i + 1}`),
         "bath-it-is", ...WORDS.map((_, i) => `num-${i + 1}`),
         ...PRAISE.map((_, i) => `praise-${i}`)]);
       // Full "Det er ..."-sentences exist as audio files (bath-is-1 ... bath-is-10)
       fullSentence = true;
       Game.preload(WORDS.map((_, i) => `bath-is-${i + 1}`));
-      root = r; alive = true; timers = []; busy = false; score = 0; target = null; lastTarget = 0;
+      root = r; alive = true; timers = []; busy = false; score = 0; target = null; lastTarget = 0; foamLevel = 0; foamGag = false;
 
       root.innerHTML = `<div class="bt">
         <div class="bt-top"><div class="bt-stars" aria-label="Stjerner"></div></div>
@@ -505,6 +551,7 @@
         if (st) { st.classList.add("on"); later(() => st.classList.remove("on"), 1000); }
         splash(.45, .18);
         soapBubbles(st || q(".bt-faucet"), 8);
+        clearFoamGag();
       };
       q(".bt-soap").onclick = e => {
         e.stopPropagation();
@@ -512,6 +559,7 @@
         sb.classList.remove("wiggle"); void sb.offsetWidth; sb.classList.add("wiggle");
         Game.tone([660, 880, 1047], .06);
         soapBubbles(sb, 9);
+        addFoam(1);
       };
       q(".bt-duck").onclick = e => {
         e.stopPropagation();

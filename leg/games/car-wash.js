@@ -15,6 +15,13 @@
   ];
   // Drivers (emoji only — the car is the main character)
   const DRIVERS = ["🐻", "🐰", "🐱", "🐶", "🐷", "🐸", "🦊", "🐨", "🦁", "🐮", "🐵", "🐔", "🐧", "🐹"];
+  // Playful "secret dirty decal" gag: why this car arrived dirty
+  const DIRTY_REASONS = [
+    { id: "mud", emoji: "🟤", key: "wash-why-mud", text: "Hovsa! Bilen har kørt i en stor mudderpøl!" },
+    { id: "icecream", emoji: "🍦", key: "wash-why-icecream", text: "Hi-hi! Der sidder smeltet is på bilen!" },
+    { id: "confetti", emoji: "🎊", key: "wash-why-confetti", text: "Ej! Bilen er fuld af fest-konfetti!" },
+    { id: "paws", emoji: "🐾", key: "wash-why-paws", text: "Se lige! En kat har sat mudrede poteaftryk!" }
+  ];
   // The three steps: icon, voice keys, and fraction of spots per zone required to advance
   const STEPS = [
     { icon: "💧", audio: "wash-water", pick: "wash-pick-water", name: "wash-name-water", share: .5 },
@@ -78,7 +85,12 @@
     "wash-pick-sponge": "Nu skal bilen skures! Tryk på svampen.",
     "wash-name-water": "Vand!",
     "wash-name-soap": "Sæbe!",
-    "wash-name-sponge": "Svamp!"
+    "wash-name-sponge": "Svamp!",
+    // Playful reasons why the car is dirty
+    "wash-why-mud": "Hovsa! Bilen har kørt i en stor mudderpøl!",
+    "wash-why-icecream": "Hi-hi! Der sidder smeltet is på bilen!",
+    "wash-why-confetti": "Ej! Bilen er fuld af fest-konfetti!",
+    "wash-why-paws": "Se lige! En kat har sat mudrede poteaftryk!"
   };
   const AUDIO_KEYS = Object.keys(LINES);
 
@@ -212,6 +224,11 @@
     .cw-spot.gone{scale:0;opacity:0}
     .cw-spot.point{animation:cw-point 1s ease-in-out infinite}
     @keyframes cw-point{50%{scale:1.2}}
+    /* Playful secret dirty decal near the car */
+    .cw-decal{position:absolute;left:82%;top:42%;translate:-50% -50%;font-size:calc(var(--bw) * .085);line-height:1;
+      pointer-events:none;rotate:-12deg;filter:drop-shadow(0 2px 3px rgba(31,58,95,.22));
+      transition:opacity .45s,scale .45s cubic-bezier(.3,1.5,.5,1)}
+    .cw-inner.clean .cw-decal{opacity:0;scale:.2}
 
     /* Bottom tool bar: water, soap, sponge. Child picks the tool. */
     .cw-steps{position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom,0px));translate:-50%;z-index:6;
@@ -274,9 +291,9 @@
     }
   `);
 
-  let root, car, inner, driver, spotsEl, hand, layer, counter, jet, waterLayer, sudsLayer;
+  let root, car, inner, driver, spotsEl, decal, hand, layer, counter, jet, waterLayer, sudsLayer;
   let alive, timers, dragId, busy, step, tool = -1, wrongCount = 0, lastHintedTool = 0, praised, washed, hintT, hintEnd, spray, lastPuff, holdT, pointer;
-  let lastColor = -1, lastDriver = -1;
+  let lastColor = -1, lastDriver = -1, lastReason = -1;
   // Deep link for testing (Game.deep): "<task>-<step>", e.g. "wheels", "windows-soap", "sponge", "clean".
   // Task: body/wheels/windows. Step: water/soap/sponge/clean. Nothing is saved in test mode.
   let deepTask = "", deepStep = 0, testMode = false;
@@ -643,13 +660,16 @@
     task = first && deepTask ? deepTask : pickTask();
     const o = TASKS[task];
     // Never the same color or driver twice in a row
-    let ci, di;
+    let ci, di, ri;
     do ci = (Math.random() * COLORS.length) | 0; while (ci === lastColor);
     do di = (Math.random() * DRIVERS.length) | 0; while (di === lastDriver);
-    lastColor = ci; lastDriver = di;
+    do ri = (Math.random() * DIRTY_REASONS.length) | 0; while (ri === lastReason && DIRTY_REASONS.length > 1);
+    lastColor = ci; lastDriver = di; lastReason = ri;
     const col = COLORS[ci];
+    const reason = DIRTY_REASONS[ri];
     inner.style.setProperty("--c", col[0]);
     driver.textContent = DRIVERS[di];
+    if (decal) decal.textContent = reason.emoji;
     car.className = "cw-car";
     inner.className = "cw-inner job-" + task;
     drawSpots(task);
@@ -667,10 +687,20 @@
     later(() => {
       busy = false;
       if (first && testMode) { jumpTo(deepStep, col, o); return; }
-      if (first) say("wash-hi");
-      else whenQuiet(() => {     // let "Tak for hjælpen!" from the previous car finish
-        if (inner.style.getPropertyValue("--c") === col[0] && step === 0)
+      if (first) {
+        say("wash-hi");
+        later(() => whenQuiet(() => {
+          if (inner.style.getPropertyValue("--c") === col[0] && step === 0 && !busy)
+            Game.say(reason.text, null, reason.key);
+        }, 7000), 350);
+      } else whenQuiet(() => {     // let "Tak for hjælpen!" from the previous car finish
+        if (inner.style.getPropertyValue("--c") === col[0] && step === 0) {
           Game.say(LINES["wash-" + col[1]] + " " + LINES[o.start], null, ["wash-" + col[1], o.start]);
+          later(() => whenQuiet(() => {
+            if (inner.style.getPropertyValue("--c") === col[0] && step === 0 && !busy)
+              Game.say(reason.text, null, reason.key);
+          }, 5000), 350);
+        }
       }, 4000);
       hintIn(11000);
     }, 1250);
@@ -790,6 +820,7 @@
           <div class="cw-cabin"><div class="cw-driver">🐻</div></div>
           <div class="cw-water-layer"></div>
           <div class="cw-spots"></div>
+          <div class="cw-decal" aria-hidden="true"></div>
           <div class="cw-suds-layer"></div>
         </div>
       </div>
@@ -819,6 +850,7 @@
       inner = root.querySelector(".cw-inner");
       driver = root.querySelector(".cw-driver");
       spotsEl = root.querySelector(".cw-spots");
+      decal = root.querySelector(".cw-decal");
       hand = root.querySelector(".cw-hand");
       layer = root.querySelector(".cw-layer");
       jet = root.querySelector(".cw-jet");

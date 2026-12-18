@@ -811,6 +811,11 @@
       if (isNew && i === 0) dances.push({ m, t: 0, land: true });
     });
   }
+  const ADMIRE = [
+    ["pot-admire-1", "Sikke en flot krukke, du har lavet!"],
+    ["pot-admire-2", "Den er lige til at stille på hylden!"],
+    ["pot-admire-3", "Wow, en ægte kunstnerkrukke!"]
+  ];
   /* ---------- Inspect a pot close-up: tap on shelf, drag to spin, tap outside to put back ---------- */
   function liftPot(m) {
     dances = dances.filter(d => d.m !== m); m.position.y = m.userData.baseY; m.rotation.z = 0;
@@ -825,7 +830,15 @@
     inspected = { m, pivot, from: pivot.position.clone(), target, scale: f / sc, t: 0, dir: 1, vel: 0, rx: .35 };
     veil.position.copy(target).addScaledVector(dir, -(maxR * f + .4)); veil.lookAt(camPosGoal);
     Game.tone([392, 523, 659], .1, "triangle");
-    if (!saidSpin) { saidSpin = true; later(() => inspected && Game.say("Træk med fingeren, så drejer krukken rundt.", null, "pot-spin"), 600); }
+    if (!reducedMotion()) {
+      const p = pivot.position.clone().project(camera), b = cv.getBoundingClientRect();
+      Game.burst(b.left + (p.x + 1) / 2 * b.width, b.top + (1 - p.y) / 2 * b.height, "✨⭐✨");
+    }
+    const [key, text] = ADMIRE[Math.floor(Math.random() * ADMIRE.length)];
+    if (!saidSpin) {
+      saidSpin = true;
+      Game.say(text, () => { if (alive && inspected) Game.say("Træk med fingeren, så drejer krukken rundt.", null, "pot-spin"); }, key);
+    } else Game.say(text, null, key);
   }
   function putBack() {
     if (!inspected || inspected.dir < 0) return;
@@ -1183,7 +1196,7 @@
     id: "pottery-wheel", name: "Drejeskiven", icon: "🏺", color: "#f7c9a3",
     start(rt) {
       alive = true; timers = []; phase = "start"; angle = 0; omega = 0; lastTime = 0; down = false; dances = []; kilnAnim = null;
-      Game.preload(["pot-hi", "pot-hole", "pot-glaze", "pot-paint", "pot-kiln", "pot-shines", "pot-shelf", "pot-new", "pot-all", "pot-choose", "pot-hint", "pot-more", "pot-more-hint", "pot-open", "pot-spin", ...DECOR_AUDIO]);
+      Game.preload(["pot-hi", "pot-hole", "pot-glaze", "pot-paint", "pot-kiln", "pot-shines", "pot-shelf", "pot-new", "pot-all", "pot-choose", "pot-hint", "pot-more", "pot-more-hint", "pot-open", "pot-spin", ...ADMIRE.map(a => a[0]), ...DECOR_AUDIO]);
       rt.innerHTML = `<div class="pw"><canvas class="pw-cv"></canvas><div class="pw-wait">🏺</div>
         <div class="pw-colors" hidden>${COLORS.map((f, i) => f ? `<button data-i="${i}" style="background:${f[1]}" aria-label="${f[2]}"></button>` : `<i class="pw-break"></i>`).join("")}</div>
         <div class="pw-decor" hidden></div>
