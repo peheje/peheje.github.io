@@ -90,12 +90,52 @@
 
   // Silly items the animal may have swallowed (discovered with the x-ray scanner!)
   const SWALLOWED = [
-    { icon: "🥾", name: "gummistøvle" },
-    { icon: "🧦", name: "sok" },
-    { icon: "🔑", name: "nøgle" },
+    { icon: "🥾", name: "gummistøvle", key: "vet-xray-boot",
+      text: "Hovsa! Den har spist en hel gummistøvle! Brug pincetten, og tag den ud!" },
+    { icon: "🧦", name: "sok", key: "vet-xray-sock",
+      text: "Hi-hi! Den har spist en beskidt sok! Brug pincetten, og tag den ud!" },
+    { icon: "🔑", name: "nøgle", key: "vet-xray-key",
+      text: "Ups! Aben har slugt en nøgle! Brug pincetten, og tag den ud!" },
     { icon: "🧱", name: "klods" },
     { icon: "🐟", name: "fisk" },
-    { icon: "🧸", name: "lille bamse" }
+    { icon: "🧸", name: "lille bamse", key: "vet-xray-teddy",
+      text: "Åh nej! Den har spist en lille bamse! Brug pincetten, og tag den ud!" }
+  ];
+
+  // Signature silly items per animal (picked 70% of the time on x-ray visits)
+  const SIGNATURE_SWALLOWED = {
+    dog:      { icon: "🥾", name: "gummistøvle", key: "vet-xray-boot",
+                text: "Hovsa! Den har spist en hel gummistøvle! Brug pincetten, og tag den ud!" },
+    cat:      { icon: "🧶", name: "garnnøgle", key: "vet-xray-yarn",
+                text: "Ej altså! Den har spist et garnnøgle! Brug pincetten, og tag det ud!" },
+    cow:      { icon: "⏰", name: "vækkeur", key: "vet-xray-alarm",
+                text: "Hvad for noget! Den har spist et vækkeur! Brug pincetten, og tag det ud!" },
+    pig:      { icon: "🧦", name: "sok", key: "vet-xray-sock",
+                text: "Hi-hi! Den har spist en beskidt sok! Brug pincetten, og tag den ud!" },
+    elephant: { icon: "🎺", name: "trompet", key: "vet-xray-trumpet",
+                text: "Hov! Den har slugt en trompet! Brug pincetten, og tag den ud!" },
+    monkey:   { icon: "🔑", name: "nøgle", key: "vet-xray-key",
+                text: "Ups! Aben har slugt en nøgle! Brug pincetten, og tag den ud!" },
+    frog:     { icon: "💍", name: "guldring", key: "vet-xray-ring",
+                text: "Se lige! Frøen har slugt en guldring! Brug pincetten, og tag den ud!" },
+    sheep:    { icon: "🧸", name: "lille bamse", key: "vet-xray-teddy",
+                text: "Åh nej! Den har spist en lille bamse! Brug pincetten, og tag den ud!" }
+  };
+
+  // Magical silly items exclusive to unicorns (Sol, Måne, Blomst) when scanned with the x-ray!
+  const MAGIC_SWALLOWED = [
+    { icon: "🌈", name: "regnbue", key: "vet-xray-rainbow",
+      text: "Wow! Den har slugt en hel regnbue! Brug pincetten, og tag den ud!" },
+    { icon: "👑", name: "prinsessekrone", key: "vet-xray-crown",
+      text: "Hov! Den har spist en prinsessekrone! Brug pincetten, og tag den ud!" },
+    { icon: "🧁", name: "kage", key: "vet-xray-cupcake",
+      text: "Mums! Den har slugt en kage med krymmel! Brug pincetten, og tag den ud!" },
+    { icon: "⭐", name: "stjerne", key: "vet-xray-star",
+      text: "Se! Den har slugt en glitrende stjerne! Brug pincetten, og tag den ud!" },
+    { icon: "🎀", name: "sløjfe", key: "vet-xray-bow",
+      text: "Hi-hi! Den har spist en stor sløjfe! Brug pincetten, og tag den ud!" },
+    { icon: "💎", name: "diamant", key: "vet-xray-diamond",
+      text: "Øj! Den har slugt en skinnende diamant! Brug pincetten, og tag den ud!" }
   ];
 
   const TREATS = ["🦴", "🍎", "🥕", "🍌", "🐟", "🍓", "🌿", "🥜"];
@@ -315,9 +355,12 @@
       padding:calc(74px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
     .vc-gal[hidden]{display:none}
     .vc-gal-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(10px,2.2vw,20px);max-width:780px}
-    .vc-gal-card{width:clamp(84px,16vw,146px);aspect-ratio:1;border-radius:26px;background:var(--card);
+    .vc-gal-card{position:relative;width:clamp(84px,16vw,146px);aspect-ratio:1;border-radius:26px;background:var(--card);
       box-shadow:0 6px 0 rgba(31,58,95,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;
       gap:2px;padding:8px;transition:transform .15s}
+    .vc-gal-sticker{position:absolute;top:-6px;right:-6px;width:clamp(28px,4.4vh,38px);aspect-ratio:1;border-radius:50%;
+      border:3px solid #fff;box-shadow:0 3px 0 rgba(31,58,95,.2);display:flex;align-items:center;justify-content:center;
+      font-size:clamp(14px,2.2vh,20px);line-height:1;pointer-events:none}
     .vc-gal-card img{width:70%;height:70%;object-fit:contain;pointer-events:none}
     .vc-gal-card:active{transform:scale(.94)}
     .vc-gal-card.unvisited{opacity:.38;filter:grayscale(1)}
@@ -443,9 +486,12 @@
   function loadSave() {
     try {
       const d = JSON.parse(localStorage.getItem(SAVE_KEY));
-      if (d && typeof d.count === "number" && d.animals) return d;
+      if (d && typeof d.count === "number" && d.animals) {
+        if (!d.bandages || typeof d.bandages !== "object") d.bandages = {};
+        return d;
+      }
     } catch (e) {}
-    return { count: 0, animals: {} };
+    return { count: 0, animals: {}, bandages: {} };
   }
   function saveData(d) {
     if (deepTest) return;
@@ -645,7 +691,13 @@
       splinterStep: ty.includes("splinter") ? 1 : 0, // 1 = splinter in, 2 = needs bandage, 0 = done
       bandage: null,
       xrayStep: ty.includes("xray") ? 1 : 0, // 1 = scan belly, 2 = found (tweezers), 0 = done
-      swallowed: ty.includes("xray") ? SWALLOWED[Math.random() * SWALLOWED.length | 0] : null,
+      swallowed: ty.includes("xray") ? (() => {
+        if (animal.id === "unicorn") return MAGIC_SWALLOWED[Math.random() * MAGIC_SWALLOWED.length | 0];
+        const sig = SIGNATURE_SWALLOWED[animal.id];
+        if (sig && Math.random() < 0.7) return sig;
+        const generic = SWALLOWED.filter(s => s.key !== "vet-xray-key" && s.key !== "vet-xray-ring");
+        return generic[Math.random() * generic.length | 0];
+      })() : null,
       fever: ty.includes("fever") ? 1 : 0,
       sniffles: ty.includes("sniffles") ? 1 : 0,
       showTarget: false,
@@ -733,6 +785,7 @@
 
     saved.count++;
     saved.animals[animal.id] = (saved.animals[animal.id] || 0) + 1;
+    if (state.bandage) saved.bandages[animal.id] = state.bandage.id;
     saveData(saved);
     updateCounter(true);
 
@@ -819,7 +872,8 @@
         Game.sfx.right();
         particle(clientX, clientY, state.swallowed.icon, 4);
         renderPatient();
-        Game.say(TASK_INFO.xray.step2Text, null, TASK_INFO.xray.step2Key);
+        const sw = state.swallowed;
+        Game.say(sw && sw.text ? sw.text : TASK_INFO.xray.step2Text, null, sw && sw.key ? sw.key : TASK_INFO.xray.step2Key);
         startHintTimer();
       }
       return;
@@ -1001,8 +1055,13 @@
     g.hidden = false;
     $(".vc-gal-grid").innerHTML = ANIMALS.map(d => {
       const n = saved.animals[d.id] || 0;
+      const bId = saved.bandages && saved.bandages[d.id];
+      const b = bId ? BANDAGES.find(x => x.id === bId) : null;
+      const sticker = b
+        ? `<span class="vc-gal-sticker" style="background:${b.bg};border-color:${b.border}" title="${b.label}" aria-hidden="true">${b.motif}</span>`
+        : "";
       return `<button class="vc-gal-card${n ? "" : " unvisited"}" data-animal="${d.id}" aria-label="${d.name}">
-        <img src="images/vet-clinic/${spriteOf(d)}.webp" alt="${d.name}"><small>${n ? "💚 " + n : "—"}</small></button>`;
+        ${sticker}<img src="images/vet-clinic/${spriteOf(d)}.webp" alt="${d.name}"><small>${n ? "💚 " + n : "—"}</small></button>`;
     }).join("");
     Game.say("Her er alle de dyr, du har hjulpet!", null, "vet-healed-list");
   }
@@ -1033,6 +1092,8 @@
       Game.preload([
         "vet-hi", "vet-waiting-room", "vet-splinter", "vet-splinter-out",
         "vet-xray", "vet-xray-found", "vet-xray-out",
+        ...Object.values(SIGNATURE_SWALLOWED).map(s => s.key),
+        ...MAGIC_SWALLOWED.map(s => s.key),
         "vet-fever", "vet-sniffles", "vet-heart",
         "vet-bandage-ok", "vet-fever-ok", "vet-sniffles-ok", "vet-heart-ok",
         "vet-treat", "vet-yum", "vet-healed-list",
