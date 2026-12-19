@@ -21,10 +21,31 @@
     { key: "pink", label: "lyserød", hex: "#ff9fd0" },
   ];
   const TOPPINGS = [
-    { key: "strawberry", label: "Jordbær", emoji: "🍓" }, { key: "cherry", label: "Kirsebær", emoji: "🍒" },
-    { key: "blueberry", label: "Blåbær", emoji: "🫐" }, { key: "candy", label: "Bolsjer", emoji: "🍬" },
+    { key: "strawberry", label: "Jordbær", emoji: "🍓", img: "images/memory-game/strawberry.svg" },
+    { key: "cherry", label: "Kirsebær", emoji: "🍒", img: "images/memory-game/cherry.svg" },
+    { key: "blueberry", label: "Blåbær", emoji: "🫐", img: "images/bakery/blueberry.svg" },
+    { key: "candy", label: "Bolsjer", emoji: "🍬", img: "images/bakery/candy.svg" },
   ];
-  const CUSTOMERS = ["🐻", "🐰", "🐷", "🐱", "🐶", "🦊", "🐼", "🐸", "🐵", "🦁", "🐯", "🐨"];
+  const CUSTOMERS = [
+    { emoji: "🐻", img: "images/find-animal/bear.svg" },
+    { emoji: "🐰", img: "images/find-animal/rabbit.svg" },
+    { emoji: "🐷", img: "images/find-animal/pig.svg" },
+    { emoji: "🐱", img: "images/find-animal/cat.svg" },
+    { emoji: "🐶", img: "images/find-animal/dog.svg" },
+    { emoji: "🦊", img: "images/find-animal/fox.svg" },
+    { emoji: "🐼", img: "images/find-animal/panda.svg" },
+    { emoji: "🐸", img: "images/find-animal/frog.svg" },
+    { emoji: "🐵", img: "images/find-animal/monkey.svg" },
+    { emoji: "🦁", img: "images/find-animal/lion.svg" },
+    { emoji: "🐯", img: "images/find-animal/tiger.svg" },
+    { emoji: "🐨", img: "images/find-animal/koala.svg" },
+  ];
+  const UI_ICONS = {
+    bowl: { src: "images/bakery/bowl.svg", fb: "🥣" },
+    mouse: { src: "images/bakery/mouse-run.svg", fb: "🐁" },
+    cake: { src: "images/bakery/birthday-cake.svg", fb: "🎂" },
+    speaker: { src: "images/memory-game/speaker.svg", fb: "🔊" },
+  };
   // Topping positions on the cake (percent of 100×100 box), by count
   const POSITIONS = {
     1: [[50, 50]], 2: [[34, 48], [66, 48]], 3: [[50, 32], [33, 62], [67, 62]],
@@ -110,6 +131,8 @@
     .bk-say{position:absolute;top:calc(2vh + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));
       width:clamp(52px,8.5vh,78px);aspect-ratio:1;border-radius:50%;padding:0;line-height:1;display:flex;align-items:center;justify-content:center;font-family:var(--emoji);background:var(--sun);box-shadow:0 6px 0 #d9a21a;
       font-size:clamp(24px,4vh,38px);z-index:5}
+    .bk-say .bk-img{width:64%;height:64%}
+    .bk-img{display:block;width:1em;height:1em;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
     .bk-say:active{transform:translateY(4px);box-shadow:0 2px 0 #d9a21a}
 
     /* Golden bakery pretzel sign hanging on the wall (landscape only). Tap = it swings. */
@@ -155,6 +178,7 @@
       .bk-customer::after{content:"";position:absolute;left:calc(-1 * max(16px,env(safe-area-inset-left,0px)));right:4px;bottom:0;
         height:clamp(24px,3.4vh,32px);border-radius:0 12px 12px 0;z-index:1;
         background:linear-gradient(180deg,#f2c999 0 6px,#c98a56 6px 10px,#e6b07c 10px,#d99c66);box-shadow:0 5px 0 rgba(110,60,20,.25)}
+      .bk-customer span{margin-bottom:0}
       .bk-bubble{align-self:center;transform-origin:-10% 60%}
       .bk-bubble::after{left:-16px;top:50%;bottom:auto;margin:-14px 0 0;border:14px solid transparent;border-left:0;border-right:18px solid #fff}
     }
@@ -245,6 +269,7 @@
     .bk-jar i{font-style:normal;margin:-3% -1%}
     .bk-jar::before{content:"";position:absolute;left:-6%;right:-6%;top:-8%;height:16%;border-radius:8px;background:#e86a7a;box-shadow:0 3px 0 #c34f60}
     .bk-btn.wide{width:calc(var(--k)*1.3);height:var(--k);aspect-ratio:auto}
+    .bk-btn.wide .bk-bowl-img{width:1.25em;height:1.25em}
     .bk-btn.wide .bk-jar{width:84%;font-size:calc(var(--k)*.22)}
     .bk-btn.pour{animation:bk-pour .45s}
     @keyframes bk-pour{40%{transform:rotate(-28deg) translate(-6%,-8%)}}
@@ -278,6 +303,26 @@
   const once = fn => { let d = false; return () => { if (!d) { d = true; fn(); } }; };
   const speak = (keys, done) => Game.say(keys.map(k => LINES[k] || "").join(" "), done, keys);
   const currentLevel = () => LEVELS[Math.max(startLevel, levelFrom(sessionDone))];
+  const preloadedImgs = new Set();
+  const preloadUrls = urls => urls.forEach(u => {
+    if (!u || preloadedImgs.has(u)) return;
+    preloadedImgs.add(u);
+    const im = new Image(); im.src = u;
+  });
+  const imgTag = (src, fb, cls = "") =>
+    `<img class="bk-img${cls ? " " + cls : ""}" src="${src}" data-fb="${fb}" alt="" draggable="false">`;
+  const bindImgFallback = el => {
+    if (!el) return;
+    el.querySelectorAll("img[data-fb]").forEach(im => {
+      const fallback = () => {
+        if (!im.parentNode) return;
+        im.onerror = null;
+        im.replaceWith(document.createTextNode(im.dataset.fb || ""));
+      };
+      im.onerror = fallback;
+      if (im.complete && im.naturalWidth === 0) fallback();
+    });
+  };
 
   /* ---------- Cake rendering ---------- */
   function cakeHTML(shape) {
@@ -307,7 +352,9 @@
     while (layer.children.length < k.count) {
       const i = layer.children.length, sp = document.createElement("span");
       const [x, y] = scaledPos(pl[i] || [50, 84]); // an extra item lands near the plate rim
-      sp.style.left = x + "%"; sp.style.top = y + "%"; sp.textContent = k.topping.emoji;
+      sp.style.left = x + "%"; sp.style.top = y + "%";
+      sp.innerHTML = imgTag(k.topping.img, k.topping.emoji);
+      bindImgFallback(sp);
       layer.appendChild(sp);
     }
   }
@@ -345,7 +392,8 @@
     cake = { shape: n.shape ? null : shape, batter: 0, baked: false, color: null, topping: null, count: 0 };
 
     customer = pick(CUSTOMERS.filter(k => k !== lastCustomer)); lastCustomer = customer;
-    q(".bk-customer").innerHTML = `<span class="in" role="img" aria-label="Kunde">${customer}</span>`;
+    q(".bk-customer").innerHTML = `<span class="in" role="img" aria-label="Kunde">${imgTag(customer.img, customer.emoji)}</span>`;
+    bindImgFallback(q(".bk-customer"));
     q(".bk-customer span").onclick = () => step === "serve" ? serve() : tapBubble();
 
     // Speech bubble displays the finished target cake
@@ -394,6 +442,7 @@
     const addBtn = (html, correct, fn, label, extra = "") => {
       const b = document.createElement("button");
       b.className = "bk-btn " + extra; b.innerHTML = html; b.setAttribute("aria-label", label);
+      bindImgFallback(b);
       if (correct) b.dataset.correct = "1";
       b.onclick = () => fn(b);
       v.appendChild(b);
@@ -407,7 +456,7 @@
           cake.shape = f; refreshCake(); goTo("batter", ["bakery-" + f.key]);
         }), f.label));
     } else if (t === "batter") {
-      addBtn("🥣", true, pourBatter, "Dej", "wide");
+      addBtn(imgTag(UI_ICONS.bowl.src, UI_ICONS.bowl.fb, "bk-bowl-img"), true, pourBatter, "Dej", "wide");
     } else if (t === "oven") {
       showOven();
     } else if (t === "frosting") {
@@ -420,13 +469,13 @@
         }), "Glasur " + f.label));
     } else if (t === "type") {
       const opts = Game.shuffle([order.topping, ...Game.shuffle(TOPPINGS.filter(p => p !== order.topping)).slice(0, n.types - 1)]);
-      opts.forEach(p => addBtn(`<div class="bk-jar">${`<i>${p.emoji}</i>`.repeat(3)}</div>`, p === order.topping,
+      opts.forEach(p => addBtn(`<div class="bk-jar">${`<i>${imgTag(p.img, p.emoji)}</i>`.repeat(3)}</div>`, p === order.topping,
         b => choose(b, p === order.topping, "bakery-" + p.key, () => {
           cake.topping = p; goTo("count", ["bakery-" + p.key]);
         }), p.label));
     } else if (t === "count") {
-      const e = order.topping.emoji;
-      addBtn(`<div class="bk-jar">${`<i>${e}</i>`.repeat(5)}</div>`, true, addTopping, "Læg på kagen", "wide");
+      const p = order.topping;
+      addBtn(`<div class="bk-jar">${`<i>${imgTag(p.img, p.emoji)}</i>`.repeat(5)}</div>`, true, addTopping, "Læg på kagen", "wide");
     } else if (t === "serve") {
       workCake().dataset.correct = "1";
     }
@@ -541,7 +590,8 @@
   function runMouse(sp) {
     const a = q(".bk-work"), ar = a.getBoundingClientRect(), sr = sp.getBoundingClientRect();
     const m = document.createElement("div");
-    m.className = "bk-mouse"; m.textContent = "🐁";
+    m.className = "bk-mouse"; m.innerHTML = imgTag(UI_ICONS.mouse.src, UI_ICONS.mouse.fb);
+    bindImgFallback(m);
     m.style.top = (sr.top - ar.top + sr.height / 2) + "px";
     m.style.left = (innerWidth - ar.left + 60) + "px";
     a.appendChild(m);
@@ -609,8 +659,9 @@
   function party() {
     const p = document.createElement("div");
     p.className = "bk-party";
-    p.innerHTML = `<div class="bk-big-cake">🎂</div><div class="bk-dance">${served.slice(-5)
-      .map((d, i) => `<b style="animation-delay:${(i * .13).toFixed(2)}s">${d}</b>`).join("")}</div>`;
+    p.innerHTML = `<div class="bk-big-cake">${imgTag(UI_ICONS.cake.src, UI_ICONS.cake.fb)}</div><div class="bk-dance">${served.slice(-5)
+      .map((d, i) => `<b style="animation-delay:${(i * .13).toFixed(2)}s">${imgTag(d.img, d.emoji)}</b>`).join("")}</div>`;
+    bindImgFallback(p);
     root.appendChild(p);
     Game.sfx.fanfare();
     speak(["bakery-party"]);
@@ -662,6 +713,11 @@
   Game.register({
     id: "bakery", name: "Bageriet", icon: "🧁", color: "#ffd6e5",
     start(r) {
+      preloadUrls([
+        ...CUSTOMERS.map(c => c.img),
+        ...TOPPINGS.map(p => p.img),
+        ...Object.values(UI_ICONS).map(ic => ic.src),
+      ]);
       Game.preload(Object.keys(LINES));
       root = r; alive = true; timers = []; busy = true; step = null; order = null;
       coins = 0; lastCustomer = null; lastCount = 0; sessionDone = 0; served = []; orderNum = 0; graceVer = 0;
@@ -671,7 +727,7 @@
       startLevel = Math.max(0, levelFrom(total) - 1);
       root.innerHTML = `<div class="bk">
         <div class="bk-top"><div class="bk-coins" aria-label="Mønter"></div></div>
-        <button class="bk-say" aria-label="Sig det igen">🔊</button>
+        <button class="bk-say" aria-label="Sig det igen">${imgTag(UI_ICONS.speaker.src, UI_ICONS.speaker.fb)}</button>
         <div class="bk-pretzel" aria-hidden="true"><svg viewBox="0 0 100 118">
           <path d="M50 6L22 40M50 6L78 40" fill="none" stroke="#7a5a3a" stroke-width="2.5" stroke-linecap="round"/>
           <circle cx="50" cy="6" r="4" fill="#d9a21a" stroke="#7a5a3a" stroke-width="2"/>
@@ -689,6 +745,7 @@
           <div class="bk-choices"></div>
         </div></div>`;
       renderCoins();
+      bindImgFallback(q(".bk-say"));
       q(".bk-say").onclick = () => { if (step) speak([PROMPT[step]]); else if (order) speak(["bakery-look"]); };
       q(".bk-bubble").onclick = tapBubble;
       const pr = q(".bk-pretzel");

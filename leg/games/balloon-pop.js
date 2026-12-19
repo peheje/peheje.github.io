@@ -14,6 +14,13 @@
     ["🐸", "frog", "frø"], ["🐔", "hen", "høne"], ["🐭", "mouse", "mus"], ["🐘", "elephant", "elefant"], ["🐒", "monkey", "abe"], ["🐻", "bear", "bjørn"]
   ];
   const PRAISE = ["Super!", "Flot klaret!", "Sejt!", "Du er god til det!", "Wow!"];
+  const ANIMAL_IMG = id => `images/find-animal/${id}.svg`;
+  const BALLOON_IMG = "images/balloon-pop/balloon.svg";
+  const imgTag = (src, cls = "") => `<img class="bp-svg${cls ? " " + cls : ""}" src="${src}" alt="" draggable="false">`;
+  const attachFallback = (img, emoji) => {
+    if (!img) return;
+    img.onerror = function () { this.replaceWith(document.createTextNode(emoji)); };
+  };
   const RM = matchMedia("(prefers-reduced-motion: reduce)");
   // Curly string below the balloon
   const STRING_IMG = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 100"><path d="M10 0 C2 12 18 22 10 34 C2 46 18 56 10 68 C4 78 14 88 10 100" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="2"/></svg>')}")`;
@@ -57,9 +64,12 @@
     .bp-flower::after{content:"";position:absolute;left:.5em;top:2em;width:1.15em;height:.55em;background:#4f9a43;border-radius:0 100% 0 100%;transform:rotate(-20deg)}
     .bp-tuft{position:absolute;width:clamp(22px,3.6vh,38px);height:clamp(14px,2.4vh,26px);pointer-events:none;transform-origin:50% 100%;
       animation:bp-flower-sway 4.6s ease-in-out infinite alternate}
+    .bp-svg{object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none;display:block}
     .bp-count{position:absolute;top:calc(2vh + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);
+      display:inline-flex;align-items:center;gap:.2em;line-height:1;
       background:var(--card);border-radius:999px;padding:.2em .8em;font-weight:800;font-size:clamp(26px,5vh,48px);
       box-shadow:0 5px 0 #8fc3e0;z-index:3;font-variant-numeric:tabular-nums;pointer-events:none}
+    .bp-count-icon{width:1.05em;height:1.05em;flex:none}
 
     /* Balloons: glossy surface with highlight, knot, and curly string */
     /* Balloon shape: wide top, tapering toward the knot; sharp highlight top-left and edge shading */
@@ -76,8 +86,9 @@
       background:radial-gradient(70% 70% at 40% 34%,rgba(255,255,255,.35),rgba(255,255,255,.12) 55%,rgba(150,205,240,.55) 100%);
       box-shadow:inset -5px -8px 16px rgba(80,150,210,.25),0 0 0 1px rgba(80,150,210,.18)}
     .bp .balloon.animal::before{background:#d9efff;filter:none;box-shadow:inset 0 -2px 0 rgba(80,150,210,.35)}
-    .bp .balloon.animal span{position:absolute;inset:0;display:grid;place-items:center;padding-top:8%;font-size:clamp(50px,9vh,92px);line-height:1;pointer-events:none}
-    .bp .balloon.animal span::after{content:"";position:absolute;inset:0;border-radius:inherit;
+    .bp .balloon.animal span{position:absolute;inset:0;display:grid;place-items:center;padding-top:6%;font-size:clamp(50px,9vh,92px);line-height:1;pointer-events:none}
+    .bp .balloon.animal span .bp-svg{width:74%;height:auto;max-height:74%;aspect-ratio:1}
+    .bp .balloon.animal span::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:1;
       background:radial-gradient(11% 16% at 31% 25%,rgba(255,255,255,.95) 55%,rgba(255,255,255,0) 100%),
         radial-gradient(4% 5% at 24% 44%,rgba(255,255,255,.7) 50%,rgba(255,255,255,0) 100%)}
     .bp .balloon.giant{--w:clamp(150px,min(30vh,52vw),280px);width:var(--w);left:calc(50% - var(--w) / 2);z-index:3;animation:bp-up 5s ease-out forwards,bp-bob 2s ease-in-out 5s infinite alternate;
@@ -97,8 +108,9 @@
       pointer-events:none;z-index:4;animation:bp-word 1s ease-out forwards}
     @keyframes bp-word{from{transform:translate(-50%,-50%) scale(.6)}30%{transform:translate(-50%,-70%) scale(1.15)}to{transform:translate(-50%,-140%);opacity:0}}
     /* Animals on the meadow: soft shadow on the grass + gentle breathing */
-    .bp-pet{position:absolute;bottom:calc(3vh + env(safe-area-inset-bottom,0px));font-size:clamp(46px,9vh,84px);line-height:1;padding:0;background:none;z-index:3;
+    .bp-pet{position:absolute;bottom:calc(3vh + env(safe-area-inset-bottom,0px));font-size:clamp(46px,9vh,84px);width:1em;height:1em;line-height:1;padding:0;background:none;z-index:3;
       transform:translateX(-50%);transition:opacity .4s;transform-origin:50% 90%;animation:bp-pet-idle 3s ease-in-out infinite}
+    .bp-pet .bp-svg{width:100%;height:100%}
     .bp-pet::after{content:"";position:absolute;left:12%;right:12%;bottom:-4px;height:14%;border-radius:50%;z-index:-1;
       background:radial-gradient(closest-side,rgba(35,75,28,.3),rgba(35,75,28,0))}
     .bp-pet:nth-of-type(even){animation-delay:-1.4s}
@@ -139,7 +151,7 @@
     const w = document.createElement("div"); w.className = "bp-word"; w.textContent = txt;
     w.style.left = x + "px"; w.style.top = y + "px"; field.appendChild(w); setTimeout(() => w.remove(), 1000);
   }
-  const count = () => { q(".bp-count").textContent = "🎈 " + pops; };
+  const count = () => { q(".bp-count-num").textContent = pops; };
   // Balloon bursts right where it is (freeze position, puff up, and fade out)
   function burstB(b) {
     const t = getComputedStyle(b).transform;
@@ -164,7 +176,8 @@
     if (withAnimal) {
       sinceAnimal = 0;
       const a = ANIMALS[Math.random() * ANIMALS.length | 0];
-      b.classList.add("animal"); b.innerHTML = `<span>${a[0]}</span>`; b.setAttribute("aria-label", "Ballon med dyr");
+      b.classList.add("animal"); b.innerHTML = `<span>${imgTag(ANIMAL_IMG(a[1]))}</span>`; b.setAttribute("aria-label", "Ballon med dyr");
+      attachFallback(b.querySelector("img"), a[0]);
       b.onpointerdown = () => popAnimal(b, a);
     } else {
       const [col, key, name, f] = COLORS[opt.color ?? Math.random() * COLORS.length | 0];
@@ -210,7 +223,9 @@
 
   // Place an animal on the meadow (fall = float down from x,y; otherwise just stand there)
   function placePet(a, x, y, fall) {
-    const p = document.createElement("button"); p.className = "bp-pet" + (fall ? " fall" : ""); p.textContent = a[0];
+    const p = document.createElement("button"); p.className = "bp-pet" + (fall ? " fall" : "");
+    p.innerHTML = imgTag(ANIMAL_IMG(a[1]));
+    attachFallback(p.querySelector("img"), a[0]);
     p.setAttribute("aria-label", a[2]);
     const fh = field.clientHeight;
     // Find the free spot on the meadow closest to the balloon (outermost spot at least 52 px from edge so the animal isn't clipped)
@@ -271,8 +286,9 @@
         <div class="bp-hill far"></div>
         <div class="bp-tree" style="left:10%" role="button" aria-label="Træ"></div><div class="bp-tree" style="right:14%;bottom:18%" role="button" aria-label="Træ"></div>
         <div class="bp-hill near"></div>${tufts}${flowers}
-        <div class="bp-count">🎈 0</div></div>`;
+        <div class="bp-count">${imgTag(BALLOON_IMG, "bp-count-icon")}<span class="bp-count-num">0</span></div></div>`;
       field = q(".bp");
+      attachFallback(q(".bp-count-icon"), "🎈");
       const sunEl = q(".bp-sun");
       sunEl.onpointerdown = () => {
         sunEl.classList.remove("happy"); void sunEl.offsetWidth; sunEl.classList.add("happy");
@@ -295,6 +311,7 @@
       });
       Game.preload([...COLORS.map(c => "color-" + c[1]), ...PRAISE.map((_, i) => "praise-" + i), ...ANIMALS.flatMap(a => Game.yesAnimal(a[1])),
         ...Array.from({ length: 20 }, (_, i) => `balloons-${(i + 1) * 10}`)]);
+      [BALLOON_IMG, ...ANIMALS.map(a => ANIMAL_IMG(a[1]))].forEach(src => { const im = new Image(); im.src = src; });
       // Deep links for testing: giant, animal, meadow, still
       const deep = Game.deep;
       if (deep === "still") {

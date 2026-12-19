@@ -67,6 +67,8 @@
       width:clamp(52px,8.5vh,76px);aspect-ratio:1;border-radius:50%;padding:0;line-height:1;display:flex;align-items:center;justify-content:center;font-family:var(--emoji);background:var(--sun);
       box-shadow:0 6px 0 #d9a21a;font-size:clamp(24px,4vh,36px)}
     .ss-say:active{transform:translateY(4px);box-shadow:0 2px 0 #d9a21a}
+    .ss-img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-select:none;user-select:none}
+    .ss-say .ss-img{width:64%;height:64%}
 
     /* Stage: box in the middle and blocks around it. On portrait phone, box is on top and blocks below. */
     .ss-stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;
@@ -92,7 +94,7 @@
     .ss-lid{position:relative;box-sizing:border-box;padding:calc(var(--hole) * .10);
       border-radius:20px 20px 12px 12px;transform-origin:50% 100%;
       transform:none;
-      transition:transform .75s cubic-bezier(.34,1.2,.5,1);
+      transition:transform .375s cubic-bezier(.34,1.2,.5,1);
       background:
         repeating-linear-gradient(2deg,rgba(150,95,40,.10) 0 3px,rgba(0,0,0,0) 3px 13px),
         linear-gradient(#f7dcb8,#e8c091 55%,#d5a474);
@@ -106,7 +108,7 @@
     .ss-box.open .ss-lid{transform:translateY(-100%) perspective(700px) rotateX(52deg);
       background:repeating-linear-gradient(2deg,rgba(120,70,30,.12) 0 3px,rgba(0,0,0,0) 3px 13px),linear-gradient(#c38c56,#a87140);
       box-shadow:inset 0 4px 0 rgba(255,255,255,.25),inset 0 -6px 10px rgba(80,45,15,.3),0 -4px 12px rgba(90,60,25,.2)}
-    .ss-holes{transition:opacity .25s}
+    .ss-holes{transition:opacity .125s}
     .ss-box.open .ss-holes{opacity:0}
     /* Inside of the box: visible when lid flips open */
     .ss-inner{position:absolute;inset:3px;z-index:1;border-radius:12px;overflow:hidden;box-sizing:border-box;
@@ -169,11 +171,12 @@
     /* Animal popping up inside the open box */
     .ss-popup{position:absolute;left:50%;bottom:6%;z-index:6;display:flex;flex-direction:column;align-items:center;
       opacity:0;pointer-events:none;transform:translate(-50%,34%) scale(.2);transform-origin:50% 100%;
-      transition:transform .6s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+      transition:transform .3s cubic-bezier(.3,1.6,.5,1),opacity .1s}
     .ss-popup::after{content:"";width:72%;height:14px;margin-top:-6px;border-radius:50%;
       background:radial-gradient(closest-side,rgba(45,25,8,.38),rgba(45,25,8,0));pointer-events:none}
     .ss-popup.up{opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)}
-    .ss-figure{font-size:calc(var(--hole) * .85);line-height:1;filter:drop-shadow(0 6px 6px rgba(90,60,25,.32));
+    .ss-figure{width:calc(var(--hole) * .95);height:calc(var(--hole) * .95);display:grid;place-items:center;
+      font-size:calc(var(--hole) * .85);line-height:1;filter:drop-shadow(0 6px 6px rgba(90,60,25,.32));
       transform-origin:50% 85%;animation:ss-figure-idle 1.9s ease-in-out infinite}
     .ss-popup.hop .ss-figure{animation:ss-jump .7s cubic-bezier(.3,1.5,.5,1)}
     @keyframes ss-figure-idle{0%,100%{transform:translateY(0) rotate(-2deg) scale(1,1)}50%{transform:translateY(-6px) rotate(2deg) scale(.97,1.04)}}
@@ -203,10 +206,20 @@
     }
   `);
 
-  let root, alive, timers, ss, holes, blocks, selected, drag, full, round, nextTimer, lastWrong, figure, planId;
+  let root, alive, timers, ss, holes, blocks, selected, drag, full, round, nextTimer, lastWrong, figure, nextAnimal, planId;
   const later = (fn, ms) => { const t = setTimeout(() => { if (alive) fn(); }, ms); timers.push(t); return t; };
   const q = s => root.querySelector(s);
   const all = s => [...root.querySelectorAll(s)];
+  const animalSrc = id => `images/find-animal/${id}.svg`;
+  const speakerSrc = "images/shape-sorter/speaker.svg";
+  const preloadImg = src => { const im = new Image(); im.src = src; };
+  function setIcon(el, src, fallbackEmoji) {
+    el.innerHTML = `<img class="ss-img" src="${src}" alt="" draggable="false">`;
+    const im = el.firstElementChild;
+    const fb = () => { if (im && im.parentNode) { im.onerror = null; el.textContent = fallbackEmoji; } };
+    im.onerror = fb;
+    if (im.complete && im.naturalWidth === 0) fb();
+  }
 
   /* ---------- Sound (small Web Audio synth building blocks) ---------- */
   function synthTone(type, pts, t0, dur, peak = .3, lp = 0, vib = null) {
@@ -456,7 +469,7 @@
 
   // Wait until voice finishes (at most ~2 s) so a line isn't cut off by the next one
   function whenQuiet(fn, n = 0) {
-    if (Game.isTalking() && n < 14) later(() => whenQuiet(fn, n + 1), 150);
+    if (Game.isTalking() && n < 21) later(() => whenQuiet(fn, n + 1), 100);
     else fn();
   }
   // Start next round in ms milliseconds, waiting for the animal to finish speaking (at most 6 s extra)
@@ -514,6 +527,9 @@
     if (!first) round++;
     const count = Math.min(3 + round, 6);
     const grew = !first && count > Math.min(3 + round - 1, 6);
+    // Pick & preload this round's surprise animal SVG so the reveal is instant
+    nextAnimal = Game.shuffle(ANIMALS.slice())[0];
+    preloadImg(animalSrc(nextAnimal[1]));
     // Close lid and hide animal again
     q(".ss-box").classList.remove("open");
     q(".ss-popup").classList.remove("up", "hop");
@@ -529,17 +545,18 @@
     horse: "en hest", lion: "en løve", frog: "en frø", owl: "en ugle", hen: "en høne", mouse: "en mus",
     elephant: "en elefant", monkey: "en abe", fish: "en fisk", bee: "en bi", bear: "en bjørn", snake: "en slange" };
 
-  // Box is full: first suspense ("Hvem gemmer sig i kassen?" while box rattles),
+  // Box is full: first brief suspense ("Hvem gemmer sig i kassen?" while box rattles),
   // then lid pops open, animal emerges, and voice names it.
   function boxFull() {
     if (!alive || full) return;
     full = true; clearSelection();
     later(() => whenQuiet(() => { // let the shape name ("Trekanten!") finish first
       if (!alive) return;
-      const d = Game.shuffle(ANIMALS.slice())[0];
+      const d = nextAnimal || Game.shuffle(ANIMALS.slice())[0];
+      nextAnimal = null;
       figure = d;
       Game.preload(["is-" + d[1], ...Game.yesAnimal(d[1])]);
-      q(".ss-figure").textContent = d[0];
+      setIcon(q(".ss-figure"), animalSrc(d[1]), d[0]);
       const box = q(".ss-box");
       let popped = false;
       const knock = () => { // tiny knocks from inside while the animal waits
@@ -556,22 +573,22 @@
           q(".ss-popup").classList.add("up");
           playSfx("spring");
           confetti(3);
-          later(() => Game.say(`Det er ${INDEF[d[1]] || d[1]}!`, null, "is-" + d[1]), 350);
+          later(() => Game.say(`Det er ${INDEF[d[1]] || d[1]}!`, null, "is-" + d[1]), 175);
           scheduleNextRound(7000);
-        }, 460);
+        }, 230);
       };
       box.classList.add("rattle");
       knock();
-      Game.say("Kassen er fuld! Hurra! Hvem gemmer sig i kassen?", () => later(pop, 250), ["sort-full", "sort-who"]);
-      later(pop, 5500); // fallback if voice is interrupted
-    }), 400);
+      Game.say("Hvem gemmer sig i kassen?", () => later(pop, 125), "sort-who");
+      later(pop, 2750); // fallback if voice is interrupted
+    }), 200);
   }
 
   // Deep-link helper: box immediately opens with the animal visible
   function showAnimal(d) {
     full = true; figure = d;
     Game.stopTalking();
-    q(".ss-figure").textContent = d[0];
+    setIcon(q(".ss-figure"), animalSrc(d[1]), d[0]);
     q(".ss-box").classList.add("open");
     q(".ss-popup").classList.add("up");
   }
@@ -596,13 +613,14 @@
   Game.register({
     id: "shape-sorter", name: "Puttekassen", icon: "📦", color: "#ffe9a8",
     start(r) {
-      Game.preload(["sort-hi", "sort-block", "sort-no-fit", "sort-pick", "sort-full",
+      Game.preload(["sort-hi", "sort-block", "sort-no-fit", "sort-pick",
         "sort-who", "sort-more", "sort-again", ...ORDER.map(f => INFO[f].audio)]);
+      preloadImg(speakerSrc);
       root = r; alive = true; timers = []; holes = []; blocks = [];
-      selected = null; drag = null; full = false; round = 0; nextTimer = null; lastWrong = 0; figure = null; planId = 0;
+      selected = null; drag = null; full = false; round = 0; nextTimer = null; lastWrong = 0; figure = null; nextAnimal = null; planId = 0;
 
       root.innerHTML = `<div class="ss">
-        <button class="ss-say" aria-label="Hør det igen">🔊</button>
+        <button class="ss-say" aria-label="Hør det igen"></button>
         <div class="ss-stage">
           <div class="ss-mid">
             <div class="ss-box">
@@ -610,7 +628,7 @@
               <div class="ss-lid-zone">
                 <div class="ss-inner"></div>
                 <div class="ss-lid"><div class="ss-holes"></div></div>
-                <div class="ss-popup"><div class="ss-figure">🐄</div></div>
+                <div class="ss-popup"><div class="ss-figure"></div></div>
               </div>
               <div class="ss-body"><div class="ss-handle"></div></div>
             </div>
@@ -622,6 +640,7 @@
         </div>
       </div>`;
       ss = q(".ss");
+      setIcon(q(".ss-say"), speakerSrc, "🔊");
       q(".ss-say").onclick = () => {
         if (selected) speakShape(selected);
         else Game.say("Træk klodsen hen til hullet.", null, "sort-block");
