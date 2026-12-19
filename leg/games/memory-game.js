@@ -16,7 +16,7 @@
     { emoji: "🐝", key: "bee" }, { emoji: "🐻", key: "bear" }, { emoji: "🐍", key: "snake" },
   ];
 
-  // Vehicles and fruit/veggies: clear emojis.
+  // Vehicles and fruit/veggies: clear emojis with self-hosted Noto Emoji 2D SVGs in images/memory-game/.
   // key is the audio filename in audio/, text is the Danish fallback.
   const VEHICLES = [
     { emoji: "🚗", key: "mem-car", text: "Ja! Det er en bil!" },
@@ -82,15 +82,25 @@
     text: "Ja! " + (SHAPE_ARTICLE[shape] ? "Et" : "En") + " " + COLOR_NAME[color] + " " + SHAPE_NAME[shape],
   }));
 
+  // Reuse exact 1-1 Noto Emoji animal SVGs from images/find-animal/
+  ANIMALS.forEach(d => { d.img = `images/find-animal/${d.key}.svg`; });
+  VEHICLES.forEach(t => { t.img = `images/memory-game/${t.key.replace(/^mem-/, "")}.svg`; });
+  FRUIT.forEach(t => { t.img = `images/memory-game/${t.key.replace(/^mem-/, "")}.svg`; });
+
+  const UI_ICONS = {
+    star: { src: "images/memory-game/star.svg", fb: "⭐" },
+    speaker: { src: "images/memory-game/speaker.svg", fb: "🔊" },
+  };
+
   // Themes. keys(item) returns the audio keys spoken when a pair is found.
   const THEMES = [
-    { id: "animals", name: "Dyr", icon: "🐄", backMark: "🐾", color: "#d6f0c9", voice: "mem-theme-animals", peek: "mem-look-animals",
+    { id: "animals", name: "Dyr", icon: "🐄", iconImg: "images/find-animal/cow.svg", backMark: "🐾", backImg: "images/memory-game/back-animals.svg", color: "#d6f0c9", voice: "mem-theme-animals", peek: "mem-look-animals",
       items: ANIMALS, keys: t => Game.yesAnimal(t.key) },
-    { id: "vehicles", name: "Køretøjer", icon: "🚗", backMark: "🏁", color: "#cfe8ff", voice: "mem-theme-vehicles",
+    { id: "vehicles", name: "Køretøjer", icon: "🚗", iconImg: "images/memory-game/car.svg", backMark: "🏁", backImg: "images/memory-game/back-vehicles.svg", color: "#cfe8ff", voice: "mem-theme-vehicles",
       peek: "mem-look-vehicles", items: VEHICLES, keys: t => [t.key] },
-    { id: "fruit", name: "Frugt og grønt", icon: "🍎", backMark: "🍃", color: "#ffd9d4", voice: "mem-theme-fruit",
+    { id: "fruit", name: "Frugt og grønt", icon: "🍎", iconImg: "images/memory-game/apple.svg", backMark: "🍃", backImg: "images/memory-game/back-fruit.svg", color: "#ffd9d4", voice: "mem-theme-fruit",
       peek: "mem-look-fruit", items: FRUIT, keys: t => [t.key] },
-    { id: "shapes", name: "Former og farver", icon: "🔺", backMark: "✨", svgIcon: SHAPES_ICON, color: "#e8dcff", voice: "mem-theme-shapes",
+    { id: "shapes", name: "Former og farver", icon: "🔺", backMark: "✨", backImg: "images/memory-game/back-shapes.svg", svgIcon: SHAPES_ICON, color: "#e8dcff", voice: "mem-theme-shapes",
       peek: "mem-look-shapes", items: SHAPES, keys: t => t.keys },
   ];
 
@@ -146,9 +156,12 @@
     .mg-found span:not(.on){opacity:1;filter:none;width:.8em;height:1.05em;margin:.04em .12em;box-sizing:border-box;
       border:max(2px,.09em) dashed #a9c3da;border-radius:.2em;background:#eef5fb}
     .mg-found .mg-shape{width:1em;height:1em}
+    .mg-img{display:block;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
+    .mg-found .mg-img{width:1.05em;height:1.05em}
     .mg-round{position:absolute;top:calc(2vh + env(safe-area-inset-top,0px));width:clamp(52px,8.5vh,78px);aspect-ratio:1;border-radius:50%;
       font-family:var(--emoji);font-size:clamp(24px,4vh,38px);line-height:1;z-index:5;display:grid;place-items:center;padding:0}
     .mg-say{right:max(16px,env(safe-area-inset-right,0px));background:var(--sun);box-shadow:0 6px 0 #d9a21a}
+    .mg-say .mg-img{width:58%;height:58%}
     .mg-say:active{transform:translateY(4px);box-shadow:0 2px 0 #d9a21a}
     .mg-menu-btn{right:calc(max(16px,env(safe-area-inset-right,0px)) + clamp(52px,8.5vh,78px) + 14px);background:var(--card);box-shadow:0 6px 0 rgba(31,58,95,.25)}
     .mg-menu-btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(31,58,95,.25)}
@@ -173,12 +186,13 @@
     .mg-card.open .mg-inner,.mg-card.matched .mg-inner{transform:rotateY(180deg)}
     .mg-side{position:absolute;inset:0;border-radius:calc(var(--w)*.14);-webkit-backface-visibility:hidden;backface-visibility:hidden;
       display:grid;place-items:center;box-shadow:0 calc(var(--w)*.05) 0 rgba(31,58,95,.22)}
-    .mg-back{background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.35) 0 22%,transparent 23%),
+    .mg-back{background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.55) 0 26%,transparent 27%),
         repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 8px,transparent 8px 16px),var(--bg);
-      border:calc(var(--w)*.05) solid #fff;box-sizing:border-box}
-    .mg-back::after{content:var(--bm,"🐾");font-size:calc(var(--w)*.3);opacity:.85}
+      border:calc(var(--w)*.05) solid #fff;box-sizing:border-box;font-size:calc(var(--w)*.3)}
+    .mg-back .mg-bm-img{width:44%;height:44%;opacity:.92;filter:drop-shadow(0 2px 2px rgba(31,58,95,.16))}
     .mg-front{background:var(--card);transform:rotateY(180deg);font-size:calc(var(--w)*.62);line-height:1;border:calc(var(--w)*.04) solid #fff;box-sizing:border-box}
     .mg-front .mg-shape{width:68%;height:68%;display:block}
+    .mg-front .mg-img{width:78%;height:78%}
     .mg-shape svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 1px rgba(31,58,95,.16))}
     .mg-card.matched .mg-front{background:#fff3c4;border-color:#ffd84d;animation:mg-hop .6s .15s}
     .mg-card.matched{cursor:default}
@@ -195,12 +209,14 @@
     .mg-theme{position:relative;width:var(--tk);aspect-ratio:1;border-radius:clamp(20px,3.4vh,34px);background:var(--tc,var(--card));
       box-shadow:0 9px 0 rgba(31,58,95,.2);display:grid;place-items:center;font-size:calc(var(--tk)*.48);line-height:1;
       animation:mg-in .4s backwards}
-    .mg-theme .mg-theme-svg{width:64%;height:64%;display:block}
-    .mg-theme-btn .mg-theme-svg{width:62%;height:62%;display:block}
+    .mg-theme .mg-theme-svg,.mg-theme .mg-img{width:64%;height:64%;display:block}
+    .mg-theme-btn .mg-theme-svg,.mg-theme-btn .mg-img{width:62%;height:62%;display:block}
     .mg-theme:active{transform:translateY(5px);box-shadow:0 4px 0 rgba(31,58,95,.2)}
     .mg-theme.last{box-shadow:0 9px 0 #e3b630,0 0 0 6px #ffd84d}
-    .mg-theme.last::after{content:"⭐";position:absolute;top:-9px;right:-9px;font-size:clamp(22px,3.4vh,34px);line-height:1;
+    .mg-theme.last .mg-star{position:absolute;top:-10px;right:-10px;width:clamp(24px,3.8vh,38px);height:clamp(24px,3.8vh,38px);
+      display:grid;place-items:center;font-size:clamp(22px,3.4vh,34px);line-height:1;pointer-events:none;
       filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
+    .mg-theme.last .mg-star .mg-img{width:100%;height:100%}
 
     /* Difficulty picker: six large buttons with mini card grids */
     .mg-pick{flex:1;min-height:0;display:grid;place-content:center;gap:clamp(12px,3vmin,30px);
@@ -212,7 +228,10 @@
     .mg-lvl:active{transform:translateY(5px);box-shadow:0 4px 0 rgba(31,58,95,.2)}
     .mg-lvl .mg-mini{display:grid;gap:5%;justify-items:center;align-content:center}
     .mg-lvl .mg-mini i{width:100%;aspect-ratio:3/4;border-radius:18%;background:var(--bg);box-shadow:0 2px 0 rgba(31,58,95,.2)}
-    .mg-lvl b{position:absolute;top:-10px;right:-10px;font-size:clamp(26px,4.4vh,40px);line-height:1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
+    .mg-lvl b{position:absolute;top:-10px;right:-10px;width:clamp(28px,4.6vh,42px);height:clamp(28px,4.6vh,42px);
+      display:grid;place-items:center;font-size:clamp(26px,4.4vh,40px);line-height:1;pointer-events:none;
+      filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
+    .mg-lvl b .mg-img{width:100%;height:100%}
     .mg-lvl.next{animation:mg-pulse 1.2s ease-in-out infinite;box-shadow:0 9px 0 #e3b630,0 0 0 6px #ffd84d}
     @keyframes mg-pulse{50%{transform:scale(1.06)}}
 
@@ -225,6 +244,7 @@
       box-shadow:0 .07em 0 rgba(31,58,95,.2);animation:mg-dance-card 1s ease-in-out infinite}
     @keyframes mg-dance-card{50%{transform:translateY(-10%) rotate(6deg) scale(1.04)}}
     .mg-party b .mg-shape{width:.9em;height:.9em;display:block}
+    .mg-party b .mg-img{width:1em;height:1em}
 
     @media (prefers-reduced-motion:reduce){
       .mg-inner{transition:none}
@@ -239,9 +259,35 @@
   const saveBest = () => { try { localStorage.setItem("lk-memory", String(best)); } catch (e) {} };
   const saveTheme = () => { try { localStorage.setItem("lk-memory-theme", themeId); } catch (e) {} };
   const getTheme = () => THEMES.find(t => t.id === themeId) || THEMES[0];
-  // Card face renders as emoji or SVG shape; theme icon renders as SVG if present, else emoji
-  const themeIcon = t => t.svgIcon ? `<i class="mg-shape mg-theme-svg">${t.svgIcon}</i>` : t.icon;
-  const itemIcon = t => t.svg ? `<i class="mg-shape">${t.svg}</i>` : t.emoji;
+  // Card face renders as SVG sprite (with emoji fallback) or inline SVG shape; theme icon likewise.
+  const preloadedImgs = new Set();
+  const preloadUrls = urls => urls.forEach(u => {
+    if (!u || preloadedImgs.has(u)) return;
+    preloadedImgs.add(u);
+    const im = new Image(); im.src = u;
+  });
+  const preloadTheme = t => {
+    if (!t) return;
+    preloadUrls([t.iconImg, t.backImg, ...t.items.map(x => x.img)]);
+  };
+  const imgTag = (src, fb, cls = "") =>
+    `<img class="mg-img${cls ? " " + cls : ""}" src="${src}" data-fb="${fb}" alt="" draggable="false">`;
+  const bindImgFallback = el => {
+    if (!el) return;
+    el.querySelectorAll("img[data-fb]").forEach(im => {
+      const fallback = () => {
+        if (!im.parentNode) return;
+        im.onerror = null;
+        im.replaceWith(document.createTextNode(im.dataset.fb || ""));
+      };
+      im.onerror = fallback;
+      if (im.complete && im.naturalWidth === 0) fallback();
+    });
+  };
+  const themeIcon = t => t.svgIcon ? `<i class="mg-shape mg-theme-svg">${t.svgIcon}</i>` : t.iconImg ? imgTag(t.iconImg, t.icon) : t.icon;
+  const backIcon = t => t.backImg ? imgTag(t.backImg, t.backMark, "mg-bm-img") : t.backMark;
+  const itemIcon = t => t.svg ? `<i class="mg-shape">${t.svg}</i>` : t.img ? imgTag(t.img, t.emoji) : t.emoji;
+  const starBadge = (cls = "") => `<span class="${cls}">${imgTag(UI_ICONS.star.src, UI_ICONS.star.fb)}</span>`;
 
   // Mini card grid on level buttons: same card count as the level
   const miniCols = n => n <= 4 ? 2 : n <= 6 ? 3 : n <= 16 ? 4 : 5;
@@ -266,7 +312,8 @@
       b.style.setProperty("--tc", t.color);
       b.style.animationDelay = (i * .05) + "s";
       b.setAttribute("aria-label", t.name);
-      b.innerHTML = themeIcon(t);
+      b.innerHTML = themeIcon(t) + (t.id === themeId ? starBadge("mg-star") : "");
+      bindImgFallback(b);
       b.onclick = () => pickTheme(t);
       area.appendChild(b);
     });
@@ -290,7 +337,9 @@
     const themeBtn = q(".mg-theme-btn");
     themeBtn.hidden = false;
     themeBtn.innerHTML = themeIcon(getTheme());
+    bindImgFallback(themeBtn);
     themeBtn.style.background = getTheme().color;
+    preloadTheme(getTheme());
     const next = Math.min(best + 1, LEVELS.length - 1);
     const area = q(".mg-area");
     area.className = "mg-area mg-pick";
@@ -302,7 +351,8 @@
       b.style.animationDelay = (i * .05) + "s";
       b.setAttribute("aria-label", n + " kort");
       b.innerHTML = `<div class="mg-mini" style="grid-template-columns:repeat(${miniCols(n)},1fr);width:${miniWidth(n)}%;--bg:${col}">${"<i></i>".repeat(n)}</div>`
-        + (i <= best ? "<b>⭐</b>" : "");
+        + (i <= best ? `<b>${imgTag(UI_ICONS.star.src, UI_ICONS.star.fb)}</b>` : "");
+      bindImgFallback(b);
       b.onclick = () => { Game.sfx.click(); startRound(i); };
       area.appendChild(b);
     });
@@ -321,6 +371,7 @@
     const fresh = Game.shuffle(theme.items.filter(x => !lastPick.includes(x)));
     const picked = fresh.concat(Game.shuffle(theme.items.filter(x => lastPick.includes(x)))).slice(0, t.pairs);
     lastPick = picked;
+    preloadUrls([theme.backImg, ...picked.map(x => x.img)]);
     const bg = BACKS[Math.random() * BACKS.length | 0];
     q(".mg-found").innerHTML = picked.map(() => "<span></span>").join("");
 
@@ -330,10 +381,11 @@
     cards = Game.shuffle(picked.concat(picked).map(item => ({ item })));
     cards.forEach((k, n) => {
       const b = document.createElement("button");
-      b.className = "mg-card"; b.style.setProperty("--bg", bg); b.style.setProperty("--bm", `"${theme.backMark}"`);
+      b.className = "mg-card"; b.style.setProperty("--bg", bg);
       b.style.animationDelay = (n * .03) + "s";
       b.setAttribute("aria-label", "Kort");
-      b.innerHTML = `<div class="mg-inner"><div class="mg-side mg-back"></div><div class="mg-side mg-front">${itemIcon(k.item)}</div></div>`;
+      b.innerHTML = `<div class="mg-inner"><div class="mg-side mg-back">${backIcon(theme)}</div><div class="mg-side mg-front">${itemIcon(k.item)}</div></div>`;
+      bindImgFallback(b);
       b.onclick = () => flip(k);
       k.el = b;
       area.appendChild(b);
@@ -399,7 +451,7 @@
         Game.sfx.right();
         Game.burstAt(a.el, "✨⭐✨"); Game.burstAt(b.el, "✨⭐✨");
         const slot = q(`.mg-found span:nth-child(${found + 1})`);
-        if (slot) { slot.innerHTML = itemIcon(a.item); slot.classList.add("on"); }
+        if (slot) { slot.innerHTML = itemIcon(a.item); slot.classList.add("on"); bindImgFallback(slot); }
         found++;
         openCards = []; locked = false;
         const keys = getTheme().keys(a.item);
@@ -434,6 +486,7 @@
     const p = document.createElement("div");
     p.className = "mg-party";
     p.innerHTML = lastPick.map((d, i) => `<b style="animation-delay:${(i * .1).toFixed(2)}s">${itemIcon(d)}</b>`).join("");
+    bindImgFallback(p);
     root.appendChild(p);
     // Find card size (by rows) that best fills the screen: up to 62% height, cards are 1.3em wide and 3:4
     const n = lastPick.length, g = parseFloat(getComputedStyle(p).columnGap) || 12;
@@ -481,7 +534,7 @@
     const idx = Math.max(0, Math.min(LEVELS.length - 1, (parseInt(m[3], 10) || 3) - 1));
     if (!m[1] && !m[3]) { showLevels(); return true; }
     const themeBtn = q(".mg-theme-btn");
-    themeBtn.innerHTML = themeIcon(theme); themeBtn.style.background = theme.color;
+    themeBtn.innerHTML = themeIcon(theme); bindImgFallback(themeBtn); themeBtn.style.background = theme.color;
     startRound(idx);
     if (!m[1] && !m[4]) return true; // normal start on the level (with peek on easy levels)
     timers.forEach(clearTimeout); timers = [];
@@ -493,7 +546,7 @@
       cards.filter(k => k.item !== last).forEach(k => { k.matched = true; k.el.classList.add("matched"); });
       q(".mg-found").querySelectorAll("span").forEach((s, i) => {
         const t = lastPick.filter(x => x !== last)[i];
-        if (t) { s.innerHTML = itemIcon(t); s.classList.add("on"); }
+        if (t) { s.innerHTML = itemIcon(t); s.classList.add("on"); bindImgFallback(s); }
       });
       found = LEVELS[idx].pairs - 1;
     }
@@ -504,6 +557,7 @@
     id: "memory-game", name: "Vendespil", icon: "🃏", color: "#cfe8ff",
     start(r) {
       Game.preload(Object.keys(T));
+      preloadUrls([...THEMES.map(t => t.iconImg), UI_ICONS.star.src, UI_ICONS.speaker.src]);
       root = r; alive = true; timers = []; cards = []; openCards = []; locked = true; lastPick = [];
       best = -1;
       try { const v = parseInt(localStorage.getItem("lk-memory"), 10); if (!isNaN(v)) best = v; } catch (e) {}
@@ -517,8 +571,9 @@
         <div class="mg-top"><div class="mg-found" aria-label="Fundne par"></div></div>
         <button class="mg-round mg-theme-btn" aria-label="Vælg tema" hidden></button>
         <button class="mg-round mg-menu-btn" aria-label="Vælg antal kort" hidden><span class="mg-icon"><i></i><i></i><i></i><i></i></span></button>
-        <button class="mg-round mg-say" aria-label="Sig det igen">🔊</button>
+        <button class="mg-round mg-say" aria-label="Sig det igen">${imgTag(UI_ICONS.speaker.src, UI_ICONS.speaker.fb)}</button>
         <div class="mg-area"></div></div>`;
+      bindImgFallback(root);
       // While all cards are peeking face-up, 🔊 repeats "Kig godt på ..." instead of "Find to ens!"
       const peeking = () => screen === "play" && cards.length && cards.every(k => !k.matched && k.el.classList.contains("open"));
       q(".mg-say").onclick = () => speak([screen === "theme" ? "mem-theme" : screen === "pick" ? "mem-choose" : peeking() ? getTheme().peek : "mem-find"]);

@@ -3,6 +3,7 @@
 // behind a bush, a box, a cloud, or a tree so only part of them is visible. Balloon party every 5 stars.
 (function () {
   const ANIMALS = [
+    // Original 18 (pre-recorded Røst v3 audio + 17 real animal sounds)
     { emoji: "🐄", id: "cow", def: "koen", name: "ko", sound: "muh" },
     { emoji: "🐈", id: "cat", def: "katten", name: "kat", sound: "miav" },
     { emoji: "🐕", id: "dog", def: "hunden", name: "hund", sound: "vov vov" },
@@ -20,9 +21,185 @@
     { emoji: "🐟", id: "fish", def: "fisken", name: "fisk", sound: "blub blub" },
     { emoji: "🐝", id: "bee", def: "bien", name: "bi", sound: "bzzz" },
     { emoji: "🐻", id: "bear", def: "bjørnen", name: "bjørn", sound: "brum" },
-    { emoji: "🐍", id: "snake", def: "slangen", name: "slange", sound: "sssss" }
+    { emoji: "🐍", id: "snake", def: "slangen", name: "slange", sound: "sssss" },
+    // Additional animals from Noto Emoji 2D (Danish TTS fallback until Røst v3 mp3s are generated — see TODO.md)
+    { emoji: "🐇", id: "rabbit", def: "kaninen", name: "kanin" },
+    { emoji: "🐹", id: "hamster", def: "hamsteren", name: "hamster" },
+    { emoji: "🦊", id: "fox", def: "ræven", name: "ræv" },
+    { emoji: "🐺", id: "wolf", def: "ulven", name: "ulv" },
+    { emoji: "🦝", id: "raccoon", def: "vaskebjørnen", name: "vaskebjørn" },
+    { emoji: "🐼", id: "panda", def: "pandaen", name: "panda" },
+    { emoji: "🐨", id: "koala", def: "koalaen", name: "koala" },
+    { emoji: "🐻‍❄️", id: "polar-bear", def: "isbjørnen", name: "isbjørn" },
+    { emoji: "🐅", id: "tiger", def: "tigeren", name: "tiger" },
+    { emoji: "🐆", id: "leopard", def: "leoparden", name: "leopard" },
+    { emoji: "🦓", id: "zebra", def: "zebraen", name: "zebra" },
+    { emoji: "🦒", id: "giraffe", def: "giraffen", name: "giraf" },
+    { emoji: "🦏", id: "rhino", def: "næsehornet", name: "næsehorn" },
+    { emoji: "🦛", id: "hippo", def: "flodhesten", name: "flodhest" },
+    { emoji: "🦌", id: "deer", def: "rådyret", name: "rådyr" },
+    { emoji: "🫎", id: "moose", def: "elgen", name: "elg" },
+    { emoji: "🦬", id: "bison", def: "bisonen", name: "bison" },
+    { emoji: "🐗", id: "boar", def: "vildsvinet", name: "vildsvin" },
+    { emoji: "🐐", id: "goat", def: "geden", name: "ged" },
+    { emoji: "🫏", id: "donkey", def: "æslet", name: "æsel" },
+    { emoji: "🐫", id: "camel", def: "kamelen", name: "kamel" },
+    { emoji: "🦙", id: "llama", def: "lamaen", name: "lama" },
+    { emoji: "🦣", id: "mammoth", def: "mammutten", name: "mammut" },
+    { emoji: "🦘", id: "kangaroo", def: "kænguruen", name: "kænguru" },
+    { emoji: "🦥", id: "sloth", def: "dovendyret", name: "dovendyr" },
+    { emoji: "🦦", id: "otter", def: "odderen", name: "odder" },
+    { emoji: "🦫", id: "beaver", def: "bæveren", name: "bæver" },
+    { emoji: "🐿️", id: "squirrel", def: "egernet", name: "egern" },
+    { emoji: "🦔", id: "hedgehog", def: "pindsvinet", name: "pindsvin" },
+    { emoji: "🦨", id: "skunk", def: "stinkdyret", name: "stinkdyr" },
+    { emoji: "🦡", id: "badger", def: "grævlingen", name: "grævling" },
+    { emoji: "🦇", id: "bat", def: "flagermusen", name: "flagermus" },
+    { emoji: "🦍", id: "gorilla", def: "gorillaen", name: "gorilla" },
+    { emoji: "🦧", id: "orangutan", def: "orangutangen", name: "orangutang" },
+    { emoji: "🦄", id: "unicorn", def: "enhjørningen", name: "enhjørning" },
+    { emoji: "🐧", id: "penguin", def: "pingvinen", name: "pingvin" },
+    { emoji: "🦜", id: "parrot", def: "papegøjen", name: "papegøje" },
+    { emoji: "🦩", id: "flamingo", def: "flamingoen", name: "flamingo" },
+    { emoji: "🦚", id: "peacock", def: "påfuglen", name: "påfugl" },
+    { emoji: "🦢", id: "swan", def: "svanen", name: "svane" },
+    { emoji: "🦅", id: "eagle", def: "ørnen", name: "ørn" },
+    { emoji: "🕊️", id: "dove", def: "duen", name: "due" },
+    { emoji: "🦃", id: "turkey", def: "kalkunen", name: "kalkun" },
+    { emoji: "🪿", id: "goose", def: "gåsen", name: "gås" },
+    { emoji: "🐤", id: "chick", def: "kyllingen", name: "kylling" },
+    { emoji: "🦤", id: "dodo", def: "dronten", name: "dronte" },
+    { emoji: "🐊", id: "crocodile", def: "krokodillen", name: "krokodille" },
+    { emoji: "🐢", id: "turtle", def: "skildpadden", name: "skildpadde" },
+    { emoji: "🦎", id: "lizard", def: "firbenet", name: "firben" },
+    { emoji: "🐉", id: "dragon", def: "dragen", name: "drage" },
+    { emoji: "🦕", id: "dinosaur", def: "dinosauren", name: "dinosaur" },
+    { emoji: "🦖", id: "trex", def: "T-Rex'en", name: "T-Rex" },
+    { emoji: "🐳", id: "whale", def: "hvalen", name: "hval" },
+    { emoji: "🐬", id: "dolphin", def: "delfinen", name: "delfin" },
+    { emoji: "🦭", id: "seal", def: "sælen", name: "sæl" },
+    { emoji: "🦈", id: "shark", def: "hajen", name: "haj" },
+    { emoji: "🐙", id: "octopus", def: "blæksprutten", name: "blæksprutte" },
+    { emoji: "🦀", id: "crab", def: "krabben", name: "krabbe" },
+    { emoji: "🦞", id: "lobster", def: "hummeren", name: "hummer" },
+    { emoji: "🦐", id: "shrimp", def: "rejen", name: "reje" },
+    { emoji: "🪼", id: "jellyfish", def: "vandmanden", name: "vandmand" },
+    { emoji: "🐡", id: "blowfish", def: "kuglefisken", name: "kuglefisk" },
+    { emoji: "🦋", id: "butterfly", def: "sommerfuglen", name: "sommerfugl" },
+    { emoji: "🐞", id: "ladybug", def: "mariehønen", name: "mariehøne" },
+    { emoji: "🐌", id: "snail", def: "sneglen", name: "snegl" },
+    { emoji: "🐛", id: "caterpillar", def: "larven", name: "larve" },
+    { emoji: "🐜", id: "ant", def: "myren", name: "myre" },
+    { emoji: "🪲", id: "beetle", def: "billen", name: "bille" },
+    { emoji: "🕷️", id: "spider", def: "edderkoppen", name: "edderkop" },
+    { emoji: "🪱", id: "worm", def: "ormen", name: "orm" },
+    { emoji: "🦗", id: "grasshopper", def: "græshoppen", name: "græshoppe" },
+    { emoji: "🦂", id: "scorpion", def: "skorpionen", name: "skorpion" },
+    { emoji: "🪰", id: "fly", def: "fluen", name: "flue" },
+    { emoji: "🦟", id: "mosquito", def: "myggen", name: "myg" }
   ];
-  const NEUTER = ["sheep", "bee"];
+  // Animals with pre-recorded find-*/yes-*/is-* mp3 files (others fall back straight to Danish TTS without 404s)
+  const RECORDED = new Set(["cow", "cat", "dog", "pig", "duck", "sheep", "horse", "lion", "frog",
+    "owl", "hen", "mouse", "elephant", "monkey", "fish", "bee", "bear", "snake"]);
+  const PRAISE = ["Super!", "Flot klaret!", "Sejt!", "Du er god til det!", "Wow!"];
+  // 8 animals already have pre-recorded Røst v3 facts in audio/flash-fact-<id>.mp3 (from Lommelygten)
+  const FLASH_FACTS = new Set(["cat", "sheep", "hen", "owl", "frog", "hedgehog", "sloth", "tiger"]);
+  // Short toddler-friendly Danish fun facts (fact-<id> in audio-tools/build_audio.py; TTS fallback until generated)
+  const FACTS = {
+    cow: "Koen har fire maver og giver os dejlig mælk.",
+    cat: "Katten bruger sine knurhår til at mærke sig frem i mørket.",
+    dog: "Hunden kan lugte ting, som mennesker slet ikke kan.",
+    pig: "Grisen elsker at rulle sig i mudder for at køle sig ned.",
+    duck: "Andens fjer er vandtætte, så den aldrig bliver våd ind til huden.",
+    sheep: "Fåret har tyk, varm uld, som man kan strikke en trøje af.",
+    horse: "Hesten kan faktisk sove, mens den står op!",
+    lion: "Løvens brøl kan høres rigtig, rigtig langt væk.",
+    frog: "Frøen kan både svømme under vand og hoppe højt på land.",
+    owl: "Uglen er vågen om natten, og den kan se rigtig godt i mørke.",
+    hen: "Hønen lægger æg inde i hønsehuset!",
+    mouse: "Musens tænder bliver ved med at vokse hele livet.",
+    elephant: "Elefanten bruger sin lange snabel som både næse og hånd!",
+    monkey: "Aben er super god til at klatre og svinge sig i træerne.",
+    fish: "Fisken trækker vejret under vandet med sine gæller.",
+    bee: "Bien laver sød honning af blomsternes nektar.",
+    bear: "Bjørnen elsker at spise bær og honning og sover hele vinteren.",
+    snake: "Slangen lugter med sin lange, delte tunge!",
+    rabbit: "Kaninen har lange ører, så den kan høre den mindste lyd.",
+    hamster: "Hamsteren gemmer mad i sine store, bløde kinder!",
+    fox: "Ræven bruger sin store, buskede hale som dyne om vinteren.",
+    wolf: "Ulve hyler op mod månen for at tale med hinanden.",
+    raccoon: "Vaskebjørnen dypper tit sin mad i vand, før den spiser den.",
+    panda: "Pandaen elsker bambus og spiser det næsten hele dagen.",
+    koala: "Koalaen sover næsten hele dagen oppe i et træ!",
+    "polar-bear": "Isbjørnens tykke pels holder den varm ude i is og sne.",
+    tiger: "Ingen tigre har helt ens striber — hver tiger har sit eget mønster!",
+    leopard: "Leoparden er super stærk og kan klatre højt op i træer.",
+    zebra: "Hver zebra har sine helt egne sorte og hvide striber.",
+    giraffe: "Giraffen er verdens højeste dyr og har en lang, blå tunge!",
+    rhino: "Næsehornets horn sidder helt ude på næsen.",
+    hippo: "Flodhesten elsker at ligge i vand næsten hele dagen.",
+    deer: "Rådyret er super hurtigt og kan hoppe langt gennem skoven.",
+    moose: "Elgen er en kæmpe stor hjort med et bredt gevir.",
+    bison: "Bisonen har en tyk, varm pels og et stort, stærkt hoved.",
+    boar: "Vildsvinet bruger sin snude til at grave efter rødder og nødder.",
+    goat: "Geden er en rigtig dygtig klatrer på stejle klipper.",
+    donkey: "Æslet har lange ører og siger ih-ah!",
+    camel: "Kamelen har to pukler, hvor den gemmer energi til ørkenen.",
+    llama: "Lamaen har blød uld og bor højt oppe i bjergene.",
+    mammoth: "Mammutten levede i istiden og havde en lang, lodden pels.",
+    kangaroo: "Kænguruen hopper langt på sine stærke bagben og har en pose på maven!",
+    sloth: "Dovendyret hænger på hovedet og bevæger sig helt vildt langsomt.",
+    otter: "Odderne holder i pote, når de sover på ryggen i vandet!",
+    beaver: "Bæveren bygger store hytter af grene ude i vandet.",
+    squirrel: "Egernet gemmer nødder til vinteren og bruger halen til at holde balance.",
+    hedgehog: "Pindsvinet kan rulle sig sammen til en lille kugle med pigge.",
+    skunk: "Stinkdyret kan sende en rigtig prutte-lugt ud, hvis det bliver forskrækket.",
+    badger: "Grævlingen har fine sorte og hvide striber i ansigtet.",
+    bat: "Flagermusen sover med hovedet nedad og flyver om natten.",
+    gorilla: "Gorillaen bygger en ny, blød rede af blade hver eneste nat.",
+    orangutan: "Orangutangen elsker frugt og bor højt oppe i regnskovens træer.",
+    unicorn: "Enhjørningen er et magisk eventyrdyr med et glimtende horn i panden!",
+    penguin: "Pingvinen kan ikke flyve, men den svømmer som en raket!",
+    parrot: "Papegøjen kan lære at sige ord, ligesom et menneske!",
+    flamingo: "Flamingoen får sin lyserøde farve af den mad, den spiser.",
+    peacock: "Påfuglen har en kæmpe, flot hale fyldt med farverige øjne.",
+    swan: "Svanen svømmer stille og elegant og er Danmarks nationalfugl!",
+    eagle: "Ørnen kan se rigtig skarpt højt oppe fra luften.",
+    dove: "Duen flyver hurtigt og kan altid finde vejen hjem igen.",
+    turkey: "Kalkunen kan brede sin store hale ud som en fin vifte.",
+    goose: "Gåsen kan flyve langt sammen med sin familie i et V på himlen.",
+    chick: "Den lille kylling kommer ud af et æg og er helt dunet og blød.",
+    dodo: "Dronten var en rund, sjov fugl, der levede for mange år siden.",
+    crocodile: "Krokodillen kan ligge helt stille i vandet som en træstamme.",
+    turtle: "Skildpadden bærer sit eget hårde hus med sig på ryggen!",
+    lizard: "Firbenet elsker at ligge og varme sig i solen på en sten.",
+    dragon: "Dragen er et sejt eventyrdyr, der kan flyve i historier.",
+    dinosaur: "Den lange dinosaur kunne nå de højeste blade oppe i træerne!",
+    trex: "T-Rex var en kæmpe dinosaur med meget små arme.",
+    whale: "Hvalen er verdens største dyr og puster vand op gennem ryggen!",
+    dolphin: "Delfinen er klog, elsker at lege og snakker med klik og fløjt.",
+    seal: "Sælen er en dygtig svømmer og elsker at sole sig på stenene.",
+    shark: "Hajen har mange skarpe tænder og svømmer gennem havet hele tiden.",
+    octopus: "Blæksprutten har otte arme og tre hjerter!",
+    crab: "Krabben går sidelæns og har to stærke kløer.",
+    lobster: "Hummeren bor på havets bund og kan svømme baglæns.",
+    shrimp: "Rejen er lille, gennemsigtig og svømmer hurtigt i vandet.",
+    jellyfish: "Vandmanden har ingen hjerne og flyder stille med bølgerne.",
+    blowfish: "Kuglefisken kan puste sig op som en rund bold med pigge!",
+    butterfly: "Sommerfuglen var først en lille larve, før den fik sine flotte vinger!",
+    ladybug: "Mariehønen har små prikker og elsker at spise bladlus i haven.",
+    snail: "Sneglen tager sit fine sneglehus med overalt, hvor den kravler.",
+    caterpillar: "Larven spiser masser af blade, så den kan blive til en sommerfugl.",
+    ant: "Myren er bitte lille, men den kan bære ting, der er meget tungere end den selv!",
+    beetle: "Billen har en hård, skinnende skal, der beskytter dens vinger.",
+    spider: "Edderkoppen kan spinde et smukt spind af stærk silke.",
+    worm: "Ormen graver tunneller i jorden og gør jorden god for planterne.",
+    grasshopper: "Græshoppen kan hoppe rigtig langt med sine lange bagben!",
+    scorpion: "Skorpionen har to kløer og en krøllet hale med en brod.",
+    fly: "Fluen kan gå på hovedet oppe i loftet uden at falde ned!",
+    mosquito: "Myggen summer med sine små vinger og kan næsten ikke veje noget."
+  };
+  const NEUTER = ["sheep", "bee", "rhino", "deer", "boar", "donkey", "sloth", "squirrel", "hedgehog", "skunk", "lizard"];
   // How an animal hides on the card, and which props fit each side
   const HIDE_SIDES = { "v-top": ["bush", "bush", "box", "cloud"], "v-bottom": ["box", "cloud"], "v-left": ["tree", "bush"], "v-right": ["tree", "bush"] };
   const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -120,18 +297,46 @@
     .fa-card.dim{opacity:.35}
     @keyframes fa-shake{20%,60%{transform:translateX(-12px) rotate(-4deg)}40%,80%{transform:translateX(12px) rotate(4deg)}}
     @keyframes fa-hop{30%{transform:translateY(-30px) scale(1.12)}60%{transform:translateY(0) scale(.96)}}
-    .fa-party{position:fixed;inset:0;background:linear-gradient(var(--sky),#bfe6fb);overflow:hidden;z-index:5;display:flex;align-items:center;justify-content:center;text-align:center}
-    /* Balloons: shine, little knot, and string hanging from the knot (rest is in index.html) */
-    .fa-party .balloon{background-image:radial-gradient(circle at 32% 28%,rgba(255,255,255,.75) 0 9%,rgba(255,255,255,0) 22%),
-      radial-gradient(circle at 60% 70%,rgba(0,0,0,0) 45%,rgba(0,0,0,.14) 75%)!important;border-radius:50% 50% 48% 48%/56% 56% 44% 44%;
-      filter:drop-shadow(0 8px 10px rgba(31,58,95,.16))}
-    .fa-party .balloon::before{content:"";position:absolute;left:50%;top:99%;width:14%;aspect-ratio:1.2;transform:translateX(-50%);
-      background:inherit;background-image:none!important;clip-path:polygon(50% 0,100% 100%,0 100%);filter:brightness(.85)}
-    .fa-party .balloon::after{top:calc(100% + 6%);height:9vh;width:2px;background:rgba(255,255,255,.85)}
-    .fa-party p{margin:0;font-weight:800;font-size:clamp(36px,7vh,70px);color:#fff;text-shadow:0 4px 0 #3b8fc0;position:relative;z-index:2;pointer-events:none}
+    .fa-party{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:clamp(8px,2vh,18px);padding:calc(clamp(56px,8vh,76px) + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) calc(clamp(16px,3vh,28px) + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));
+      box-sizing:border-box;text-align:center;overflow:hidden;
+      background:
+        radial-gradient(120% 55% at 50% 108%,var(--meadow-deep) 0 46%,transparent 47%),
+        linear-gradient(#8ed6fb,#d4eefb 42%,var(--meadow) 78%);
+      animation:fa-popin .35s ease-out}
+    .fa-party.out{opacity:0;transition:opacity .25s ease-in}
+    @keyframes fa-popin{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+    .fa-p-stars{display:flex;gap:8px;font-size:clamp(26px,min(5vh,8vw),46px);position:relative;z-index:1}
+    .fa-p-stars span{display:inline-block;filter:drop-shadow(0 3px 0 rgba(150,100,0,.35));animation:fa-starwave .6s ease-out backwards}
+    .fa-p-stars span:nth-child(2){animation-delay:.07s}.fa-p-stars span:nth-child(3){animation-delay:.14s}
+    .fa-p-stars span:nth-child(4){animation-delay:.21s}.fa-p-stars span:nth-child(5){animation-delay:.28s}
+    @keyframes fa-starwave{0%{transform:scale(0) rotate(-25deg)}65%{transform:scale(1.25) rotate(6deg)}100%{transform:scale(1)}}
+    .fa-p-title{margin:0;font-weight:800;font-size:clamp(30px,min(6vh,10vw),56px);line-height:1.05;color:var(--ink);position:relative;z-index:1}
+    .fa-hero{position:relative;z-index:1;box-sizing:border-box;width:clamp(150px,min(34vh,52vw),280px);height:clamp(150px,min(34vh,52vw),280px);padding:clamp(16px,3vmin,28px);
+      border-radius:36px;background:var(--card);box-shadow:0 10px 0 #e3b630,0 16px 28px rgba(31,58,95,.16);
+      display:grid;place-items:center;animation:fa-dance 1.1s ease-in-out infinite alternate}
+    .fa-hero img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+    .fa-hero.hop{animation:fa-hop .55s}
+    .fa-hero:active{transform:scale(.95)}
+    @keyframes fa-dance{from{transform:rotate(-3deg) translateY(0)}to{transform:rotate(3deg) translateY(-8px)}}
+    .fa-fact{margin:0;max-width:min(540px,92vw);padding:clamp(10px,1.6vh,14px) clamp(16px,3vw,24px);border-radius:20px;
+      background:rgba(255,253,247,.9);box-shadow:0 4px 0 rgba(31,58,95,.1);font-weight:600;
+      font-size:clamp(17px,min(2.8vh,4.5vw),24px);line-height:1.3;color:var(--ink);position:relative;z-index:1}
+    .fa-row{display:flex;gap:clamp(10px,2.4vw,18px);justify-content:center;flex-wrap:wrap;position:relative;z-index:1}
+    .fa-mini{box-sizing:border-box;flex-shrink:0;width:clamp(60px,min(11vh,17vw),88px);height:clamp(60px,min(11vh,17vw),88px);padding:clamp(8px,1.4vmin,12px);border-radius:22px;
+      background:var(--card);box-shadow:0 5px 0 var(--shadow);display:grid;place-items:center;transition:transform .12s}
+    .fa-mini img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+    .fa-mini.hop{animation:fa-hop .5s}
+    .fa-mini:active{transform:scale(.93)}
+    .fa-next{position:relative;z-index:1;margin-top:clamp(2px,1vh,8px);min-width:clamp(120px,26vw,170px);height:clamp(60px,9vh,76px);
+      padding-inline:28px;border-radius:999px;background:#4ec25b;color:#fff;font-weight:800;font-size:clamp(26px,4.5vh,36px);
+      box-shadow:0 7px 0 #31943d,0 12px 18px rgba(31,58,95,.16);display:flex;align-items:center;justify-content:center}
+    .fa-next:active{transform:translateY(4px);box-shadow:0 3px 0 #31943d}
+    /* Animal vector sprite (Noto Emoji SVG in images/find-animal/, falls back to emoji if missing) */
+    .fa-a{display:grid;place-items:center;width:72%;height:72%;line-height:1;transition:clip-path .45s ease-out}
+    .fa-img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-select:none;user-select:none}
     /* Hidden animals: only half of the animal is visible, the rest is covered by a prop that moves away on the right answer */
     .fa-card.hidden{position:relative;overflow:hidden}
-    .fa-a{display:block;line-height:1;transition:clip-path .45s ease-out}
     .fa-hide{position:absolute;transition:transform .5s ease-in,opacity .25s ease-in .25s;filter:drop-shadow(0 6px 8px rgba(31,58,95,.2))}
     /* Living props: bush and tree rustle gently, cloud floats lightly */
     .fa-hide.bush,.fa-hide.tree{animation:fa-rustle 4.2s ease-in-out infinite alternate;transform-origin:50% 90%}
@@ -149,79 +354,141 @@
     .fa-hide svg{display:block;width:100%;height:100%;overflow:visible}
     .fa-card.reveal .fa-a{clip-path:inset(0 0 0 0)}
     .fa-card.reveal .fa-hide{transform:translateY(90%) rotate(-12deg) scale(.7);opacity:0;animation:none}
-    @media (prefers-reduced-motion:reduce){.fa-card,.fa-card.right,.fa-card.wrong,.fa-cloud,.fa-fl,.fa-tuft,.fa-hide.bush,.fa-hide.tree,.fa-hide.cloud{animation:none}.fa-a,.fa-hide{transition:none}}
+    @media (prefers-reduced-motion:reduce){.fa-card,.fa-card.right,.fa-card.wrong,.fa-cloud,.fa-fl,.fa-tuft,.fa-hide.bush,.fa-hide.tree,.fa-hide.cloud,.fa-party,.fa-p-stars span,.fa-hero,.fa-hero.hop,.fa-mini.hop{animation:none}.fa-a,.fa-hide,.fa-party.out{transition:none}}
   `);
 
-  let root, score, target, busy, last, alive, timers, rounds, warned, hideTest;
+  let root, score, target, busy, last, alive, timers, rounds, warned, hideTest, queued, streak;
   const later = (fn, ms) => timers.push(setTimeout(() => alive && fn(), ms));
   const q = sel => root.querySelector(sel);
   // Don't interrupt while "Ja! ..." is speaking: a new say would cancel the callback and the next round wouldn't start
-  const ask = () => target && !busy && Game.say(`Find ${target.def}!`, null, `find-${target.id}`);
+  const ask = () => target && !busy && Game.say(`Find ${target.def}!`, null, RECORDED.has(target.id) ? `find-${target.id}` : null);
 
   function drawStars() {
     const on = score % 5 === 0 && score > 0 && busy ? 5 : score % 5;
     q(".fa-stars").innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="${i < on ? "on" : ""}">⭐</span>`).join("");
   }
-  const count = () => score < 5 ? 2 : score < 10 ? 3 : 4;
-  const hiding = () => score >= 15 && rounds % 2 === 0;
+  const countFor = s => s < 5 ? 2 : s < 10 ? 3 : 4;
+  const count = () => countFor(score);
+  const hidingFor = (s, r) => s >= 15 && r % 2 === 0;
+  const hiding = () => hidingFor(score, rounds);
+
+  function pickRound(s, r) {
+    const hideRound = hidingFor(s, r), n = hideRound ? 3 : countFor(s);
+    const opts = Game.shuffle(ANIMALS.filter(a => !last.includes(a))).slice(0, n);
+    const tgt = opts[Math.random() * n | 0];
+    return { hideRound, opts, target: tgt };
+  }
+
+  function preloadNext() {
+    queued = pickRound(score + 1, rounds + 1);
+    queued.opts.forEach(a => { const im = new Image(); im.src = `images/find-animal/${a.id}.svg`; });
+  }
 
   function round() {
     if (!alive) return;
     busy = false; drawStars(); rounds++;
     const hideRound = hiding(), n = hideRound ? 3 : count();
-    const opts = Game.shuffle(ANIMALS.filter(a => !last.includes(a))).slice(0, n);
-    target = opts[Math.random() * n | 0]; last = [target];
+    const qd = queued && queued.hideRound === hideRound && queued.opts.length === n && !last.includes(queued.target)
+      ? queued : pickRound(score, rounds);
+    queued = null;
+    const { opts } = qd;
+    target = qd.target; last = [target];
     q(".fa-prompt").textContent = `Find ${target.def}!`;
     const g = q(".fa-grid"); g.innerHTML = "";
     opts.forEach(a => {
       const b = document.createElement("button"); b.className = "fa-card";
+      const animalHtml = `<span class="fa-a"><img class="fa-img" src="images/find-animal/${a.id}.svg" alt="" draggable="false"></span>`;
       if (hideRound) {
         const sides = Object.keys(HIDE_SIDES).filter(k => !hideTest || HIDE_SIDES[k].includes(hideTest)), side = sides[Math.random() * sides.length | 0];
         const hide = hideTest || HIDE_SIDES[side][Math.random() * HIDE_SIDES[side].length | 0];
         b.classList.add("hidden", side);
-        b.innerHTML = `<span class="fa-a">${a.emoji}</span><i class="fa-hide ${hide}">${drawHide(hide, side)}</i>`;
-      } else b.textContent = a.emoji;
+        b.innerHTML = `${animalHtml}<i class="fa-hide ${hide}">${drawHide(hide, side)}</i>`;
+      } else b.innerHTML = animalHtml;
+      b.querySelector("img").onerror = function () { this.parentNode.textContent = a.emoji; };
       b.setAttribute("aria-label", a.name); b.onclick = () => choose(b, a); g.appendChild(b);
     });
     layout();
-    if (hideRound && !warned) { warned = true; Game.say(`Nu gemmer dyrene sig! Find ${target.def}!`, null, ["find-hiding", `find-${target.id}`]); }
+    preloadNext();
+    if (hideRound && !warned) { warned = true; Game.say(`Nu gemmer dyrene sig! Find ${target.def}!`, null, RECORDED.has(target.id) ? ["find-hiding", `find-${target.id}`] : null); }
     else ask();
   }
 
   function choose(btn, a) {
     if (busy) return;
     if (a === target) {
-      busy = true; score++; btn.classList.add("right", "reveal");
+      busy = true; score++; streak.push(a); btn.classList.add("right", "reveal");
       [...q(".fa-grid").children].forEach(c => c !== btn && c.classList.add("dim"));
       Game.sfx.right(); Game.burstAt(btn); drawStars();
       // Wait until the voice finishes + a short pause before the next animal
-      Game.say(target.id === "bear" ? "Ja! Det er en bjørn!" : `Ja! ${cap(target.def)} siger ${target.sound}!`, () => later(() => score % 5 === 0 ? party() : round(), 700), Game.yesAnimal(target.id));
+      const yesText = target.id === "bear" || !target.sound
+        ? `Ja! Det er ${NEUTER.includes(target.id) ? "et" : "en"} ${target.name}!`
+        : `Ja! ${cap(target.def)} siger ${target.sound}!`;
+      Game.say(yesText, () => later(() => score % 5 === 0 ? celebrate() : round(), 700), RECORDED.has(target.id) ? Game.yesAnimal(target.id) : null);
     } else {
       btn.classList.remove("wrong"); void btn.offsetWidth; btn.classList.add("wrong"); Game.sfx.wrong();
-      Game.say(`Det er ${NEUTER.includes(a.id) ? "et" : "en"} ${a.name}. Find ${target.def}!`, null, [`is-${a.id}`, `find-${target.id}`]);
+      const wrongKeys = (a.id === "unicorn" || RECORDED.has(a.id)) && RECORDED.has(target.id) ? [`is-${a.id}`, `find-${target.id}`] : null;
+      Game.say(`Det er ${NEUTER.includes(a.id) ? "et" : "en"} ${a.name}. Find ${target.def}!`, null, wrongKeys);
     }
   }
 
-  function party() {
+  const imgHtml = a => `<img src="images/find-animal/${a.id}.svg" alt="" draggable="false">`;
+  const hop = el => { el.classList.remove("hop"); void el.offsetWidth; el.classList.add("hop"); };
+  const factKey = id => FLASH_FACTS.has(id) ? `flash-fact-${id}` : null;
+
+  function celebrate() {
+    if (!alive) return;
+    const found = streak.slice(-5); streak = [];
+    const hero = found[found.length - 1] || ANIMALS[0];
+    const others = found.slice(0, -1);
+    const pi = Math.random() * PRAISE.length | 0;
+    const praise = PRAISE[pi];
+    const fact = FACTS[hero.id] || "";
     const p = document.createElement("div"); p.className = "fa-party";
-    p.innerHTML = `<div class="fa-cloud far" style="top:16%;width:clamp(80px,14vw,150px);animation-duration:72s;animation-delay:-18s"></div>
-      <div class="fa-cloud" style="top:11%;width:clamp(100px,18vw,190px);animation-duration:54s;animation-delay:-35s"></div>
-      <p>Pop ballonerne!</p>`;
+    p.innerHTML = `<div class="fa-cloud far" style="top:12%;width:clamp(80px,14vw,150px);animation-duration:72s;animation-delay:-18s"></div>
+      <div class="fa-cloud" style="top:20%;width:clamp(100px,18vw,190px);animation-duration:54s;animation-delay:-35s"></div>
+      <div class="fa-p-stars" aria-label="Fem stjerner"><span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span><span>⭐</span></div>
+      <p class="fa-p-title">${praise}</p>
+      <button class="fa-hero" aria-label="${hero.name}">${imgHtml(hero)}</button>
+      ${fact ? `<p class="fa-fact">${fact}</p>` : ""}
+      ${others.length ? `<div class="fa-row">${others.map((a, i) => `<button class="fa-mini" data-i="${i}" aria-label="${a.name}">${imgHtml(a)}</button>`).join("")}</div>` : ""}
+      <button class="fa-next" aria-label="Videre">▶</button>`;
+    p.querySelectorAll("img").forEach((im, idx) => {
+      const a = idx === 0 ? hero : others[idx - 1];
+      im.onerror = function () { this.parentNode.textContent = a.emoji; };
+    });
     root.appendChild(p);
-    Game.sfx.fanfare(); Game.say("Super flot! Pop ballonerne!", null, "super-pop");
-    const cols = ["#ff6b6b", "#ffc93c", "#6bcb77", "#4d96ff", "#c77dff", "#ff9f43"]; let left = 12;
-    let over = false;
-    const end = () => { if (over) return; over = true; later(() => { p.remove(); round(); }, 600); };
-    const done = () => { if (--left === 0) end(); };
-    later(end, 16000); // fallback so the party always ends
-    for (let i = 0; i < 12; i++) {
-      const b = document.createElement("button"); b.className = "balloon"; b.setAttribute("aria-label", "Ballon");
-      b.style.background = cols[i % cols.length]; b.style.left = `calc((100% - clamp(80px,14vh,140px)) * ${(.03 + Math.random() * .94).toFixed(3)})`; // keep the whole balloon on screen
-      b.style.animationDuration = (5 + Math.random() * 4) + "s"; b.style.animationDelay = (i * .45) + "s";
-      b.onpointerdown = () => { if (b.classList.contains("pop")) return; b.classList.add("pop"); Game.sfx.pop(); done(); };
-      b.onanimationend = e => { if (e.animationName === "rise") { b.remove(); done(); } else b.remove(); };
-      p.appendChild(b);
-    }
+    Game.sfx.fanfare();
+    Game.burstAt(p.querySelector(".fa-hero"), ["⭐", "🎉", "✨", "🌟", "💛"]);
+
+    let over = false, autoTid = 0;
+    const arm = ms => { clearTimeout(autoTid); autoTid = setTimeout(() => alive && end(), ms); timers.push(autoTid); };
+    const end = () => {
+      if (over) return;
+      over = true; clearTimeout(autoTid); Game.stopTalking();
+      p.classList.add("out");
+      later(() => { p.remove(); round(); }, 250);
+    };
+    const sayFact = () => {
+      if (!fact) return;
+      Game.say(fact, () => arm(4500), factKey(hero.id));
+    };
+
+    const heroBtn = p.querySelector(".fa-hero");
+    heroBtn.onclick = () => { hop(heroBtn); Game.sfx.click(); Game.burstAt(heroBtn); arm(9000); sayFact(); };
+    p.querySelectorAll(".fa-mini").forEach(b => {
+      const a = others[+b.dataset.i];
+      b.onclick = () => {
+        hop(b); Game.sfx.click(); arm(9000);
+        const text = `Det er ${NEUTER.includes(a.id) ? "et" : "en"} ${a.name}!`;
+        const keys = RECORDED.has(a.id) ? (a.id === "bear" ? [`is-${a.id}`] : [`is-${a.id}`, `animal-${a.id}`]) : null;
+        Game.say(text, null, keys);
+      };
+    });
+    p.querySelector(".fa-next").onclick = () => { Game.sfx.click(); end(); };
+
+    arm(22000); // safety fallback so the celebration always advances
+    const openKeys = FLASH_FACTS.has(hero.id) ? [`praise-${pi}`, `flash-fact-${hero.id}`] : null;
+    Game.say(fact ? `${praise} ${fact}` : praise, () => arm(4500), openKeys);
   }
 
   function layout() {
@@ -243,10 +510,11 @@
   Game.register({
     id: "find-animal", name: "Find dyret", icon: "🐄", color: "var(--meadow-deep)",
     start(r) {
-      Game.preload(["super-pop", "find-hiding", ...ANIMALS.flatMap(a => ["find-", "is-"].map(p => p + a.id).concat(Game.yesAnimal(a.id)))]);
-      root = r; score = 0; target = null; busy = false; last = []; alive = true; timers = []; rounds = 0; warned = false; hideTest = "";
+      Game.preload(["find-hiding", ...PRAISE.map((_, i) => `praise-${i}`), ...ANIMALS.filter(a => RECORDED.has(a.id)).flatMap(a => ["find-", "is-"].map(p => p + a.id).concat(Game.yesAnimal(a.id)))]);
+      ANIMALS.filter(a => RECORDED.has(a.id)).forEach(a => { const im = new Image(); im.src = `images/find-animal/${a.id}.svg`; });
+      root = r; score = 0; target = null; busy = false; last = []; alive = true; timers = []; rounds = 0; warned = false; hideTest = ""; queued = null; streak = [];
       // Deep links for testing (index.html?game=find-animal&deep=...): "three" / "four" = 3 or 4 animals,
-      // "hide" = animals hiding, "hide-bush" / "hide-box" / "hide-cloud" / "hide-tree" = only that prop, "party" = balloon party
+      // "hide" = animals hiding, "hide-bush" / "hide-box" / "hide-cloud" / "hide-tree" = only that prop, "party" = celebration screen
       const deep = Game.deep || "";
       if (deep === "three") score = 5;
       if (deep === "four") score = 10;
@@ -265,8 +533,11 @@
         <div class="fa-grid"></div></div>`;
       q(".fa-speak").onclick = ask; q(".fa-prompt").onclick = ask;
       addEventListener("resize", layout);
-      if (deep === "party") { drawStars(); party(); } else round();
+      if (deep === "party") {
+        streak = ["cow", "dog", "duck", "elephant", "cat"].map(id => ANIMALS.find(a => a.id === id));
+        drawStars(); preloadNext(); celebrate();
+      } else round();
     },
-    stop() { alive = false; timers.forEach(clearTimeout); removeEventListener("resize", layout); }
+    stop() { alive = false; queued = null; timers.forEach(clearTimeout); removeEventListener("resize", layout); }
   });
 })();
