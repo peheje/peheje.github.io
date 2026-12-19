@@ -17,14 +17,14 @@
   const APPLE_SPOTS = [[18, 52], [36, 40], [52, 62], [30, 76]];
   // Items unlocked each morning, in order
   const UNLOCKS = [
-    { type: "food", key: "strawberry", emoji: "🍓" },
+    { type: "food", key: "strawberry", emoji: "🍓", img: "images/memory-game/strawberry.svg" },
     { type: "play", key: "flower" },
     { type: "play", key: "puddle" },
-    { type: "food", key: "pear", emoji: "🍐" },
+    { type: "food", key: "pear", emoji: "🍐", img: "images/memory-game/pear.svg" },
     { type: "play", key: "swing" },
-    { type: "food", key: "watermelon", emoji: "🍉" },
+    { type: "food", key: "watermelon", emoji: "🍉", img: "images/memory-game/watermelon.svg" },
     { type: "play", key: "ladybug" },
-    { type: "food", key: "blueberry", emoji: "🫐" },
+    { type: "food", key: "blueberry", emoji: "🫐", img: "images/bakery/blueberry.svg" },
   ];
   const CATERPILLAR_COLORS = ["#8fd16a", "#ffb84d", "#6cc4f0", "#ff9fd0", "#b48cf0", "#ffd84d"];
   const PAINT = [
@@ -36,7 +36,25 @@
     { key: "purple", label: "lilla", hex: "#b48cf0" },
     { key: "pink", label: "lyserød", hex: "#ff9fd0" },
   ];
-  const DECOR_FLOWERS = ["🌸", "🌼", "🌷", "🌻", "🌺"];
+  const DECOR_FLOWERS = [
+    { emoji: "🌸", img: "images/caterpillar/cherry-blossom.svg" },
+    { emoji: "🌼", img: "images/caterpillar/blossom.svg" },
+    { emoji: "🌷", img: "images/caterpillar/tulip.svg" },
+    { emoji: "🌻", img: "images/caterpillar/sunflower.svg" },
+    { emoji: "🌺", img: "images/caterpillar/hibiscus.svg" },
+  ];
+  const ICONS = {
+    apple: { src: "images/memory-game/apple.svg", fb: "🍎" },
+    ball: { src: "images/caterpillar/soccer-ball.svg", fb: "⚽" },
+    flower: { src: "images/caterpillar/tulip.svg", fb: "🌷" },
+    ladybug: { src: "images/find-animal/ladybug.svg", fb: "🐞" },
+    moon: { src: "images/caterpillar/crescent-moon.svg", fb: "🌙" },
+    sun: { src: "images/caterpillar/sun.svg", fb: "☀️" },
+    speaker: { src: "images/memory-game/speaker.svg", fb: "🔊" },
+    star: { src: "images/memory-game/star.svg", fb: "⭐" },
+    butterfly: { src: "images/find-animal/butterfly.svg", fb: "🦋" },
+    zzz: { src: "images/caterpillar/zzz.svg", fb: "💤" },
+  };
   // The leaf bed where the caterpillar sleeps: pointed tip, midrib, side veins, and a little stem (viewBox 220×100)
   const LEAF_SVG = `<svg viewBox="0 0 220 100" preserveAspectRatio="none">
     <defs><linearGradient id="cp-leaf-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fdc68"/><stop offset="1" stop-color="#3a9440"/></linearGradient></defs>
@@ -278,6 +296,8 @@
     @keyframes cp-pop{from{transform:scale(.3);opacity:0}}
     .cp-round{position:absolute;top:calc(2vh + env(safe-area-inset-top,0px));width:clamp(52px,8.5vh,78px);aspect-ratio:1;border-radius:50%;
       font-family:var(--emoji);font-size:clamp(24px,4vh,38px);line-height:1;z-index:9;display:grid;place-items:center;padding:0}
+    .cp-img{display:block;width:1em;height:1em;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
+    .cp-round .cp-img,.cp-done .cp-img{width:64%;height:64%}
     .cp-say{right:max(16px,env(safe-area-inset-right,0px));background:var(--sun);box-shadow:0 6px 0 #d9a21a}
     .cp-night-btn{right:calc(max(16px,env(safe-area-inset-right,0px)) + clamp(52px,8.5vh,78px) + 14px);background:#2b3a78;box-shadow:0 6px 0 #18224d}
     .cp-night-btn.day{background:#fff3c4;box-shadow:0 6px 0 #e3b630}
@@ -321,6 +341,31 @@
   const quickSpeak = key => { if (!Game.isTalking()) speak([key]); };
   // Mix a hex color toward white
   const lighten = (hex, a) => "#" + [1, 3, 5].map(i => Math.round(parseInt(hex.substr(i, 2), 16) * (1 - a) + 255 * a).toString(16).padStart(2, "0")).join("");
+  const preloadedImgs = new Set();
+  const preloadUrls = urls => urls.forEach(u => {
+    if (!u || preloadedImgs.has(u)) return;
+    preloadedImgs.add(u);
+    const im = new Image(); im.src = u;
+  });
+  const imgTag = (src, fb, cls = "") =>
+    `<img class="cp-img${cls ? " " + cls : ""}" src="${src}" data-fb="${fb}" alt="" draggable="false">`;
+  const bindImgFallback = el => {
+    if (!el) return;
+    el.querySelectorAll("img[data-fb]").forEach(im => {
+      const fallback = () => {
+        if (!im.parentNode) return;
+        im.onerror = null;
+        im.replaceWith(document.createTextNode(im.dataset.fb || ""));
+      };
+      im.onerror = fallback;
+      if (im.complete && im.naturalWidth === 0) fallback();
+    });
+  };
+  const setIcon = (el, icon, cls = "") => {
+    if (!el) return;
+    el.innerHTML = imgTag(icon.src, icon.fb, cls);
+    bindImgFallback(el);
+  };
 
   /* ---------- Saved state ---------- */
   function loadState() {
@@ -375,15 +420,16 @@
       <div class="cp-nightsky"><div class="cp-moon"></div></div>
     </div>
     <div class="cp-bar"></div>
-    <button class="cp-round cp-night-btn" aria-label="Sov">🌙</button>
-    <button class="cp-round cp-say" aria-label="Sig det igen">🔊</button></div>`;
+    <button class="cp-round cp-night-btn" aria-label="Sov">${imgTag(ICONS.moon.src, ICONS.moon.fb)}</button>
+    <button class="cp-round cp-say" aria-label="Sig det igen">${imgTag(ICONS.speaker.src, ICONS.speaker.fb)}</button></div>`;
+    bindImgFallback(root);
     // Stars that can be tapped at night
     const ns = q(".cp-nightsky");
     // Stars that would overlap a button, the moon, or the tree canopy are hidden (see placeStars)
     [[.08, .18], [.36, .1], [.5, .3], [.62, .12], [.78, .26], [.14, .5], [.44, .58], [.7, .48], [.9, .1],
       [.3, .34], [.58, .7], [.06, .72], [.2, .82], [.84, .16]].forEach(([x, y], i) => {
       const b = document.createElement("button");
-      b.className = "cp-star"; b.textContent = "⭐"; b.setAttribute("aria-label", "Stjerne");
+      b.className = "cp-star"; setIcon(b, ICONS.star); b.setAttribute("aria-label", "Stjerne");
       b.style.left = x * 100 + "%"; b.style.top = y * 100 + "%"; b.style.animationDelay = (i * .3) + "s";
       b.onclick = () => { b.classList.remove("sparkle"); void b.offsetWidth; b.classList.add("sparkle"); Game.tone([[784, 880, 988, 1175, 1319][i % 5]], .25); };
       ns.appendChild(b);
@@ -420,19 +466,21 @@
     const add = (cls, html, x, fn, key) => {
       const d = document.createElement("div");
       d.className = "cp-item " + cls + (key && key === newKey ? " new" : "");
-      d.innerHTML = html; d.style.left = x * 100 + "%";
+      d.innerHTML = html; bindImgFallback(d); d.style.left = x * 100 + "%";
       if (fn) d.onclick = e => { e.stopPropagation(); fn(d); };
       layer.appendChild(d);
       return d;
     };
-    add("cp-ball", "⚽", state.ballX, d => enqueue({ type: "ball", el: d }), "ball");
-    if (hasItem("flower")) add("cp-flower", "🌷", .27, d => enqueue({ type: "flower", el: d }), "flower");
+    add("cp-ball", imgTag(ICONS.ball.src, ICONS.ball.fb), state.ballX, d => enqueue({ type: "ball", el: d }), "ball");
+    if (hasItem("flower")) add("cp-flower", imgTag(ICONS.flower.src, ICONS.flower.fb), .27, d => enqueue({ type: "flower", el: d }), "flower");
     if (hasItem("puddle")) add("cp-puddle", "", .6, d => enqueue({ type: "puddle", el: d }), "puddle");
-    if (hasItem("ladybug")) add("cp-ladybug", "🐞", .5, d => enqueue({ type: "ladybug", el: d }), "ladybug");
+    if (hasItem("ladybug")) add("cp-ladybug", imgTag(ICONS.ladybug.src, ICONS.ladybug.fb), .5, d => enqueue({ type: "ladybug", el: d }), "ladybug");
     // Decorative flowers once all unlockable items have arrived
     const extra = Math.max(0, state.unlocked - UNLOCKS.length);
-    for (let i = 0; i < Math.min(extra, 6); i++)
-      add("cp-decor", DECOR_FLOWERS[i % DECOR_FLOWERS.length], .18 + i * .11, d => { Game.burstAt(d, "🌸✨🌼"); Game.sfx.pop(); }, i === extra - 1 ? newKey : "");
+    for (let i = 0; i < Math.min(extra, 6); i++) {
+      const fl = DECOR_FLOWERS[i % DECOR_FLOWERS.length];
+      add("cp-decor", imgTag(fl.img, fl.emoji), .18 + i * .11, d => { Game.burstAt(d, "🌸✨🌼"); Game.sfx.pop(); }, i === extra - 1 ? newKey : "");
+    }
     // The swing hangs from the tree branch
     const branch = q(".cp-branch");
     branch.querySelector(".cp-swing")?.remove();
@@ -463,7 +511,7 @@
       const b = document.createElement("button");
       b.className = "cp-btn" + (m.key === newKey ? " new" : "");
       b.style.animationDelay = (i * .05) + "s";
-      if (m.svg) b.innerHTML = m.svg; else b.textContent = m.emoji;
+      if (m.svg) b.innerHTML = m.svg; else setIcon(b, { src: m.img, fb: m.emoji });
       b.setAttribute("aria-label", "Mad");
       b.onclick = () => giveFood(m);
       bar.appendChild(b);
@@ -519,14 +567,14 @@
     later(() => { caterpillar.classList.remove("crawl"); face(dir); done && done(); }, dur * 1000 + 30);
   }
 
-  function bubble(emoji) {
+  function bubble(icon) {
     const b = caterpillar && caterpillar.querySelector(".cp-bubble");
     if (!b) return;
-    if (emoji) { b.textContent = emoji; b.classList.add("show"); } else b.classList.remove("show");
+    if (icon) { setIcon(b, icon); b.classList.add("show"); } else b.classList.remove("show");
   }
   function updateNeed(doSpeak) {
     need = eaten < 3 ? "hungry" : played < 3 ? "play" : "tired";
-    bubble(busy ? null : { hungry: "🍎", play: "⚽", tired: "💤" }[need]);
+    bubble(busy ? null : { hungry: ICONS.apple, play: ICONS.ball, tired: ICONS.zzz }[need]);
     q(".cp-night-btn").classList.toggle("pulse", need === "tired");
     q(".cp-garden").classList.toggle("hungry", need === "hungry" && state.phase === "caterpillar"); // apples dangle
     if (doSpeak) sayNeed();
@@ -567,7 +615,7 @@
     const canopy = q(".cp-canopy");
     APPLE_SPOTS.forEach(([x, y]) => {
       const b = document.createElement("button");
-      b.className = "cp-apple"; b.textContent = "🍎"; b.setAttribute("aria-label", "Æble");
+      b.className = "cp-apple"; setIcon(b, ICONS.apple); b.setAttribute("aria-label", "Æble");
       b.style.left = x + "%"; b.style.top = y + "%";
       b.onclick = e => { e.stopPropagation(); pickApple(b); };
       canopy.appendChild(b);
@@ -586,7 +634,7 @@
     b.classList.add("gone");
     Game.tone([700, 560], .07, "sine");
     const el = document.createElement("div");
-    el.className = "cp-food"; el.textContent = "🍎";
+    el.className = "cp-food"; setIcon(el, ICONS.apple);
     el.style.left = x * 100 + "%";
     q(".cp-items-layer").appendChild(el);
     const er = el.getBoundingClientRect();
@@ -609,7 +657,7 @@
     Game.sfx.click();
     const el = document.createElement("div");
     el.className = "cp-food";
-    if (m.svg) el.innerHTML = m.svg; else el.textContent = m.emoji;
+    if (m.svg) el.innerHTML = m.svg; else setIcon(el, { src: m.img, fb: m.emoji });
     // Place the food a bit away from the caterpillar so it crawls over to it
     const lx = catX(); let x;
     do { x = .2 + Math.random() * .58; } while (Math.abs(x - lx) < .15);
@@ -735,7 +783,7 @@
       face(1);
       caterpillar.classList.add("sleeping");
       garden.classList.add("night");
-      q(".cp-night-btn").textContent = "☀️";
+      setIcon(q(".cp-night-btn"), ICONS.sun);
       q(".cp-night-btn").setAttribute("aria-label", "Vågn op");
       Game.tone([523, 440, 392, 330, 294], .35);
       speak(["catp-goodnight"]);
@@ -751,7 +799,7 @@
     const garden = q(".cp-garden");
     garden.classList.remove("night");
     const btn = q(".cp-night-btn");
-    btn.textContent = "🌙"; btn.classList.remove("day"); btn.setAttribute("aria-label", "Sov");
+    setIcon(btn, ICONS.moon); btn.classList.remove("day"); btn.setAttribute("aria-label", "Sov");
     Game.tone([392, 523, 659, 784], .16);
 
     if (state.phase === "cocoon") { later(() => speak(["catp-cocoon"]), 800); return; }
@@ -843,7 +891,8 @@
     let selected = null, painted = 0;
     const m = document.createElement("div");
     m.className = "cp-paint";
-    m.innerHTML = butterflySVG(colors, "big") + `<div class="cp-pots"></div><button class="cp-done" aria-label="Flyv">🦋</button>`;
+    m.innerHTML = butterflySVG(colors, "big") + `<div class="cp-pots"></div><button class="cp-done" aria-label="Flyv">${imgTag(ICONS.butterfly.src, ICONS.butterfly.fb)}</button>`;
+    bindImgFallback(m.querySelector(".cp-done"));
     root.querySelector(".cp").appendChild(m);
     const pots = m.querySelector(".cp-pots");
     PAINT.forEach(c => {
@@ -926,6 +975,11 @@
   Game.register({
     id: "caterpillar", name: "Larven", icon: "🐛", color: "#d6f2b8",
     start(r) {
+      preloadUrls([
+        ...UNLOCKS.map(u => u.img),
+        ...DECOR_FLOWERS.map(f => f.img),
+        ...Object.values(ICONS).map(ic => ic.src),
+      ]);
       Game.preload(Object.keys(T));
       root = r; alive = true; timers = []; queue = []; busy = false; caterpillar = null; eaten = 0; played = 0; nightTok = 0;
       const deep = deepState(Game.deep || "");

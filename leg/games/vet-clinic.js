@@ -90,55 +90,74 @@
 
   // Silly items the animal may have swallowed (discovered with the x-ray scanner!)
   const SWALLOWED = [
-    { icon: "🥾", name: "gummistøvle", key: "vet-xray-boot",
+    { icon: "🥾", img: "images/vet-clinic/boot.svg", name: "gummistøvle", key: "vet-xray-boot",
       text: "Hovsa! Den har spist en hel gummistøvle! Brug pincetten, og tag den ud!" },
-    { icon: "🧦", name: "sok", key: "vet-xray-sock",
+    { icon: "🧦", img: "images/vet-clinic/sock.svg", name: "sok", key: "vet-xray-sock",
       text: "Hi-hi! Den har spist en beskidt sok! Brug pincetten, og tag den ud!" },
-    { icon: "🔑", name: "nøgle", key: "vet-xray-key",
+    { icon: "🔑", img: "images/vet-clinic/key.svg", name: "nøgle", key: "vet-xray-key",
       text: "Ups! Aben har slugt en nøgle! Brug pincetten, og tag den ud!" },
-    { icon: "🧱", name: "klods" },
-    { icon: "🐟", name: "fisk" },
-    { icon: "🧸", name: "lille bamse", key: "vet-xray-teddy",
+    { icon: "🧱", img: "images/vet-clinic/brick.svg", name: "klods" },
+    { icon: "🐟", img: "images/find-animal/fish.svg", name: "fisk" },
+    { icon: "🧸", img: "images/vet-clinic/teddy.svg", name: "lille bamse", key: "vet-xray-teddy",
       text: "Åh nej! Den har spist en lille bamse! Brug pincetten, og tag den ud!" }
   ];
 
   // Signature silly items per animal (picked 70% of the time on x-ray visits)
   const SIGNATURE_SWALLOWED = {
-    dog:      { icon: "🥾", name: "gummistøvle", key: "vet-xray-boot",
+    dog:      { icon: "🥾", img: "images/vet-clinic/boot.svg", name: "gummistøvle", key: "vet-xray-boot",
                 text: "Hovsa! Den har spist en hel gummistøvle! Brug pincetten, og tag den ud!" },
-    cat:      { icon: "🧶", name: "garnnøgle", key: "vet-xray-yarn",
+    cat:      { icon: "🧶", img: "images/vet-clinic/yarn.svg", name: "garnnøgle", key: "vet-xray-yarn",
                 text: "Ej altså! Den har spist et garnnøgle! Brug pincetten, og tag det ud!" },
-    cow:      { icon: "⏰", name: "vækkeur", key: "vet-xray-alarm",
+    cow:      { icon: "⏰", img: "images/vet-clinic/alarm.svg", name: "vækkeur", key: "vet-xray-alarm",
                 text: "Hvad for noget! Den har spist et vækkeur! Brug pincetten, og tag det ud!" },
-    pig:      { icon: "🧦", name: "sok", key: "vet-xray-sock",
+    pig:      { icon: "🧦", img: "images/vet-clinic/sock.svg", name: "sok", key: "vet-xray-sock",
                 text: "Hi-hi! Den har spist en beskidt sok! Brug pincetten, og tag den ud!" },
-    elephant: { icon: "🎺", name: "trompet", key: "vet-xray-trumpet",
+    elephant: { icon: "🎺", img: "images/vet-clinic/trumpet.svg", name: "trompet", key: "vet-xray-trumpet",
                 text: "Hov! Den har slugt en trompet! Brug pincetten, og tag den ud!" },
-    monkey:   { icon: "🔑", name: "nøgle", key: "vet-xray-key",
+    monkey:   { icon: "🔑", img: "images/vet-clinic/key.svg", name: "nøgle", key: "vet-xray-key",
                 text: "Ups! Aben har slugt en nøgle! Brug pincetten, og tag den ud!" },
-    frog:     { icon: "💍", name: "guldring", key: "vet-xray-ring",
+    frog:     { icon: "💍", img: "images/vet-clinic/ring.svg", name: "guldring", key: "vet-xray-ring",
                 text: "Se lige! Frøen har slugt en guldring! Brug pincetten, og tag den ud!" },
-    sheep:    { icon: "🧸", name: "lille bamse", key: "vet-xray-teddy",
+    sheep:    { icon: "🧸", img: "images/vet-clinic/teddy.svg", name: "lille bamse", key: "vet-xray-teddy",
                 text: "Åh nej! Den har spist en lille bamse! Brug pincetten, og tag den ud!" }
   };
 
   // Magical silly items exclusive to unicorns (Sol, Måne, Blomst) when scanned with the x-ray!
   const MAGIC_SWALLOWED = [
-    { icon: "🌈", name: "regnbue", key: "vet-xray-rainbow",
+    { icon: "🌈", img: "images/vet-clinic/rainbow.svg", name: "regnbue", key: "vet-xray-rainbow",
       text: "Wow! Den har slugt en hel regnbue! Brug pincetten, og tag den ud!" },
-    { icon: "👑", name: "prinsessekrone", key: "vet-xray-crown",
+    { icon: "👑", img: "images/vet-clinic/crown.svg", name: "prinsessekrone", key: "vet-xray-crown",
       text: "Hov! Den har spist en prinsessekrone! Brug pincetten, og tag den ud!" },
-    { icon: "🧁", name: "kage", key: "vet-xray-cupcake",
+    { icon: "🧁", img: "images/vet-clinic/cupcake.svg", name: "kage", key: "vet-xray-cupcake",
       text: "Mums! Den har slugt en kage med krymmel! Brug pincetten, og tag den ud!" },
-    { icon: "⭐", name: "stjerne", key: "vet-xray-star",
+    { icon: "⭐", img: "images/memory-game/star.svg", name: "stjerne", key: "vet-xray-star",
       text: "Se! Den har slugt en glitrende stjerne! Brug pincetten, og tag den ud!" },
-    { icon: "🎀", name: "sløjfe", key: "vet-xray-bow",
+    { icon: "🎀", img: "images/vet-clinic/ribbon.svg", name: "sløjfe", key: "vet-xray-bow",
       text: "Hi-hi! Den har spist en stor sløjfe! Brug pincetten, og tag den ud!" },
-    { icon: "💎", name: "diamant", key: "vet-xray-diamond",
+    { icon: "💎", img: "images/vet-clinic/diamond.svg", name: "diamant", key: "vet-xray-diamond",
       text: "Øj! Den har slugt en skinnende diamant! Brug pincetten, og tag den ud!" }
   ];
 
   const TREATS = ["🦴", "🍎", "🥕", "🍌", "🐟", "🍓", "🌿", "🥜"];
+
+  const TREAT_IMGS = {
+    "🦴": "images/vet-clinic/bone.svg",
+    "🍎": "images/memory-game/apple.svg",
+    "🥕": "images/memory-game/carrot.svg",
+    "🍌": "images/memory-game/banana.svg",
+    "🐟": "images/find-animal/fish.svg",
+    "🍓": "images/memory-game/strawberry.svg",
+    "🌿": "images/vet-clinic/herb.svg",
+    "🥜": "images/vet-clinic/peanuts.svg",
+    "🧁": "images/vet-clinic/cupcake.svg",
+    "⭐": "images/memory-game/star.svg"
+  };
+
+  const UI_ICONS = {
+    greenHeart: { src: "images/vet-clinic/green-heart.svg", fb: "💚" },
+    pinkHeart:  { src: "images/vet-clinic/pink-heart.svg",  fb: "💗" },
+    arrowRight: { src: "images/vet-clinic/arrow-right.svg", fb: "➡️" }
+  };
 
   const FAV_TREATS = {
     "🍎": { key: "vet-fav-apple",   text: "Åh ja! Den elsker sprøde æbler! Mums!" },
@@ -166,11 +185,11 @@
   ];
 
   const BANDAGES = [
-    { id: "red", label: "Rød", bg: "#ff6b6b", border: "#d94848", motif: "❤️" },
-    { id: "blue", label: "Blå", bg: "#4d96ff", border: "#2b6fd6", motif: "⭐" },
-    { id: "yellow", label: "Gul", bg: "#ffd13b", border: "#d9a416", motif: "😊" },
-    { id: "green", label: "Grøn", bg: "#5cc46b", border: "#3b9c49", motif: "🍀" },
-    { id: "purple", label: "Lilla", bg: "#b57dff", border: "#864fd9", motif: "🦄" }
+    { id: "red", label: "Rød", bg: "#ff6b6b", border: "#d94848", motif: "❤️", img: "images/vet-clinic/heart.svg" },
+    { id: "blue", label: "Blå", bg: "#4d96ff", border: "#2b6fd6", motif: "⭐", img: "images/memory-game/star.svg" },
+    { id: "yellow", label: "Gul", bg: "#ffd13b", border: "#d9a416", motif: "😊", img: "images/vet-clinic/smile.svg" },
+    { id: "green", label: "Grøn", bg: "#5cc46b", border: "#3b9c49", motif: "🍀", img: "images/vet-clinic/clover.svg" },
+    { id: "purple", label: "Lilla", bg: "#b57dff", border: "#864fd9", motif: "🦄", img: "images/find-animal/unicorn.svg" }
   ];
 
   const TASK_INFO = {
@@ -181,18 +200,18 @@
       okKey: "vet-bandage-ok", okText: "Så kom der et fint plaster på!"
     },
     xray: {
-      icon: "❓",
+      icon: "❓", image: "images/vet-clinic/question.svg",
       startKey: "vet-xray", startText: "Hmm, maven knurrer mærkeligt! Brug røntgen-luppen, og kig ind i maven!",
       step2Key: "vet-xray-found", step2Text: "Hov! Hvad har den dog spist? Brug pincetten, og tag den ud!",
       okKey: "vet-xray-out", okText: "Svup! Så er maven helt glad igen!"
     },
     fever: {
-      icon: "🤒",
+      icon: "🤒", image: "images/vet-clinic/fever.svg",
       startKey: "vet-fever", startText: "Uha, panden er helt varm! Vælg isterningen, og køl den ned!",
       okKey: "vet-fever-ok", okText: "Åh, det køler dejligt! Feberen er væk!"
     },
     sniffles: {
-      icon: "🤧",
+      icon: "🤧", image: "images/vet-clinic/sneeze.svg",
       startKey: "vet-sniffles", startText: "Atju! Næsen løber! Vælg lommetørklædet, og tør næsen!",
       okKey: "vet-sniffles-ok", okText: "Så er næsen helt ren og tør!"
     },
@@ -208,6 +227,7 @@
       background:url("images/vet-clinic/bg-clinic.webp") center bottom / cover no-repeat,
         linear-gradient(180deg,#dff6ee 0%,#eefaf5 58%,#f8f2e4 58%,#eedfc5 100%)}
     .vc *{touch-action:none}
+    .vc-img{display:block;width:1em;height:1em;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
 
     /* Healed friends button top-right */
     .vc-healed{position:absolute;z-index:12;top:calc(2vh + env(safe-area-inset-top,0px));
@@ -215,6 +235,7 @@
       height:clamp(54px,8vh,74px);padding:0 clamp(14px,2.2vw,22px);border-radius:99px;
       background:var(--card);box-shadow:0 5px 0 rgba(31,58,95,.22);
       display:flex;align-items:center;gap:8px;font-weight:800;font-size:clamp(22px,3.6vh,34px)}
+    .vc-healed .vc-img{width:1.05em;height:1.05em}
     .vc-healed:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(31,58,95,.22)}
     .vc-healed.pop{animation:vc-pop .45s ease-out}
 
@@ -265,6 +286,7 @@
     .vc-heart-bar{position:absolute;left:50%;top:calc(12vh + env(safe-area-inset-top,0px));translate:-50% 0;z-index:7;pointer-events:none;
       padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.94);box-shadow:0 4px 0 rgba(31,58,95,.16);
       display:flex;align-items:center;gap:8px;font-size:clamp(22px,3.6vh,32px)}
+    .vc-heart-bar .vc-img{width:1.05em;height:1.05em}
     .vc-heart-bar[hidden]{display:none}
     .vc-heart-bar .vc-hp{width:clamp(76px,14vw,120px);height:14px;border-radius:99px;background:#ffe0ea;overflow:hidden}
     .vc-heart-bar .vc-hp i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ff6b9d,#ff477e);transition:width .12s}
@@ -275,7 +297,7 @@
     .vc-task{width:clamp(54px,8vh,74px);aspect-ratio:1;border-radius:50%;background:var(--card);
       box-shadow:0 5px 0 rgba(31,58,95,.18);display:flex;align-items:center;justify-content:center;
       font-size:clamp(28px,4.5vh,42px);position:relative;transition:transform .25s,background .25s}
-    .vc-task img{width:68%;height:68%;object-fit:contain;pointer-events:none}
+    .vc-task img{width:68%;height:68%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
     .vc-task.active{outline:4px solid #ff9f43;transform:scale(1.08)}
     .vc-task.done{background:#c9f5cf;transform:scale(.95)}
     .vc-task.done::after{content:"✓";position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;border-radius:50%;
@@ -289,6 +311,7 @@
     .vc-color{width:clamp(56px,8vh,72px);aspect-ratio:1;border-radius:50%;border:5px solid #fff;
       box-shadow:0 4px 0 rgba(31,58,95,.22);display:flex;align-items:center;justify-content:center;
       font-size:clamp(24px,3.6vh,32px);transition:transform .15s;padding:0}
+    .vc-color .vc-img{width:1.05em;height:1.05em}
     .vc-color.selected{transform:translateY(-8px) scale(1.12);outline:4px solid var(--ink)}
 
     /* Treat tray once the animal is healed */
@@ -300,6 +323,7 @@
       box-shadow:0 6px 0 rgba(31,58,95,.2);font-size:clamp(42px,7vh,64px);
       display:flex;align-items:center;justify-content:center;transition:transform .15s;
       animation:vc-btn-hop 1.3s ease-in-out infinite}
+    .vc-treat .vc-img{width:68%;height:68%}
     .vc-treat:active{transform:scale(.92)}
 
     /* Tool tray at the bottom (6 tools) */
@@ -324,6 +348,7 @@
       width:clamp(74px,12vh,108px);aspect-ratio:1;border-radius:50%;background:#63d471;color:#fff;
       box-shadow:0 6px 0 rgba(31,58,95,.25);font-size:clamp(38px,6.5vh,58px);
       display:flex;align-items:center;justify-content:center;animation:vc-btn-hop 1.2s ease-in-out infinite}
+    .vc-next .vc-img{width:56%;height:56%}
     .vc-next[hidden]{display:none}
     .vc-next:active{transform:translateY(4px)}
     @keyframes vc-btn-hop{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
@@ -332,11 +357,12 @@
     .vc-cursor{position:fixed;z-index:25;pointer-events:none;font-size:clamp(46px,7.5vh,68px);
       translate:-50% -65%;filter:drop-shadow(0 6px 6px rgba(31,58,95,.25));
       font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif}
-    .vc-cursor img{width:1.15em;height:1.15em;display:block;object-fit:contain;pointer-events:none}
+    .vc-cursor img{width:1.15em;height:1.15em;display:block;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
     .vc-cursor[hidden]{display:none}
 
     /* Small particles */
     .vc-part{position:fixed;z-index:24;pointer-events:none;font-size:28px;animation:vc-rise .85s ease-out forwards}
+    .vc-part .vc-img{width:1.05em;height:1.05em}
     @keyframes vc-rise{0%{transform:translate(-50%,-50%) scale(.7);opacity:1}
       100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.25);opacity:0}}
 
@@ -352,11 +378,11 @@
       background:rgba(255,253,247,.95);box-shadow:0 10px 0 rgba(31,58,95,.18);padding:14px 12px 10px;
       display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .16s}
     .vc-patient-card:active{transform:translateY(6px);box-shadow:0 4px 0 rgba(31,58,95,.18)}
-    .vc-patient-card img{width:84%;height:84%;object-fit:contain;pointer-events:none}
+    .vc-patient-card > img{width:84%;height:84%;object-fit:contain;pointer-events:none}
     .vc-patient-bubble{position:absolute;top:-12px;right:-10px;min-width:48px;height:48px;padding:0 10px;border-radius:99px;
       background:#fff;box-shadow:0 4px 0 rgba(31,58,95,.18);border:3px solid #ff9f43;
       display:flex;align-items:center;justify-content:center;gap:4px;font-size:24px}
-    .vc-patient-bubble img{width:28px;height:28px;object-fit:contain;pointer-events:none}
+    .vc-patient-bubble img{width:28px;height:28px;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
 
     /* Healed friends gallery */
     .vc-gal{position:absolute;inset:0;z-index:18;background:rgba(223,246,238,.97);
@@ -370,10 +396,12 @@
     .vc-gal-sticker{position:absolute;top:-6px;right:-6px;width:clamp(28px,4.4vh,38px);aspect-ratio:1;border-radius:50%;
       border:3px solid #fff;box-shadow:0 3px 0 rgba(31,58,95,.2);display:flex;align-items:center;justify-content:center;
       font-size:clamp(14px,2.2vh,20px);line-height:1;pointer-events:none}
-    .vc-gal-card img{width:70%;height:70%;object-fit:contain;pointer-events:none}
+    .vc-gal-sticker .vc-img{width:1.05em;height:1.05em}
+    .vc-gal-card > img{width:70%;height:70%;object-fit:contain;pointer-events:none}
     .vc-gal-card:active{transform:scale(.94)}
     .vc-gal-card.unvisited{opacity:.38;filter:grayscale(1)}
-    .vc-gal-card small{font-size:clamp(14px,2.2vh,20px);font-weight:800;color:var(--ink)}
+    .vc-gal-card small{display:inline-flex;align-items:center;gap:.25em;font-size:clamp(14px,2.2vh,20px);font-weight:800;color:var(--ink)}
+    .vc-gal-card small .vc-img{width:1em;height:1em}
     .vc-gal-close{width:clamp(68px,10vh,88px);aspect-ratio:1;border-radius:50%;padding:0;line-height:1;display:flex;align-items:center;justify-content:center;
       background:var(--card);box-shadow:0 5px 0 rgba(31,58,95,.22);font-size:clamp(32px,5vh,44px)}
 
@@ -392,6 +420,59 @@
       .vc-scene.happy,.vc-scene.sneeze,.vc-scene.munch,.vc-target,.vc-tool.hint,.vc-next,.vc-treat,.vc-part{animation:none}
     }
   `);
+
+  /* ---------- SVG icon preloading and fallback helpers ---------- */
+  const imgCache = new Map();
+  function preloadImg(src) {
+    if (!src) return null;
+    let entry = imgCache.get(src);
+    if (entry) return entry;
+    const im = new Image();
+    entry = { im, ok: false, err: false };
+    imgCache.set(src, entry);
+    im.onload = () => { entry.ok = true; };
+    im.onerror = () => { entry.err = true; };
+    im.src = src;
+    if (im.complete && im.naturalWidth > 0) entry.ok = true;
+    return entry;
+  }
+  const preloadUrls = urls => urls.forEach(preloadImg);
+  const imgTag = (src, fb, cls = "") =>
+    `<img class="vc-img${cls ? " " + cls : ""}" src="${src}" data-fb="${fb}" alt="" draggable="false">`;
+  const svgImgTag = (src, fb, x, y, size) => {
+    const entry = imgCache.get(src);
+    if (entry && entry.err) {
+      const ty = Math.round(y + size * 0.85);
+      return `<text x="${x + size / 2}" y="${ty}" text-anchor="middle" font-size="${Math.round(size * 0.94)}">${fb}</text>`;
+    }
+    return `<image href="${src}" data-fb="${fb}" data-sx="${x + size / 2}" data-sy="${Math.round(y + size * 0.85)}" data-fs="${Math.round(size * 0.94)}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet"/>`;
+  };
+  const bindImgFallback = el => {
+    if (!el) return;
+    el.querySelectorAll("img[data-fb]").forEach(im => {
+      const fallback = () => {
+        if (!im.parentNode) return;
+        im.onerror = null;
+        im.replaceWith(document.createTextNode(im.dataset.fb || ""));
+      };
+      im.onerror = fallback;
+      if (im.complete && im.naturalWidth === 0) fallback();
+    });
+    el.querySelectorAll("image[data-fb]").forEach(im => {
+      im.onerror = () => {
+        if (!im.parentNode) return;
+        im.onerror = null;
+        const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        txt.setAttribute("x", im.dataset.sx || "0");
+        txt.setAttribute("y", im.dataset.sy || "0");
+        txt.setAttribute("text-anchor", "middle");
+        txt.setAttribute("font-size", im.dataset.fs || "24");
+        txt.textContent = im.dataset.fb || "";
+        im.replaceWith(txt);
+      };
+    });
+  };
+  const treatIcon = g => TREAT_IMGS[g] ? imgTag(TREAT_IMGS[g], g) : g;
 
   /* ---------- Overlay SVG on top of the animal WebP (viewBox 0 0 260 260) ---------- */
   function drawOverlay(anim, state) {
@@ -441,7 +522,7 @@
       over += `<g transform="translate(${sx},${sy}) rotate(-16)">
         <rect x="-28" y="-13" width="56" height="26" rx="12" fill="${pl.bg}" stroke="${pl.border}" stroke-width="3"/>
         <rect x="-11" y="-11" width="22" height="22" rx="4" fill="rgba(255,255,255,.35)"/>
-        <text x="0" y="6" text-anchor="middle" font-size="15">${pl.motif}</text>
+        ${svgImgTag(pl.img, pl.motif, -8, -8, 16)}
       </g>`;
     }
 
@@ -450,7 +531,7 @@
       const [mx, my] = a.belly;
       over += `<g transform="translate(${mx},${my})">
         <circle r="34" fill="rgba(22,42,88,.84)" stroke="#6fe3ff" stroke-width="4"/>
-        <text x="0" y="12" text-anchor="middle" font-size="34">${state.swallowed.icon}</text>
+        ${svgImgTag(state.swallowed.img, state.swallowed.icon, -18, -18, 36)}
       </g>`;
     }
 
@@ -470,8 +551,8 @@
             <path d="M${bx - 24} ${by + 25} Q${bx} ${by + 20} ${bx + 24} ${by + 25}"/>
           </g>
           ${state.xrayStep >= 1 && state.swallowed
-            ? `<text x="${mx}" y="${my + 12}" text-anchor="middle" font-size="36">${state.swallowed.icon}</text>`
-            : `<text x="${bx}" y="${by + 8}" text-anchor="middle" font-size="24">💗</text>`}
+            ? svgImgTag(state.swallowed.img, state.swallowed.icon, mx - 19, my - 19, 38)
+            : svgImgTag(UI_ICONS.pinkHeart.src, UI_ICONS.pinkHeart.fb, bx - 13, by - 13, 26)}
         </g>
         <circle cx="${rx}" cy="${ry}" r="48" fill="none" stroke="#6fe3ff" stroke-width="4.5"/>
         <circle cx="${rx}" cy="${ry}" r="52" fill="none" stroke="rgba(111,227,255,.35)" stroke-width="3"/>`;
@@ -555,10 +636,16 @@
 
   function particle(x, y, ch, n = 4) {
     if (reducedMotion()) return;
+    const isIcon = ch && typeof ch === "object" && ch.img;
     for (let i = 0; i < n; i++) {
       const el = document.createElement("div");
       el.className = "vc-part";
-      el.textContent = ch;
+      if (isIcon) {
+        el.innerHTML = imgTag(ch.img, ch.icon);
+        bindImgFallback(el);
+      } else {
+        el.textContent = ch;
+      }
       el.style.left = x + "px";
       el.style.top = y + "px";
       const ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.8;
@@ -582,7 +669,9 @@
       img.alt = animal.name;
       img.dataset.animal = sprite;
     }
-    $(".vc-over").innerHTML = drawOverlay(animal, state);
+    const over = $(".vc-over");
+    over.innerHTML = drawOverlay(animal, state);
+    bindImgFallback(over);
 
     // Fever thermometer
     const tEl = $(".vc-thermo");
@@ -602,11 +691,12 @@
     const aType = activeTask();
     ob.innerHTML = tasks.map(o => {
       const ico = o.type === "xray" && state.xrayStep === 2 && state.swallowed
-        ? state.swallowed.icon
+        ? imgTag(state.swallowed.img, state.swallowed.icon)
         : toolIcon(TASK_INFO[o.type]);
       const cls = o.done ? "done" : (o.type === aType ? "active" : "");
       return `<div class="vc-task ${cls}">${ico}</div>`;
     }).join("");
+    bindImgFallback(ob);
   }
 
   function updateTray() {
@@ -664,13 +754,15 @@
 
     const v = $(".vc-wait");
     v.hidden = false;
-    $(".vc-bench").innerHTML = waitingPatients.map((p, i) => {
+    const bench = $(".vc-bench");
+    bench.innerHTML = waitingPatients.map((p, i) => {
       const icons = p.tasks.map(t => toolIcon(TASK_INFO[t])).join("");
       return `<button class="vc-patient-card" data-idx="${i}" aria-label="${p.animal.name}">
         <div class="vc-patient-bubble">${icons}</div>
         <img src="images/vet-clinic/${spriteOf(p.animal)}.webp" alt="${p.animal.name}">
       </button>`;
     }).join("");
+    bindImgFallback(bench);
 
     if (firstTime) {
       later(() => Game.say("Velkommen til dyrlægen! Kan du hjælpe dyrene med at blive raske?", () => {
@@ -768,7 +860,8 @@
       const others = Game.shuffle(TREATS.filter(g => g !== animal.treat)).slice(0, 2);
       const three = Game.shuffle([animal.treat, ...others]);
       const gb = $(".vc-treats");
-      gb.innerHTML = three.map(g => `<button class="vc-treat" data-g="${g}" aria-label="Godbid">${g}</button>`).join("");
+      gb.innerHTML = three.map(g => `<button class="vc-treat" data-g="${g}" aria-label="Godbid">${treatIcon(g)}</button>`).join("");
+      bindImgFallback(gb);
       gb.hidden = false;
 
       later(() => {
@@ -820,7 +913,8 @@
   function updateCounter(pop) {
     const b = $(".vc-healed");
     if (!b) return;
-    b.innerHTML = `💚 <span>${saved.count}</span>`;
+    b.innerHTML = `${imgTag(UI_ICONS.greenHeart.src, UI_ICONS.greenHeart.fb)} <span>${saved.count}</span>`;
+    bindImgFallback(b);
     if (pop) {
       b.classList.remove("pop");
       void b.offsetWidth;
@@ -883,7 +977,7 @@
         state.showTarget = false;
         xrayPos = null;
         Game.sfx.right();
-        particle(clientX, clientY, state.swallowed.icon, 4);
+        particle(clientX, clientY, state.swallowed, 4);
         renderPatient();
         const sw = state.swallowed;
         Game.say(sw && sw.text ? sw.text : TASK_INFO.xray.step2Text, null, sw && sw.key ? sw.key : TASK_INFO.xray.step2Key);
@@ -905,7 +999,7 @@
         return;
       }
       if (state.xrayStep === 2 && dist(a.belly) < 68) {
-        const item = state.swallowed ? state.swallowed.icon : "✨";
+        const item = state.swallowed || "✨";
         state.xrayStep = 0;
         sfxPluck();
         particle(clientX, clientY, item, 5);
@@ -1003,7 +1097,7 @@
     }
   }
 
-  const toolIcon = t => t.image ? `<img src="${t.image}" alt="">` : t.icon;
+  const toolIcon = t => t.image ? imgTag(t.image, t.icon) : t.icon;
 
   /* ---------- Floating cursor and pointer handling ---------- */
   function showCursor(x, y) {
@@ -1013,6 +1107,7 @@
     if (m.dataset.tool !== r.id) {
       m.dataset.tool = r.id;
       m.innerHTML = toolIcon(r);
+      bindImgFallback(m);
     }
     m.style.left = x + "px";
     m.style.top = y + "px";
@@ -1066,16 +1161,18 @@
     Game.sfx.click();
     const g = $(".vc-gal");
     g.hidden = false;
-    $(".vc-gal-grid").innerHTML = ANIMALS.map(d => {
+    const grid = $(".vc-gal-grid");
+    grid.innerHTML = ANIMALS.map(d => {
       const n = saved.animals[d.id] || 0;
       const bId = saved.bandages && saved.bandages[d.id];
       const b = bId ? BANDAGES.find(x => x.id === bId) : null;
       const sticker = b
-        ? `<span class="vc-gal-sticker" style="background:${b.bg};border-color:${b.border}" title="${b.label}" aria-hidden="true">${b.motif}</span>`
+        ? `<span class="vc-gal-sticker" style="background:${b.bg};border-color:${b.border}" title="${b.label}" aria-hidden="true">${imgTag(b.img, b.motif)}</span>`
         : "";
       return `<button class="vc-gal-card${n ? "" : " unvisited"}" data-animal="${d.id}" aria-label="${d.name}">
-        ${sticker}<img src="images/vet-clinic/${spriteOf(d)}.webp" alt="${d.name}"><small>${n ? "💚 " + n : "—"}</small></button>`;
+        ${sticker}<img src="images/vet-clinic/${spriteOf(d)}.webp" alt="${d.name}"><small>${n ? `${imgTag(UI_ICONS.greenHeart.src, UI_ICONS.greenHeart.fb)} ${n}` : "—"}</small></button>`;
     }).join("");
+    bindImgFallback(grid);
     Game.say("Her er alle de dyr, du har hjulpet!", null, "vet-healed-list");
   }
 
@@ -1102,6 +1199,15 @@
       awaitingTreat = false;
       xrayPos = null;
 
+      preloadUrls([
+        ...Object.values(TREAT_IMGS),
+        ...SWALLOWED.map(s => s.img),
+        ...Object.values(SIGNATURE_SWALLOWED).map(s => s.img),
+        ...MAGIC_SWALLOWED.map(s => s.img),
+        ...BANDAGES.map(b => b.img),
+        ...Object.values(TASK_INFO).map(t => t.image),
+        ...Object.values(UI_ICONS).map(ic => ic.src)
+      ]);
       Game.preload([
         "vet-hi", "vet-waiting-room", "vet-splinter", "vet-splinter-out",
         "vet-xray", "vet-xray-found", "vet-xray-out",
@@ -1122,22 +1228,22 @@
 
       r.innerHTML = `<div class="vc">
         <div class="vc-tasks" aria-hidden="true"></div>
-        <button class="vc-healed" aria-label="Raske venner">💚 <span>${saved.count}</span></button>
+        <button class="vc-healed" aria-label="Raske venner">${imgTag(UI_ICONS.greenHeart.src, UI_ICONS.greenHeart.fb)} <span>${saved.count}</span></button>
         <div class="vc-table" aria-hidden="true"></div>
         <div class="vc-scene">
           <img class="vc-animal-img" alt="">
           <svg class="vc-over" viewBox="0 0 260 260" aria-hidden="true"></svg>
         </div>
         <div class="vc-thermo" hidden aria-hidden="true"><div class="vc-thermo-bar"></div><div class="vc-thermo-bulb"></div></div>
-        <div class="vc-heart-bar" hidden aria-hidden="true">💗<div class="vc-hp"><i></i></div></div>
+        <div class="vc-heart-bar" hidden aria-hidden="true">${imgTag(UI_ICONS.pinkHeart.src, UI_ICONS.pinkHeart.fb)}<div class="vc-hp"><i></i></div></div>
         <div class="vc-colors" hidden>${BANDAGES.map(p =>
-          `<button class="vc-color" data-bandage="${p.id}" style="background:${p.bg}" aria-label="${p.label}">${p.motif}</button>`
+          `<button class="vc-color" data-bandage="${p.id}" style="background:${p.bg}" aria-label="${p.label}">${imgTag(p.img, p.motif)}</button>`
         ).join("")}</div>
         <div class="vc-tray">${TOOLS.map(t =>
           `<button class="vc-tool" data-tool="${t.id}" style="background:${t.color}" aria-label="${t.name}">${toolIcon(t)}</button>`
         ).join("")}</div>
         <div class="vc-treats" hidden></div>
-        <button class="vc-next" hidden aria-label="Næste dyr">➡️</button>
+        <button class="vc-next" hidden aria-label="Næste dyr">${imgTag(UI_ICONS.arrowRight.src, UI_ICONS.arrowRight.fb)}</button>
         <div class="vc-cursor" hidden aria-hidden="true"></div>
         <div class="vc-wait" hidden>
           <div class="vc-bench"></div>
@@ -1149,6 +1255,7 @@
       </div>`;
 
       root = r.querySelector(".vc");
+      bindImgFallback(root);
 
       // Pick patient in waiting room
       $(".vc-bench").onclick = e => {

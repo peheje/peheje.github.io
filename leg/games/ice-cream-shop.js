@@ -54,6 +54,34 @@
     penguin: { name: "Pingvin", dir: IMG_DIR,  tag: "Pip-pip! 🐧", key: "ice-penguin-hungry", say: "Pip-pip! Kold is er min livret!",               tone: [720, 880, 760] }
   };
 
+  const EMOJI_SVG = {
+    "🍦": "images/car-wash/icecream.svg",
+    "⭐": "images/memory-game/star.svg",
+    "🍓": "images/memory-game/strawberry.svg",
+    "🍋": "images/memory-game/lemon.svg",
+    "🫧": "images/car-wash/bubbles.svg",
+    "💤": "images/caterpillar/zzz.svg",
+    "🐱": "images/find-animal/cat.svg",
+    "🐶": "images/find-animal/dog.svg",
+    "🐰": "images/find-animal/rabbit.svg",
+    "🐧": "images/find-animal/penguin.svg",
+    "🔔": `${IMG_DIR}bell.svg`,
+    "🧻": `${IMG_DIR}roll-of-paper.svg`,
+    "🗑️": `${IMG_DIR}wastebasket.svg`,
+    "🍫": `${IMG_DIR}chocolate-bar.svg`,
+    "⚡": `${IMG_DIR}zap.svg`,
+    "🌟": `${IMG_DIR}glowing-star.svg`,
+    "❄️": `${IMG_DIR}snowflake.svg`,
+    "🖤": `${IMG_DIR}black-heart.svg`,
+    "🌶️": `${IMG_DIR}hot-pepper.svg`,
+    "🍥": `${IMG_DIR}fish-cake.svg`,
+    "✨": `${IMG_DIR}sparkles.svg`,
+    "💖": `${IMG_DIR}sparkling-heart.svg`,
+    "☁️": `${IMG_DIR}cloud.svg`,
+    "💨": `${IMG_DIR}dash.svg`,
+    "🌈": `${IMG_DIR}rainbow.svg`
+  };
+
   const ALL_KEYS = [
     "ice-hi", "ice-decorate", "ice-terrace", "ice-new-friends", "ice-napkin", "ice-all-combos",
     "ice-combo-classic", "ice-combo-steam", "ice-combo-soursweet", "ice-combo-sleepbounce", "ice-combo-bubblebounce", "ice-combo-rainbow",
@@ -86,8 +114,17 @@
       padding: 8px 13px; box-shadow: 0 4px 12px rgba(74,46,27,0.12);
       font-size: 19px; line-height: 1;
     }
-    .ic-star { opacity: 0.24; transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s; }
+    .ic-star { display: inline-flex; align-items: center; justify-content: center; opacity: 0.24; transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s; }
     .ic-star.on { opacity: 1; transform: scale(1.14); }
+    .ic-svg {
+      display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em;
+      object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none;
+    }
+    .ic-star .ic-svg { width: 1.05em; height: 1.05em; vertical-align: 0; }
+    .ic-pill .ic-svg { width: 1.25em; height: 1.25em; vertical-align: 0; flex-shrink: 0; }
+    .ic-rinse .ic-svg { width: 1.1em; height: 1.1em; vertical-align: 0; }
+    .ic-new-ice .ic-svg { width: 1.3em; height: 1.3em; vertical-align: 0; flex-shrink: 0; }
+    .ic-riser .ic-svg { display: block; width: 1.1em; height: 1.1em; vertical-align: 0; }
 
     .ic-pill {
       pointer-events: auto; border: none; border-radius: 999px;
@@ -757,6 +794,53 @@
   const later = (fn, ms) => { const id = setTimeout(() => alive && fn(), ms); timers.push(id); return id; };
   const every = (fn, ms) => { const id = setInterval(() => alive && fn(), ms); intervals.push(id); return id; };
 
+  const preloadedImgs = new Set();
+  const preloadUrls = urls => urls.forEach(u => {
+    if (!u || preloadedImgs.has(u)) return;
+    preloadedImgs.add(u);
+    const im = new Image(); im.src = u;
+  });
+  const imgTag = (src, fb, cls = "") =>
+    `<img class="ic-svg${cls ? " " + cls : ""}" src="${src}" data-fb="${fb}" alt="" draggable="false">`;
+  const bindImgFallback = el => {
+    if (!el) return;
+    el.querySelectorAll("img[data-fb]").forEach(im => {
+      const fallback = () => {
+        if (!im.parentNode) return;
+        im.onerror = null;
+        im.replaceWith(document.createTextNode(im.dataset.fb || ""));
+      };
+      im.onerror = fallback;
+      if (im.complete && im.naturalWidth === 0) fallback();
+    });
+  };
+  const setIcon = (el, src, fb, cls = "") => {
+    if (!el) return;
+    el.innerHTML = imgTag(src, fb, cls);
+    bindImgFallback(el);
+  };
+  const escHtml = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const EMOJI_RE = new RegExp(
+    Object.keys(EMOJI_SVG).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"),
+    "g"
+  );
+  const richHtml = text => {
+    const s = String(text);
+    let out = "", last = 0;
+    for (const m of s.matchAll(EMOJI_RE)) {
+      if (m.index > last) out += escHtml(s.slice(last, m.index));
+      out += imgTag(EMOJI_SVG[m[0]], m[0]);
+      last = m.index + m[0].length;
+    }
+    if (last < s.length) out += escHtml(s.slice(last));
+    return out;
+  };
+  const setRichText = (el, text) => {
+    if (!el) return;
+    el.innerHTML = richHtml(text);
+    bindImgFallback(el);
+  };
+
   function loadSaved() {
     try {
       const v = JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -992,8 +1076,9 @@
     const box = root.querySelector(".ic-stars");
     if (!box) return;
     box.innerHTML = COMBO_IDS.map(id =>
-      `<span class="ic-star${saved.combos.includes(id) ? " on" : ""}">⭐</span>`
+      `<span class="ic-star${saved.combos.includes(id) ? " on" : ""}">${imgTag(EMOJI_SVG["⭐"], "⭐")}</span>`
     ).join("");
+    bindImgFallback(box);
   }
 
   function renderServeIcons() {
@@ -1217,7 +1302,7 @@
     ov.className = "ic-station";
     ov.innerHTML = `
       <button class="ic-st-close" type="button" aria-label="Luk"><svg viewBox="0 0 24 24" width="46%" height="46%" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button>
-      <div class="ic-st-hint">${hints[stInfo.id]}</div>
+      <div class="ic-st-hint">${richHtml(hints[stInfo.id])}</div>
       <div class="ic-st-meter"><div class="ic-st-fill"></div></div>
       <div class="ic-st-stage">
         <div class="ic-st-stream"></div>
@@ -1226,6 +1311,7 @@
         <div class="ic-hotspot"></div>
       </div>
     `;
+    bindImgFallback(ov);
     const decorEl = root.querySelector(".ic-decor");
     const prevTag = decorEl.querySelector(".ic-decor-tag");
     if (prevTag) prevTag.classList.remove("show");
@@ -1285,13 +1371,13 @@
       toppings[stInfo.id] = true;
       renderIce(coneEl, 1);
       syncAllUI();
-      hintEl.textContent = stInfo.tag;
+      setRichText(hintEl, stInfo.tag);
       Game.sfx.right();
       Game.burstAt(coneEl, stInfo.ico);
 
       later(() => {
         const tag = root.querySelector(".ic-decor-tag");
-        if (tag) { tag.textContent = stInfo.tag; tag.classList.add("show"); later(() => tag.classList.remove("show"), 1800); }
+        if (tag) { setRichText(tag, stInfo.tag); tag.classList.add("show"); later(() => tag.classList.remove("show"), 1800); }
         closeStation();
       }, 950);
     }
@@ -1463,14 +1549,14 @@
   function showTag(pet, text) {
     const el = root.querySelector(`#ic-tag-${pet}`);
     if (!el) return;
-    el.textContent = text; el.classList.add("show");
+    setRichText(el, text); el.classList.add("show");
     clearTimeout(petTimers[pet].tag);
     petTimers[pet].tag = later(() => el.classList.remove("show"), 2800);
   }
   function showBanner(text) {
     const el = root.querySelector(".ic-banner");
     if (!el) return;
-    el.textContent = text; el.classList.add("show");
+    setRichText(el, text); el.classList.add("show");
     clearTimeout(petTimers.banner);
     petTimers.banner = later(() => el.classList.remove("show"), 3200);
   }
@@ -1579,7 +1665,9 @@
   function spawnRiser(petEl, symbol) {
     const fx = root.querySelector(".ic-fx");
     const r = petEl.getBoundingClientRect(), sr = root.querySelector(".ic-patio").getBoundingClientRect();
-    const el = document.createElement("div"); el.className = "ic-riser"; el.textContent = symbol;
+    const el = document.createElement("div"); el.className = "ic-riser";
+    if (EMOJI_SVG[symbol]) setIcon(el, EMOJI_SVG[symbol], symbol);
+    else el.textContent = symbol;
     el.style.left = (r.left - sr.left + r.width * (0.28 + Math.random() * 0.44)) + "px";
     el.style.top  = (r.top - sr.top + r.height * 0.25) + "px";
     el.style.setProperty("--dx", (Math.random() * 60 - 30) + "px");
@@ -1960,6 +2048,7 @@
     color: "#ffd6ec",
     start(r) {
       Game.preload(ALL_KEYS);
+      preloadUrls(Object.values(EMOJI_SVG));
       ["bg-counter.webp", "bg-beach.webp"].forEach(f => { const i = new Image(); i.src = `${IMG_DIR}${f}`; });
       BASES.forEach(b => {
         const i1 = new Image(); i1.src = `${IMG_DIR}base-${b.id}.webp`;
@@ -1991,9 +2080,9 @@
         <div class="ic">
           <div class="ic-top">
             <div class="ic-stars" aria-label="Hemmelige is-blandinger"></div>
-            <button class="ic-pill ic-btn-back" type="button" hidden aria-label="Tilbage til disken">🍦 Disk</button>
-            <button class="ic-pill ic-btn-swap" type="button" hidden aria-label="Skift venner">🔔 Venner</button>
-            <button class="ic-pill ic-btn-napkin" type="button" hidden aria-label="Tør snuder med serviet">🧻 Serviet</button>
+            <button class="ic-pill ic-btn-back" type="button" hidden aria-label="Tilbage til disken">${imgTag(EMOJI_SVG["🍦"], "🍦")} Disk</button>
+            <button class="ic-pill ic-btn-swap" type="button" hidden aria-label="Skift venner">${imgTag(EMOJI_SVG["🔔"], "🔔")} Venner</button>
+            <button class="ic-pill ic-btn-napkin" type="button" hidden aria-label="Tør snuder med serviet">${imgTag(EMOJI_SVG["🧻"], "🧻")} Serviet</button>
           </div>
 
           <!-- SCENE 1: COUNTER -->
@@ -2002,7 +2091,7 @@
             <div class="ic-counter">
               <div class="ic-bases">
                 ${BASES.map(b => `<button class="ic-base-btn" type="button" data-base="${b.id}" aria-label="${b.label}"><img src="${IMG_DIR}base-${b.id}.webp" alt="" draggable="false"></button>`).join("")}
-                <button class="ic-rinse hide" type="button" aria-label="Ryd isen">🗑️</button>
+                <button class="ic-rinse hide" type="button" aria-label="Ryd isen">${imgTag(EMOJI_SVG["🗑️"], "🗑️")}</button>
               </div>
               <div class="ic-preview-cone ic-shop-cone"></div>
               <button class="ic-next ic-to-decor hide" type="button" aria-label="Videre til pynt">
@@ -2042,12 +2131,13 @@
             <div class="ic-banner"></div>
             <div class="ic-row"></div>
             <div class="ic-cone empty" aria-label="Din is"></div>
-            <button class="ic-new-ice" type="button" aria-label="Lav ny is">🍦 Lav ny is!</button>
+            <button class="ic-new-ice" type="button" aria-label="Lav ny is">${imgTag(EMOJI_SVG["🍦"], "🍦")} Lav ny is!</button>
             <div class="ic-fx"></div>
           </div>
         </div>
       `;
       root = r.querySelector(".ic");
+      bindImgFallback(root);
       alignShelf();
       renderStars();
       buildShelves();

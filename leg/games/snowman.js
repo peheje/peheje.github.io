@@ -24,36 +24,36 @@
 
   // Step A: Decorate body (zoom on belly and arms) — 2 rows of 6 large buttons
   const BODY_DECOR = [
-    { id: "red", cat: "neck", icon: "🧣", text: "Et varmt halstørklæde!", sound: "snow-scarf" },
-    { id: "blue", cat: "neck", icon: "💙", text: "Et varmt halstørklæde!", sound: "snow-scarf" },
-    { id: "bow", cat: "neck", icon: "🎀", text: "En fin sløjfe!", sound: "snow-bow" },
-    { id: "pearls", cat: "neck", icon: "📿", text: "En fin perlekæde!", sound: "snow-pearls" },
-    { id: "dress", cat: "outfit", icon: "👗", text: "En fin kjole!", sound: "snow-dress" },
-    { id: "vest", cat: "outfit", icon: "🦺", text: "En flot julevest!", sound: "snow-vest" },
+    { id: "red", cat: "neck", icon: "🧣", img: "images/snowman/scarf.svg", text: "Et varmt halstørklæde!", sound: "snow-scarf" },
+    { id: "blue", cat: "neck", icon: "💙", img: "images/snowman/blue-heart.svg", text: "Et varmt halstørklæde!", sound: "snow-scarf" },
+    { id: "bow", cat: "neck", icon: "🎀", img: "images/vet-clinic/ribbon.svg", text: "En fin sløjfe!", sound: "snow-bow" },
+    { id: "pearls", cat: "neck", icon: "📿", img: "images/snowman/prayer-beads.svg", text: "En fin perlekæde!", sound: "snow-pearls" },
+    { id: "dress", cat: "outfit", icon: "👗", img: "images/snowman/dress.svg", text: "En fin kjole!", sound: "snow-dress" },
+    { id: "vest", cat: "outfit", icon: "🦺", img: "images/snowman/safety-vest.svg", text: "En flot julevest!", sound: "snow-vest" },
     null,
-    { id: "hearts", cat: "buttons", icon: "❤️", text: "Hjerteknapper på maven!", sound: "snow-hearts" },
-    { id: "branches", cat: "arms", icon: "🌿", text: "Arme af grene!", sound: "snow-branches" },
-    { id: "mittens", cat: "arms", icon: "🧤", text: "Varme juleluffer!", sound: "snow-mittens" },
-    { id: "broom", cat: "prop", icon: "🧹", text: "En fejekost!", sound: "snow-broom" },
-    { id: "candy-cane", cat: "prop", icon: "🍬", text: "En sød sukkerstok!", sound: "snow-candy-cane" },
-    { id: "lantern", cat: "prop", icon: "🏮", text: "En lanterne, der lyser!", sound: "snow-lantern" },
+    { id: "hearts", cat: "buttons", icon: "❤️", img: "images/vet-clinic/heart.svg", text: "Hjerteknapper på maven!", sound: "snow-hearts" },
+    { id: "branches", cat: "arms", icon: "🌿", img: "images/vet-clinic/herb.svg", text: "Arme af grene!", sound: "snow-branches" },
+    { id: "mittens", cat: "arms", icon: "🧤", img: "images/snowman/gloves.svg", text: "Varme juleluffer!", sound: "snow-mittens" },
+    { id: "broom", cat: "prop", icon: "🧹", img: "images/snowman/broom.svg", text: "En fejekost!", sound: "snow-broom" },
+    { id: "candy-cane", cat: "prop", icon: "🍬", img: "images/bakery/candy.svg", text: "En sød sukkerstok!", sound: "snow-candy-cane" },
+    { id: "lantern", cat: "prop", icon: "🏮", img: "images/snowman/red-paper-lantern.svg", text: "En lanterne, der lyser!", sound: "snow-lantern" },
   ];
 
   // Step B: Decorate head (close zoom on face and hat) — 2 rows of 6 large buttons
   const HEAD_DECOR = [
-    { id: "lashes", cat: "face", icon: "🥰", text: "Lange øjenvipper og røde kinder!", sound: "snow-lashes" },
-    { id: "glasses", cat: "glasses", icon: "👓", text: "Flotte briller!", sound: "snow-glasses" },
-    { id: "beard", cat: "face", icon: "🧔", text: "Et stort hvidt julemandsskæg!", sound: "snow-beard" },
-    { id: "carrot", cat: "nose", icon: "🥕", text: "En gulerodsnæse!", sound: "snow-carrot" },
-    { id: "rudolph", cat: "nose", icon: "🔴", text: "En rød næse, der lyser!", sound: "snow-rudolph" },
-    { id: "strawberry", cat: "nose", icon: "🍓", text: "Et jordbær til næse!", sound: "snow-strawberry" },
+    { id: "lashes", cat: "face", icon: "🥰", img: "images/snowman/smiling-face-with-hearts.svg", text: "Lange øjenvipper og røde kinder!", sound: "snow-lashes" },
+    { id: "glasses", cat: "glasses", icon: "👓", img: "images/snowman/glasses.svg", text: "Flotte briller!", sound: "snow-glasses" },
+    { id: "beard", cat: "face", icon: "🧔", img: "images/snowman/bearded-person.svg", text: "Et stort hvidt julemandsskæg!", sound: "snow-beard" },
+    { id: "carrot", cat: "nose", icon: "🥕", img: "images/memory-game/carrot.svg", text: "En gulerodsnæse!", sound: "snow-carrot" },
+    { id: "rudolph", cat: "nose", icon: "🔴", img: "images/snowman/red-circle.svg", text: "En rød næse, der lyser!", sound: "snow-rudolph" },
+    { id: "strawberry", cat: "nose", icon: "🍓", img: "images/memory-game/strawberry.svg", text: "Et jordbær til næse!", sound: "snow-strawberry" },
     null,
-    { id: "braids", cat: "hair", icon: "👱‍♀️", text: "Fine fletninger!", sound: "snow-braids" },
-    { id: "santa-hat", cat: "hat", icon: "🎅", text: "En nissehue! Glædelig jul!", sound: "snow-santa-hat" },
-    { id: "top-hat", cat: "hat", icon: "🎩", text: "En fin høj hat!", sound: "snow-top-hat" },
-    { id: "crown", cat: "hat", icon: "👑", text: "En guldkrone!", sound: "snow-crown" },
-    { id: "beanie", cat: "hat", icon: "🧶", text: "En varm strikhue!", sound: "snow-beanie" },
-    { id: "antlers", cat: "hat", icon: "🦌", text: "Et rensdyrgevir!", sound: "snow-antlers" },
+    { id: "braids", cat: "hair", icon: "👱‍♀️", img: "images/snowman/blond-woman.svg", text: "Fine fletninger!", sound: "snow-braids" },
+    { id: "santa-hat", cat: "hat", icon: "🎅", img: "images/snowman/santa-claus.svg", text: "En nissehue! Glædelig jul!", sound: "snow-santa-hat" },
+    { id: "top-hat", cat: "hat", icon: "🎩", img: "images/snowman/top-hat.svg", text: "En fin høj hat!", sound: "snow-top-hat" },
+    { id: "crown", cat: "hat", icon: "👑", img: "images/vet-clinic/crown.svg", text: "En guldkrone!", sound: "snow-crown" },
+    { id: "beanie", cat: "hat", icon: "🧶", img: "images/vet-clinic/yarn.svg", text: "En varm strikhue!", sound: "snow-beanie" },
+    { id: "antlers", cat: "hat", icon: "🦌", img: "images/find-animal/deer.svg", text: "Et rensdyrgevir!", sound: "snow-antlers" },
   ];
 
   const NEW_CHOICES = () => ({
@@ -62,15 +62,27 @@
   });
 
   const GIFT_ITEMS = [
-    { id: "sunglasses", icon: "🕶️", text: "Se lige! Solbriller til snemanden!", sound: "snow-gift-sunglasses" },
-    { id: "cocoa", icon: "☕", text: "Mmm! En kop varm kakao!", sound: "snow-gift-cocoa" },
+    { id: "sunglasses", icon: "🕶️", img: "images/snowman/sunglasses.svg", text: "Se lige! Solbriller til snemanden!", sound: "snow-gift-sunglasses" },
+    { id: "cocoa", icon: "☕", img: "images/snowman/hot-beverage.svg", text: "Mmm! En kop varm kakao!", sound: "snow-gift-cocoa" },
   ];
 
   const ICON = "☃️";
+  const UI_ICONS = {
+    check: { src: "images/snowman/check-mark-button.svg", fb: "✅" },
+    back: { src: "images/snowman/down-arrow.svg", fb: "⬇️" },
+    gift: { src: "images/snowman/wrapped-gift.svg", fb: "🎁" },
+    snow: { src: "images/snowman/cloud-with-snow.svg", fb: "🌨️" },
+    moon: { src: "images/caterpillar/crescent-moon.svg", fb: "🌙" },
+    sun: { src: "images/caterpillar/sun.svg", fb: "☀️" },
+    snowman: { src: "images/snowman/snowman.svg", fb: ICON },
+    snowmanWithoutSnow: { src: "images/snowman/snowman-without-snow.svg", fb: "⛄" },
+    confused: { src: "images/snowman/confused-face.svg", fb: "😕" }
+  };
 
   Game.css("css-snowman", `
     .sm{position:absolute;inset:0;overflow:hidden;background:linear-gradient(${DAY_TOP},${DAY_MID} 60%,${DAY_HORIZON})}
     .sm-cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+    .sm-img{display:block;width:1em;height:1em;flex:none;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
     .sm-wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(60px,14vh,140px);
       animation:sm-rock 1.8s ease-in-out infinite}
     @keyframes sm-rock{0%,100%{transform:rotate(-8deg) translateY(-6px)}50%{transform:rotate(8deg) translateY(6px)}}
@@ -121,6 +133,31 @@
   const later = (fn, ms) => timers.push(setTimeout(() => alive && fn(), ms));
   const $ = s => root.querySelector(s);
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const preloadedImgs = new Set();
+  const preloadUrls = urls => urls.forEach(u => {
+    if (!u || preloadedImgs.has(u)) return;
+    preloadedImgs.add(u);
+    const im = new Image(); im.src = u;
+  });
+  const imgTag = (src, fb, cls = "") =>
+    `<img class="sm-img${cls ? " " + cls : ""}" src="${src}" data-fb="${fb}" alt="" draggable="false">`;
+  const bindImgFallback = el => {
+    if (!el) return;
+    el.querySelectorAll("img[data-fb]").forEach(im => {
+      const fallback = () => {
+        if (!im.parentNode) return;
+        im.onerror = null;
+        im.replaceWith(document.createTextNode(im.dataset.fb || ""));
+      };
+      im.onerror = fallback;
+      if (im.complete && im.naturalWidth === 0) fallback();
+    });
+  };
+  const setIcon = (el, src, fb, cls = "") => {
+    if (!el) return;
+    el.innerHTML = imgTag(src, fb, cls);
+    bindImgFallback(el);
+  };
 
   /* ---------- Saved snowmen ---------- */
   function loadSaved() {
@@ -478,7 +515,8 @@
   function toggleDayNight() {
     isNight = !isNight;
     const b = $(".sm-nightbtn");
-    if (b) b.textContent = isNight ? "☀️" : "🌙";
+    const icon = isNight ? UI_ICONS.sun : UI_ICONS.moon;
+    if (b) setIcon(b, icon.src, icon.fb);
     bells(isNight ? [659.25, 783.99, 987.77, 1318.5] : [523.25, 659.25, 783.99, 1046.5], .1);
     Game.say(
       isNight ? "Godaften! Se alle julelysene i mørket!" : "Godmorgen i sneen!",
@@ -1108,7 +1146,9 @@
   /* ---------- Phases: Roll -> Decorate Body -> Decorate Head -> Party -> Garden ---------- */
   function showNextBtn(icon, visible, bounce = true) {
     const b = $(".sm-next");
-    b.textContent = icon; b.hidden = !visible;
+    const ui = Object.values(UI_ICONS).find(i => i.fb === icon);
+    if (ui) setIcon(b, ui.src, ui.fb); else b.textContent = icon;
+    b.hidden = !visible;
     b.classList.toggle("show", visible && bounce);
   }
 
@@ -1116,8 +1156,9 @@
     decorList = list;
     const box = $(".sm-decor");
     box.innerHTML = list.map((p, i) => p
-      ? `<button data-i="${i}" class="${choices[p.cat] === p.id ? "picked" : ""}" aria-label="${p.text}">${p.icon}</button>`
+      ? `<button data-i="${i}" class="${choices[p.cat] === p.id ? "picked" : ""}" aria-label="${p.text}">${imgTag(p.img, p.icon)}</button>`
       : `<i class="sm-break"></i>`).join("");
+    bindImgFallback(box);
     box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => pickDecor(decorList[+b.dataset.i])));
     box.hidden = false;
   }
@@ -1139,7 +1180,8 @@
     const b = $(".sm-giftbtn");
     if (!b) return;
     const item = GIFT_ITEMS.find(g => g.id === choices.gift);
-    b.textContent = item ? item.icon : "🎁";
+    if (item) setIcon(b, item.img, item.icon);
+    else setIcon(b, UI_ICONS.gift.src, UI_ICONS.gift.fb);
     b.classList.toggle("picked", Boolean(item));
     b.setAttribute("aria-label", item ? item.text : "Overraskelsesgave");
     b.hidden = !(phase === "body" || phase === "head" || phase === "party");
@@ -1818,6 +1860,12 @@
       alive = true; timers = []; textures = []; matCache = {}; lastTime = 0; pointerDown = false;
       isNight = false; nightBlend = 0; cloudAnim = null;
       saidHint = false; saidCenter = false; saidBig = false; snowSquall = 0; decorHop = 0; snowmanWobble = 0;
+      preloadUrls([
+        ...BODY_DECOR.filter(Boolean).map(p => p.img),
+        ...HEAD_DECOR.filter(Boolean).map(p => p.img),
+        ...GIFT_ITEMS.map(p => p.img),
+        ...Object.values(UI_ICONS).map(icon => icon.src)
+      ]);
       Game.preload([
         "snow-hi", "snow-hint", "snow-belly", "snow-head", "snow-center", "snow-big",
         "snow-body", "snow-head-decorate", "snow-scarf", "snow-bow", "snow-pearls",
@@ -1828,17 +1876,18 @@
         "snow-gift-sunglasses", "snow-gift-cocoa",
         "snow-snowing", "snow-night", "snow-day", "snow-alive", "snow-garden", "snow-tree", "snow-new", ...PRAISE
       ]);
-      rt.innerHTML = `<div class="sm"><canvas class="sm-cv"></canvas><div class="sm-wait">${ICON}</div>
+      rt.innerHTML = `<div class="sm"><canvas class="sm-cv"></canvas><div class="sm-wait">${imgTag(UI_ICONS.snowman.src, UI_ICONS.snowman.fb)}</div>
         <div class="sm-decor" hidden></div>
-        <button class="sm-back" hidden aria-label="Tilbage til kroppen">⬇️</button>
-        <button class="sm-next" hidden aria-label="Videre">✅</button>
+        <button class="sm-back" hidden aria-label="Tilbage til kroppen">${imgTag(UI_ICONS.back.src, UI_ICONS.back.fb)}</button>
+        <button class="sm-next" hidden aria-label="Videre">${imgTag(UI_ICONS.check.src, UI_ICONS.check.fb)}</button>
         <div class="sm-top">
-          <button class="sm-giftbtn" hidden aria-label="Overraskelsesgave">🎁</button>
-          <button class="sm-snowbtn" aria-label="Snesky">🌨️</button>
-          <button class="sm-nightbtn" aria-label="Julenat">🌙</button>
-          <button class="sm-gardenbtn" hidden aria-label="Se julehaven">⛄</button>
+          <button class="sm-giftbtn" hidden aria-label="Overraskelsesgave">${imgTag(UI_ICONS.gift.src, UI_ICONS.gift.fb)}</button>
+          <button class="sm-snowbtn" aria-label="Snesky">${imgTag(UI_ICONS.snow.src, UI_ICONS.snow.fb)}</button>
+          <button class="sm-nightbtn" aria-label="Julenat">${imgTag(UI_ICONS.moon.src, UI_ICONS.moon.fb)}</button>
+          <button class="sm-gardenbtn" hidden aria-label="Se julehaven">${imgTag(UI_ICONS.snowmanWithoutSnow.src, UI_ICONS.snowmanWithoutSnow.fb)}</button>
         </div></div>`;
       root = rt.querySelector(".sm"); cv = $(".sm-cv");
+      bindImgFallback(root);
 
       $(".sm-next").addEventListener("click", advance);
       $(".sm-back").addEventListener("click", () => { if (phase === "head") toDecorBody(false); });
@@ -1880,7 +1929,10 @@
         camPos.copy(camPosTarget); camLook.copy(camLookTarget);
         raf = requestAnimationFrame(loop);
       }, () => {
-        if (alive) { const v = $(".sm-wait"); if (v) { v.style.animation = "none"; v.textContent = "😕"; } }
+        if (alive) {
+          const v = $(".sm-wait");
+          if (v) { v.style.animation = "none"; setIcon(v, UI_ICONS.confused.src, UI_ICONS.confused.fb); }
+        }
       });
     },
     stop() {

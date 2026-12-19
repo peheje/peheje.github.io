@@ -31,12 +31,23 @@
     { id: "purple", label: "Lilla",   color: "#b89cf2", border: "#6b4fa8" },
   ];
 
+  const ICONS = {
+    seed: { src: `${IMG}seedling.svg`, fb: "🌱" },
+    water: { src: "images/car-wash/water.svg", fb: "💧" },
+    sun: { src: "images/caterpillar/sun.svg", fb: "☀️" },
+    brush: { src: "images/find-animal/ladybug.svg", fb: "🐞" },
+    bouquet: { src: `${IMG}bouquet.svg`, fb: "💐" },
+    moon: { src: "images/caterpillar/crescent-moon.svg", fb: "🌙" },
+    gift: { src: "images/snowman/wrapped-gift.svg", fb: "🎁" },
+    sparkles: { src: "images/ice-cream-shop/sparkles.svg", fb: "✨" },
+    lock: { src: `${IMG}lock.svg`, fb: "🔒" },
+  };
   const TOOLS = [
-    { id: "seed",    icon: "🌱", name: "Plant frø" },
-    { id: "water",   icon: "💧", name: "Vandkande" },
-    { id: "sun",     icon: "☀️", name: "Solskin" },
-    { id: "brush",   icon: "🐞", name: "Børst blade" },
-    { id: "bouquet", icon: "💐", name: "Pluk buket" },
+    { id: "seed",    icon: ICONS.seed, name: "Plant frø" },
+    { id: "water",   icon: ICONS.water, name: "Vandkande" },
+    { id: "sun",     icon: ICONS.sun, name: "Solskin" },
+    { id: "brush",   icon: ICONS.brush, name: "Børst blade" },
+    { id: "bouquet", icon: ICONS.bouquet, name: "Pluk buket" },
   ];
 
   Game.css("css-flower-garden", `
@@ -46,6 +57,7 @@
     .fg-bg-day{background-image:url("${IMG}bg-day.webp");opacity:1}
     .fg-bg-night{background-image:url("${IMG}bg-night.webp");opacity:0}
     .fg.night .fg-bg-night{opacity:1}
+    .fg-img{display:block;width:1em;height:1em;flex:none;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
 
     /* Gentle twinkling stars at night on top of the night background */
     .fg-sky{position:absolute;inset:0 0 42% 0;pointer-events:none;overflow:hidden}
@@ -181,10 +193,13 @@
     .fg-seed-btn{width:clamp(60px,8.5vh,76px);height:clamp(60px,8.5vh,76px);border-radius:20px;box-sizing:border-box;
       background:#fffdf6;border:3px solid #4a354a;box-shadow:0 4px 0 rgba(61,43,61,.22);
       display:flex;align-items:center;justify-content:center;padding:5px;position:relative;transition:transform .14s}
-    .fg-seed-btn img{width:100%;height:100%;object-fit:contain;display:block}
+    .fg-seed-btn > img{width:100%;height:100%;object-fit:contain;display:block}
+    .fg-lock{display:none;position:absolute;right:2px;bottom:2px;width:24px;height:24px;align-items:center;justify-content:center;
+      font-size:20px;line-height:1;pointer-events:none}
+    .fg-lock .fg-img{width:20px;height:20px}
     .fg-seed-btn.selected{background:#fff2b3;box-shadow:0 0 0 4px #ffd23f,0 4px 0 rgba(61,43,61,.22);transform:translateY(-5px) scale(1.06)}
     .fg-seed-btn.locked{opacity:.38;filter:grayscale(1);pointer-events:none}
-    .fg-seed-btn.locked::after{content:"🔒";position:absolute;font-size:20px}
+    .fg-seed-btn.locked .fg-lock{display:flex}
 
     /* Bottom toolbar */
     .fg-dock{position:relative;z-index:12;display:flex;justify-content:center;align-items:center;gap:clamp(10px,2vw,20px);
@@ -278,6 +293,31 @@
   let state, selectedTool, selectedSeed, selectedRibbon, basket, customer, critters = [], spoken = {};
   const later = (fn, ms) => timers.push(setTimeout(() => alive && fn(), ms));
   const $ = s => root && root.querySelector(s);
+  const preloadedImgs = new Set();
+  const preloadUrls = urls => urls.forEach(u => {
+    if (!u || preloadedImgs.has(u)) return;
+    preloadedImgs.add(u);
+    const im = new Image(); im.src = u;
+  });
+  const imgTag = (src, fb, cls = "") =>
+    `<img class="fg-img${cls ? " " + cls : ""}" src="${src}" data-fb="${fb}" alt="" draggable="false">`;
+  const bindImgFallback = el => {
+    if (!el) return;
+    el.querySelectorAll("img[data-fb]").forEach(im => {
+      const fallback = () => {
+        if (!im.parentNode) return;
+        im.onerror = null;
+        im.replaceWith(document.createTextNode(im.dataset.fb || ""));
+      };
+      im.onerror = fallback;
+      if (im.complete && im.naturalWidth === 0) fallback();
+    });
+  };
+  const setIcon = (el, icon, cls = "") => {
+    if (!el) return;
+    el.innerHTML = imgTag(icon.src, icon.fb, cls);
+    bindImgFallback(el);
+  };
 
   function defaultState() {
     return {
@@ -363,13 +403,13 @@
     } catch (e) {}
   }
 
-  function showEffect(el, ch) {
+  function showEffect(el, icon) {
     if (!el || reducedMotion()) return;
     const b = el.getBoundingClientRect();
     for (let i = 0; i < 4; i++) {
       const d = document.createElement("div");
       d.className = "fg-fx";
-      d.textContent = ch;
+      setIcon(d, icon);
       d.style.left = (b.left + b.width * (.25 + Math.random() * .5)) + "px";
       d.style.top = (b.top + b.height * (.15 + Math.random() * .25)) + "px";
       d.style.animationDelay = (i * .08) + "s";
@@ -498,7 +538,9 @@
     if (!tray.children.length) {
       tray.innerHTML = FLOWERS.map(s => `<button class="fg-seed-btn" data-type="${s.id}" aria-label="${s.name}">
         <img src="${IMG}${s.id}.webp" alt="${s.name}" draggable="false">
+        <span class="fg-lock" aria-hidden="true">${imgTag(ICONS.lock.src, ICONS.lock.fb)}</span>
       </button>`).join("");
+      bindImgFallback(tray);
       tray.querySelectorAll(".fg-seed-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           Game.sfx.click();
@@ -521,8 +563,9 @@
     const hasFlower = state.pots.some(p => p.stage === 3);
     if (!dock.children.length) {
       dock.innerHTML = TOOLS.map(v =>
-        `<button class="fg-tool" data-tool="${v.id}" aria-label="${v.name}">${v.icon}<span class="fg-tool-badge" hidden></span></button>`
+        `<button class="fg-tool" data-tool="${v.id}" aria-label="${v.name}">${imgTag(v.icon.src, v.icon.fb)}<span class="fg-tool-badge" hidden></span></button>`
       ).join("");
+      bindImgFallback(dock);
       dock.querySelectorAll(".fg-tool").forEach(btn => {
         btn.addEventListener("click", () => {
           Game.sfx.click();
@@ -550,13 +593,17 @@
   }
 
   function needIcon(b) {
-    return b === "seed" ? "🌱" : b === "water" ? "💧" : b === "sun" ? "☀️" : b === "brush" ? "🐞" : "";
+    return ICONS[b] || null;
   }
 
   function updatePot(el, p, grew) {
     el.classList.toggle("pickable", selectedTool === "bouquet" && p.stage === 3);
     const nEl = el.querySelector(".fg-need"), nIcon = needIcon(p.need);
-    if (nEl.textContent !== nIcon) nEl.textContent = nIcon;
+    const iconKey = nIcon ? nIcon.src : "";
+    if (nEl.dataset.icon !== iconKey) {
+      nEl.dataset.icon = iconKey;
+      if (nIcon) setIcon(nEl, nIcon); else nEl.textContent = "";
+    }
     nEl.hidden = !nIcon;
     const dustEl = el.querySelector(".fg-dust");
     dustEl.hidden = p.need !== "brush";
@@ -604,7 +651,7 @@
         p.need = "water";
         saveState();
         gardenSound("plant");
-        showEffect(el, "🌱");
+        showEffect(el, ICONS.seed);
         renderPots(idx); renderDock();
         if (!spoken.plant && !Game.isTalking()) {
           spoken.plant = true; Game.say("Flot! Giv nu frøet lidt vand.", null, "fg-plant");
@@ -619,7 +666,7 @@
 
     if (selectedTool === "water") {
       gardenSound("water");
-      showEffect(el, "💧");
+      showEffect(el, ICONS.water);
       if (p.stage === 1 && p.need === "water") {
         p.stage = 2;
         // About 1 in 3 buds gets dusty leaves to brush off, otherwise straight to sunshine
@@ -637,7 +684,7 @@
 
     if (selectedTool === "brush") {
       gardenSound("brush");
-      showEffect(el, "✨");
+      showEffect(el, ICONS.sparkles);
       if (p.need === "brush") {
         p.need = "sun";
         saveState();
@@ -651,7 +698,7 @@
 
     if (selectedTool === "sun") {
       gardenSound("sun");
-      showEffect(el, "☀️");
+      showEffect(el, ICONS.sun);
       if (p.stage === 2 && p.need === "sun") {
         p.stage = 3;
         p.need = null;
@@ -827,7 +874,7 @@
     saveState();
     root.classList.toggle("night", state.night);
     const b = $(".fg-night-btn");
-    if (b) b.textContent = state.night ? "☀️" : "🌙";
+    if (b) setIcon(b, state.night ? ICONS.sun : ICONS.moon);
     Game.sfx.click();
     if (!Game.isTalking()) {
       Game.say(state.night ? "Godnat, lille have. Nu lyser lygten!" : "Godmorgen, lille have!", null, state.night ? "fg-night" : "fg-day");
@@ -850,6 +897,7 @@
         };
       }
 
+      preloadUrls(Object.values(ICONS).map(icon => icon.src));
       Game.preload([
         "fg-hi", "fg-plant", "fg-water", "fg-sun", "fg-brush", "fg-flower", "fg-butterfly",
         "fg-customer-rabbit", "fg-customer-hedgehog", "fg-customer-bear", "fg-pick", "fg-ribbon",
@@ -859,6 +907,7 @@
       const starHtml = Array.from({ length: 18 }, (_, i) =>
         `<span class="fg-star-dot" style="left:${(i * 19 + 7) % 94}%;top:${(i * 23 + 5) % 52}%;animation-delay:${(i * .35).toFixed(2)}s"></span>`
       ).join("");
+      const nightIcon = state.night ? ICONS.sun : ICONS.moon;
 
       rt.innerHTML = `<div class="fg${state.night ? " night" : ""}">
         <div class="fg-bg-day"></div>
@@ -867,8 +916,8 @@
           <div class="fg-stars">${starHtml}</div>
         </div>
         <div class="fg-top">
-          <div class="fg-counter" aria-label="Buketter">💐 <b>${state.bouquets}</b></div>
-          <button class="fg-night-btn" aria-label="Dag og nat">${state.night ? "☀️" : "🌙"}</button>
+          <div class="fg-counter" aria-label="Buketter">${imgTag(ICONS.bouquet.src, ICONS.bouquet.fb)} <b>${state.bouquets}</b></div>
+          <button class="fg-night-btn" aria-label="Dag og nat">${imgTag(nightIcon.src, nightIcon.fb)}</button>
         </div>
         <div class="fg-scene">
           <div class="fg-decor mushroom-house" hidden><img src="${IMG}mushroom-house.webp" alt="" draggable="false"></div>
@@ -890,12 +939,13 @@
               <div class="fg-bouquet-view"></div>
             </div>
             <div class="fg-ribbon-row"></div>
-            <button class="fg-give-btn" aria-label="Giv buket">🎁</button>
+            <button class="fg-give-btn" aria-label="Giv buket">${imgTag(ICONS.gift.src, ICONS.gift.fb)}</button>
           </div>
         </div>
       </div>`;
 
       root = rt.querySelector(".fg");
+      bindImgFallback(root);
       $(".fg-night-btn").addEventListener("click", toggleDayNight);
       $(".fg-give-btn").addEventListener("click", giveBouquet);
       // Interactive garden props: birdbath, mushroom house, and lantern react with sound, motion, and sparkles

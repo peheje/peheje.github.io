@@ -15,7 +15,30 @@
     { k: "black", name: "sort", c: "#2b2b2b", key: "paint-black" },
     { k: "white", name: "hvid", c: "#ffffff", key: "paint-white" },
   ];
-  const STAMPS = ["⭐", "❤️", "🌸", "☀️", "🦋", "🐞"];
+  const STAMPS = [
+    { emoji: "⭐", img: "images/memory-game/star.svg" },
+    { emoji: "❤️", img: "images/vet-clinic/heart.svg" },
+    { emoji: "🌸", img: "images/caterpillar/cherry-blossom.svg" },
+    { emoji: "☀️", img: "images/caterpillar/sun.svg" },
+    { emoji: "🦋", img: "images/find-animal/butterfly.svg" },
+    { emoji: "🐞", img: "images/find-animal/ladybug.svg" },
+  ];
+  const UI_ICONS = {
+    brush: { emoji: "🖌️", img: "images/paint/paintbrush.svg" },
+    rainbow: { emoji: "🌈", img: "images/ice-cream-shop/rainbow.svg" },
+    glitter: { emoji: "✨", img: "images/ice-cream-shop/sparkles.svg" },
+    moon: { emoji: "🌙", img: "images/caterpillar/crescent-moon.svg" },
+    sun: { emoji: "☀️", img: "images/caterpillar/sun.svg" },
+    sponge: { emoji: "🧽", img: "images/car-wash/sponge.svg" },
+    gallery: { emoji: "🖼️", img: "images/paint/framed-picture.svg" },
+    music: { emoji: "🎵", img: "images/paint/musical-note.svg" },
+    muted: { emoji: "🔇", img: "images/paint/muted-speaker.svg" },
+    speaker: { emoji: "🔊", img: "images/memory-game/speaker.svg" },
+    droplets: { emoji: "💦", img: "images/soda-maker/sweat-droplets.svg" },
+    dice: { emoji: "🎲", img: "images/paint/game-die.svg" },
+    palette: { emoji: "🎨", img: "images/paint/artist-palette.svg" },
+    check: { emoji: "✓", img: "images/paint/check-mark.svg" },
+  };
   const OUTLINES = [
     { k: "fish", name: "en fisk" },
     { k: "house", name: "et hus" },
@@ -248,6 +271,7 @@
       --sz:clamp(48px,min(7.6vh,15vw),76px);
       padding:max(8px,env(safe-area-inset-top,0px)) max(8px,env(safe-area-inset-right,0px)) max(8px,env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));
       background:linear-gradient(160deg,#e9f5ff,#f4ecff 55%,#fff1e4);font-family:var(--display)}
+    .pt-img{display:block;width:1em;height:1em;flex:none;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
     .pt-wrap{position:relative;flex:1;min-width:0;min-height:0;border-radius:clamp(14px,2.6vh,26px);overflow:hidden;background:${PAPER};
       box-shadow:0 6px 0 rgba(31,58,95,.16),inset 0 0 0 2px rgba(31,58,95,.08);touch-action:none;transition:background .35s}
     .pt-wrap.night{background:radial-gradient(ellipse at 50% 0%,#263a70 0%,#162244 65%,#0e1630 100%);
@@ -319,8 +343,8 @@
     }
     .pt-wipe{position:absolute;inset:0;z-index:5;background:${PAPER};will-change:transform;
       box-shadow:-16px 0 26px rgba(31,58,95,.2)}
-    .pt-wipe::after{content:"🧽";position:absolute;right:0;top:50%;transform:translate(52%,-50%) rotate(-12deg);font-size:clamp(48px,10vh,96px)}
-    .pt-wipe::before{content:"💦";position:absolute;right:6%;top:16%;font-size:clamp(28px,6vh,56px)}
+    .pt-wipe-sponge{position:absolute;right:0;top:50%;width:clamp(48px,10vh,96px);height:clamp(48px,10vh,96px);transform:translate(52%,-50%) rotate(-12deg)}
+    .pt-wipe-water{position:absolute;right:6%;top:16%;width:clamp(28px,6vh,56px);height:clamp(28px,6vh,56px)}
     .pt-picker{position:absolute;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;
       padding:max(14px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) max(14px,env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));
       background:rgba(31,58,95,.24)}
@@ -384,6 +408,43 @@
   const levelCache = new Map();
   const q = s => root.querySelector(s);
   const later = (fn, ms) => { const id = setTimeout(() => { if (alive) fn(); }, ms); timers.push(id); return id; };
+  const imgCache = new Map();
+  function preloadImg(src) {
+    if (!src) return null;
+    let entry = imgCache.get(src);
+    if (entry) return entry;
+    const im = new Image();
+    entry = { im, ok: false, err: false };
+    imgCache.set(src, entry);
+    im.onload = () => { entry.ok = true; };
+    im.onerror = () => { entry.err = true; };
+    im.src = src;
+    if (im.complete && im.naturalWidth > 0) entry.ok = true;
+    return entry;
+  }
+  const preloadUrls = urls => urls.forEach(url => preloadImg(url));
+  const imgTag = (src, fb, cls = "") =>
+    `<img class="pt-img${cls ? " " + cls : ""}" src="${src}" data-fb="${fb}" alt="" draggable="false">`;
+  const bindImgFallback = el => {
+    if (!el) return;
+    el.querySelectorAll("img[data-fb]").forEach(im => {
+      const fallback = () => {
+        if (!im.parentNode) return;
+        im.onerror = null;
+        im.replaceWith(document.createTextNode(im.dataset.fb || ""));
+      };
+      im.onerror = fallback;
+      if (im.complete && im.naturalWidth === 0) fallback();
+    });
+  };
+  const setIcon = (el, icon, cls = "") => {
+    if (!el || !icon) return;
+    const key = icon.img + "|" + icon.emoji;
+    if (el.dataset.icon === key && el.firstChild) return;
+    el.dataset.icon = key;
+    el.innerHTML = imgTag(icon.img, icon.emoji, cls);
+    bindImgFallback(el);
+  };
 
   /* ---------- Colors and soft edges ---------- */
   const hex2rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
@@ -563,13 +624,17 @@
     // thin/thick applies to stamps as well: small or large
     const size = thick ? Math.max(64, m * (.13 + Math.random() * .05)) : Math.max(40, m * (.065 + Math.random() * .025));
     const rot = Math.random() * .5 - .25;
-    const emoji = stamp;
+    const entry = preloadImg(stamp.img);
     canvases().forEach(g => {
       g.save();
       g.translate(x, y); g.rotate(rot);
-      g.textAlign = "center"; g.textBaseline = "middle";
-      g.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-      g.fillText(emoji, 0, 0);
+      if (entry && entry.ok && !entry.err && entry.im.naturalWidth > 0) {
+        g.drawImage(entry.im, -size / 2, -size / 2, size, size);
+      } else {
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+        g.fillText(stamp.emoji, 0, 0);
+      }
       g.restore();
     });
     dirty = true;
@@ -702,12 +767,18 @@
       const k = b.dataset.tool;
       if (k === "thin" || k === "thick") {
         b.classList.toggle("on", thick === (k === "thick"));
-        const emo = tool === "stamp" ? stamp : tool === "glitter" ? "✨" : "";
-        const want = emo ? `<span class="pt-mini">${emo}</span>` : `<i class="pt-dot"></i>`;
-        if (b.innerHTML !== want) b.innerHTML = want;
+        const icon = tool === "stamp" ? stamp : tool === "glitter" ? UI_ICONS.glitter : null;
+        if (icon) {
+          let mini = b.querySelector(".pt-mini");
+          if (!mini) {
+            b.innerHTML = '<span class="pt-mini"></span>';
+            mini = b.querySelector(".pt-mini");
+          }
+          setIcon(mini, icon);
+        } else if (!b.querySelector(".pt-dot")) b.innerHTML = '<i class="pt-dot"></i>';
       }
       else if (k === "coloring") b.classList.toggle("on", !!outlineKey);
-      else if (k === "stamp") { b.classList.toggle("on", tool === "stamp"); b.textContent = stamp; }
+      else if (k === "stamp") { b.classList.toggle("on", tool === "stamp"); setIcon(b, stamp); }
       else b.classList.toggle("on", tool === k);
     });
     root.querySelectorAll(".pt-color").forEach(b => b.classList.toggle("on", b.dataset.c === color));
@@ -719,13 +790,14 @@
   function styleCursor() {
     const c = q(".pt-cur");
     if (!c) return;
-    const emo = tool === "stamp" ? stamp : tool === "glitter" ? "✨" : "";
-    c.classList.toggle("emo", !!emo);
-    c.textContent = emo;
-    const d = emo ? (thick ? 44 : 30) : Math.max(10, brushWidth());
+    const icon = tool === "stamp" ? stamp : tool === "glitter" ? UI_ICONS.glitter : null;
+    c.classList.toggle("emo", !!icon);
+    if (icon) setIcon(c, icon);
+    else if (c.dataset.icon) { c.textContent = ""; delete c.dataset.icon; }
+    const d = icon ? (thick ? 44 : 30) : Math.max(10, brushWidth());
     c.style.width = c.style.height = d + "px";
-    c.style.fontSize = emo ? (thick ? "36px" : "22px") : "";
-    c.style.background = emo ? "" : tool === "rainbow"
+    c.style.fontSize = icon ? (thick ? "36px" : "22px") : "";
+    c.style.background = icon ? "" : tool === "rainbow"
       ? "conic-gradient(#ff5252,#ffd21f,#43c463,#3d8bfd,#a566ff,#ff5252)" : color;
   }
   function hover(e) {
@@ -755,7 +827,7 @@
       nightPaper = !nightPaper;
       wrap.classList.toggle("night", nightPaper);
       const btn = q('.pt-tool[data-tool="paper"]');
-      if (btn) { btn.textContent = nightPaper ? "☀️" : "🌙"; btn.classList.toggle("on", nightPaper); }
+      if (btn) { setIcon(btn, nightPaper ? UI_ICONS.sun : UI_ICONS.moon); btn.classList.toggle("on", nightPaper); }
       Game.tone(nightPaper ? [440, 554, 659] : [523, 659, 784], .07);
       return;
     }
@@ -780,7 +852,8 @@
     const p = q(".pt-picker");
     if (kind === "stamp") {
       p.innerHTML = `<div class="pt-sheet"><button class="pt-close" aria-label="Luk"><svg viewBox="0 0 24 24" width="48%" height="48%" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button>
-        <div class="pt-sheet-in">${STAMPS.map((s, i) => `<button class="pt-pick" data-i="${i}" aria-label="Stempel">${s}</button>`).join("")}</div></div>`;
+        <div class="pt-sheet-in">${STAMPS.map((s, i) => `<button class="pt-pick" data-i="${i}" aria-label="Stempel">${imgTag(s.img, s.emoji)}</button>`).join("")}</div></div>`;
+      bindImgFallback(p);
       p.querySelectorAll(".pt-pick").forEach(b => b.onclick = () => {
         stamp = STAMPS[+b.dataset.i];
         tool = "stamp";
@@ -794,9 +867,10 @@
       Game.say("Stempler! Tryk på lærredet!", null, "paint-stamp");
     } else {
       p.innerHTML = `<div class="pt-sheet"><button class="pt-close" aria-label="Luk"><svg viewBox="0 0 24 24" width="48%" height="48%" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button>
-        <button class="pt-dice" aria-label="Vælg en tilfældig tegning">🎲<span>Overrask mig</span></button>
+        <button class="pt-dice" aria-label="Vælg en tilfældig tegning">${imgTag(UI_ICONS.dice.img, UI_ICONS.dice.emoji)}<span>Overrask mig</span></button>
         <div class="pt-sheet-in">${OUTLINES.map(o => `<button class="pt-pick" data-k="${o.k}" aria-label="${o.name}">
           <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${outlineArt(o.k)}</svg></button>`).join("")}</div></div>`;
+      bindImgFallback(p);
       p.querySelectorAll(".pt-pick").forEach(b => b.onclick = () => {
         chooseOutline(b.dataset.k);
         closePicker();
@@ -981,7 +1055,8 @@
     g.innerHTML = `<h2>Mine tegninger</h2><button class="pt-close" aria-label="Luk"><svg viewBox="0 0 24 24" width="48%" height="48%" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button>
       <div class="pt-grid">${gallery.length
         ? gallery.map((d, i) => `<button class="pt-card" data-i="${i}" aria-label="Tegning"><img src="${d}" alt=""></button>`).join("")
-        : `<div class="pt-empty">🎨</div>`}</div>`;
+        : `<div class="pt-empty">${imgTag(UI_ICONS.palette.img, UI_ICONS.palette.emoji)}</div>`}</div>`;
+    bindImgFallback(g);
     g.querySelector(".pt-close").onclick = closeGallery;
     g.querySelectorAll(".pt-card").forEach(c => c.onclick = () => showBig(+c.dataset.i));
     if (gallery.length) Game.say("Her er dine tegninger!", null, "paint-gallery");
@@ -1002,8 +1077,8 @@
     const saved = { color, stamp, tool };
     color = "#ffd21f";
     for (let i = 0; i < 8; i++) sparkleAt(W * (.2 + i * .08), H * (.68 + (i % 2) * .04), 8);
-    stamp = "⭐"; stampAt(W * .25, H * .86);
-    stamp = "🦋"; stampAt(W * .7, H * .84);
+    stamp = STAMPS[0]; stampAt(W * .25, H * .86);
+    stamp = STAMPS[4]; stampAt(W * .7, H * .84);
     ({ color, stamp, tool } = saved);
     renderAll();
     dirty = false;
@@ -1027,6 +1102,7 @@
   Game.register({
     id: "paint", name: "Mal", icon: "🎨", color: "#a8e6dc",
     start(r) {
+      preloadUrls([...STAMPS.map(s => s.img), ...Object.values(UI_ICONS).map(icon => icon.img)]);
       Game.preload(["paint-hi", "paint-choose", "paint-brush", "paint-rainbow", "paint-glitter", "paint-stamp",
         "paint-coloring", "paint-new-ask", "paint-new-ready", "paint-gallery", "paint-empty", "paint-nice", "paint-brown", "paint-black", "paint-white",
         ...COLORS.map(c => c.key)]);
@@ -1038,28 +1114,28 @@
         <div class="pt-wrap">
           <canvas class="pt-canvas" aria-label="Tegning"></canvas>
           <div class="pt-outline" aria-hidden="true"></div>
-          <button class="pt-mus" aria-label="Musik og lydstyrke">🎵</button>
+          <button class="pt-mus" aria-label="Musik og lydstyrke">${imgTag(UI_ICONS.music.img, UI_ICONS.music.emoji)}</button>
           <div class="pt-mus-pop" hidden>
-            <button class="pt-mus-ico" aria-label="Musik til og fra">🔇</button>
+            <button class="pt-mus-ico" aria-label="Musik til og fra">${imgTag(UI_ICONS.muted.img, UI_ICONS.muted.emoji)}</button>
             <input class="pt-mus-rng" type="range" min="0" max="100" step="5" value="100" aria-label="Musikstyrke">
           </div>
           <div class="pt-cur" hidden></div>
-          <div class="pt-confirm" hidden><button class="pt-yes" aria-label="Ja, lav en ny tegning">✓</button></div>
-          <div class="pt-wipe" hidden></div>
+          <div class="pt-confirm" hidden><button class="pt-yes" aria-label="Ja, lav en ny tegning">${imgTag(UI_ICONS.check.img, UI_ICONS.check.emoji)}</button></div>
+          <div class="pt-wipe" hidden>${imgTag(UI_ICONS.sponge.img, UI_ICONS.sponge.emoji, "pt-wipe-sponge")}${imgTag(UI_ICONS.droplets.img, UI_ICONS.droplets.emoji, "pt-wipe-water")}</div>
         </div>
         <div class="pt-rail">
           <div class="pt-colors">${COLORS.map(c => `<button class="pt-color" data-c="${c.c}" style="background:${c.c}" aria-label="${c.name}"></button>`).join("")}</div>
           <div class="pt-tools">
-            <button class="pt-tool" data-tool="brush" aria-label="Pensel">🖌️</button>
-            <button class="pt-tool" data-tool="rainbow" aria-label="Regnbue-pensel">🌈</button>
-            <button class="pt-tool" data-tool="glitter" aria-label="Glimmer">✨</button>
-            <button class="pt-tool" data-tool="stamp" aria-label="Stempel">${stamp}</button>
+            <button class="pt-tool" data-tool="brush" aria-label="Pensel">${imgTag(UI_ICONS.brush.img, UI_ICONS.brush.emoji)}</button>
+            <button class="pt-tool" data-tool="rainbow" aria-label="Regnbue-pensel">${imgTag(UI_ICONS.rainbow.img, UI_ICONS.rainbow.emoji)}</button>
+            <button class="pt-tool" data-tool="glitter" aria-label="Glimmer">${imgTag(UI_ICONS.glitter.img, UI_ICONS.glitter.emoji)}</button>
+            <button class="pt-tool" data-tool="stamp" aria-label="Stempel">${imgTag(stamp.img, stamp.emoji)}</button>
             <button class="pt-tool" data-tool="coloring" aria-label="Malebog"><svg viewBox="150 120 565 360" aria-hidden="true">${ART.fish}</svg></button>
-            <button class="pt-tool" data-tool="paper" aria-label="Nat-papir">🌙</button>
+            <button class="pt-tool" data-tool="paper" aria-label="Nat-papir">${imgTag(UI_ICONS.moon.img, UI_ICONS.moon.emoji)}</button>
             <button class="pt-tool" data-tool="thin" aria-label="Tynd pensel / små stempler"><i class="pt-dot"></i></button>
             <button class="pt-tool" data-tool="thick" aria-label="Tyk pensel / store stempler"><i class="pt-dot"></i></button>
-            <button class="pt-tool" data-tool="new" aria-label="Ny tegning">🧽</button>
-            <button class="pt-tool" data-tool="gallery" aria-label="Galleri">🖼️</button>
+            <button class="pt-tool" data-tool="new" aria-label="Ny tegning">${imgTag(UI_ICONS.sponge.img, UI_ICONS.sponge.emoji)}</button>
+            <button class="pt-tool" data-tool="gallery" aria-label="Galleri">${imgTag(UI_ICONS.gallery.img, UI_ICONS.gallery.emoji)}</button>
           </div>
         </div>
         <div class="pt-picker" hidden></div>
@@ -1068,6 +1144,7 @@
       </div>`;
 
       root = r.querySelector(".pt");
+      bindImgFallback(root);
       wrap = q(".pt-wrap");
       canvas = q(".pt-canvas");
       ctx = canvas.getContext("2d");
@@ -1094,9 +1171,9 @@
       const syncMus = () => {
         const vol = Game.music ? Game.music.getVolume() : 1;
         const off = Game.music && Game.music.isMuted();
-        musBtn.textContent = off ? "🔇" : "🎵";
+        setIcon(musBtn, off ? UI_ICONS.muted : UI_ICONS.music);
         musBtn.classList.toggle("off", !!off);
-        musIco.textContent = off ? "🔇" : "🔊";
+        setIcon(musIco, off ? UI_ICONS.muted : UI_ICONS.speaker);
         musRng.value = String(Math.round((off ? 0 : vol) * 100));
       };
       syncMus();

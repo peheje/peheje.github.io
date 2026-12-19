@@ -34,11 +34,11 @@
   const SAVE_MUSIC = "lk-glider-music";
   const WINDMILL_ICON = `<svg viewBox="0 0 24 24" width="1em" height="1em" style="display:block"><path d="M12 12 9 3.5a3 3 0 0 1 5.5 0Z" fill="#ffe07a" stroke="#3d2b3d" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 12 20.5 9a3 3 0 0 1 0 5.5Z" fill="#7cc8f2" stroke="#3d2b3d" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 12 15 20.5a3 3 0 0 1-5.5 0Z" fill="#ff8a7a" stroke="#3d2b3d" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 12 3.5 15a3 3 0 0 1 0-5.5Z" fill="#9ee39a" stroke="#3d2b3d" stroke-width="1.3" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.2" fill="#8b5e4a" stroke="#3d2b3d" stroke-width="1.2"/></svg>`;
   const LANDMARK_DEFS = [
-    { id: "lighthouse", icon: "🗼", color: "#ff8a7a", req: 10,  x: 52,   z: 118, radius: 28, newKey: "glide-new-lighthouse", newText: "Se! Der er kommet et fyrtårn på øen!",        landKey: "glide-at-lighthouse", landText: "Hej fyrtårn! Se hvordan lyset drejer rundt!", emoji: "✨⭐🌊✨⭐" },
-    { id: "campfire",   icon: "🔥", color: "#ffb877", req: 25,  x: -50,  z: 58,  radius: 28, newKey: "glide-new-campfire",   newText: "Se! Der er kommet et lejrbål på øen!",        landKey: "glide-at-campfire",   landText: "Hej lejrbål! Her er dejligt varmt!",          emoji: "🔥✨⭐🔥✨" },
-    { id: "windmill",   icon: WINDMILL_ICON, color: "#9ee39a", req: 45,  x: 75,   z: 57,  radius: 28, newKey: "glide-new-windmill",   newText: "Se! Der er kommet en vindmølle på bakken!",   landKey: "glide-at-windmill",   landText: "Hej vindmølle! Se hvor hurtigt den drejer!",  emoji: "🌬️✨🌼⭐✨" },
-    { id: "balloon",    icon: "🎈", color: "#f59ac8", req: 70,  x: 76,   z: -80, radius: 28, newKey: "glide-new-balloon",    newText: "Se! Der er kommet en stor luftballon på øen!", landKey: "glide-at-balloon",    landText: "Hej luftballon! Den hopper af glæde!",        emoji: "🎈✨⭐🎈✨" },
-    { id: "sailboat",   icon: "⛵", color: "#7cc8f2", req: 100, x: -128, z: 52,  radius: 30, newKey: "glide-new-sailboat",   newText: "Se! Der er kommet en sejlbåd ved stranden!",  landKey: "glide-at-sailboat",   landText: "Hej sejlbåd! God vind på vandet!",            emoji: "⛵💧✨⭐🌊" }
+    { id: "lighthouse", icon: { src: "images/glider/tokyo-tower.svg", fb: "🗼" }, color: "#ff8a7a", req: 10,  x: 52,   z: 118, radius: 28, newKey: "glide-new-lighthouse", newText: "Se! Der er kommet et fyrtårn på øen!",        landKey: "glide-at-lighthouse", landText: "Hej fyrtårn! Se hvordan lyset drejer rundt!", emoji: "✨⭐🌊✨⭐" },
+    { id: "campfire",   icon: { src: "images/pottery-wheel/fire.svg", fb: "🔥" }, color: "#ffb877", req: 25,  x: -50,  z: 58,  radius: 28, newKey: "glide-new-campfire",   newText: "Se! Der er kommet et lejrbål på øen!",        landKey: "glide-at-campfire",   landText: "Hej lejrbål! Her er dejligt varmt!",          emoji: "🔥✨⭐🔥✨" },
+    { id: "windmill",   icon: { html: WINDMILL_ICON }, color: "#9ee39a", req: 45,  x: 75,   z: 57,  radius: 28, newKey: "glide-new-windmill",   newText: "Se! Der er kommet en vindmølle på bakken!",   landKey: "glide-at-windmill",   landText: "Hej vindmølle! Se hvor hurtigt den drejer!",  emoji: "🌬️✨🌼⭐✨" },
+    { id: "balloon",    icon: { src: "images/balloon-pop/balloon.svg", fb: "🎈" }, color: "#f59ac8", req: 70,  x: 76,   z: -80, radius: 28, newKey: "glide-new-balloon",    newText: "Se! Der er kommet en stor luftballon på øen!", landKey: "glide-at-balloon",    landText: "Hej luftballon! Den hopper af glæde!",        emoji: "🎈✨⭐🎈✨" },
+    { id: "sailboat",   icon: { src: "images/memory-game/boat.svg", fb: "⛵" }, color: "#7cc8f2", req: 100, x: -128, z: 52,  radius: 30, newKey: "glide-new-sailboat",   newText: "Se! Der er kommet en sejlbåd ved stranden!",  landKey: "glide-at-sailboat",   landText: "Hej sejlbåd! God vind på vandet!",            emoji: "⛵💧✨⭐🌊" }
   ];
   // 10 locations across all 4 islands that the rainbow sky ring hops between
   const RING_SPOTS = [
@@ -49,10 +49,20 @@
   const reducedMotion = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 
   const FOX_ICON = "🦊";
+  const UI_ICONS = {
+    fox: { src: "images/find-animal/fox.svg", fb: FOX_ICON },
+    star: { src: "images/memory-game/star.svg", fb: "⭐" },
+    rainbow: { src: "images/ice-cream-shop/rainbow.svg", fb: "🌈" },
+    music: { src: "images/glider/musical-note.svg", fb: "🎵" },
+    muted: { src: "images/glider/muted-speaker.svg", fb: "🔇" },
+    whirlwind: { src: "images/soda-maker/cyclone.svg", fb: "🌀" },
+    confused: { src: "images/pottery-wheel/confused-face.svg", fb: "😕" }
+  };
 
   Game.css("css-glider", `
     .gl{position:absolute;inset:0;overflow:hidden;background:linear-gradient(#7cb8ee,#ffe4c8)}
     .gl-cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+    .gl-img{display:block;width:1em;height:1em;flex:none;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
     .gl-wait{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;
       background:linear-gradient(#7cb8ee,#ffe4c8);transition:opacity .28s ease-out}
     .gl-wait.done{opacity:0;pointer-events:none}
@@ -72,7 +82,7 @@
     .gl-btn,.gl-music,.gl-stamps,.gl-compass{padding:0;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif}
     .gl-btn:active{transform:translateX(-50%) translateY(4px)}
     @keyframes gl-hop{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.1)}}
-    .gl-stars{position:absolute;top:calc(2vh + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));
+    .gl-stars{position:absolute;top:calc(2vh + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:.25em;
       padding:8px 18px;border-radius:40px;background:rgba(255,250,240,.84);box-shadow:0 4px 0 rgba(61,43,61,.2);
       font:700 clamp(24px,4.2vh,38px)/1.1 var(--display,system-ui);color:#7a5200;pointer-events:none}
     .gl-stars.pop{animation:gl-pop .5s ease-out}
@@ -89,7 +99,9 @@
       background:rgba(255,255,255,.55);opacity:.3;filter:grayscale(1);transition:transform .3s ease-out,opacity .3s,filter .3s}
     .gl-stamp.new{opacity:1;filter:none;background:#fff7d6;box-shadow:0 0 0 3px #ffd23f;animation:gl-pulse 1.5s ease-in-out infinite}
     .gl-stamp.found{opacity:1;filter:none;background:var(--gl-c,#ffe07a);box-shadow:0 2px 0 rgba(61,43,61,.2)}
-    .gl-stamp.found::after{content:"⭐";position:absolute;right:-4px;bottom:-4px;font-size:12px;line-height:1;filter:drop-shadow(0 1px 1px rgba(61,43,61,.4))}
+    .gl-stamp-star{display:none;position:absolute;right:-4px;bottom:-4px;width:12px;height:12px;font-size:12px;line-height:1;
+      filter:drop-shadow(0 1px 1px rgba(61,43,61,.4));pointer-events:none}
+    .gl-stamp.found .gl-stamp-star{display:block}
     .gl-stamp.pop{animation:gl-pop .55s ease-out}
     .gl-compass{position:absolute;top:calc(2vh + clamp(46px,7vh,60px) + 10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);
       display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;
@@ -126,6 +138,32 @@
   const $ = s => root.querySelector(s);
   const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const preloadedImgs = new Set();
+  const preloadUrls = urls => urls.forEach(u => {
+    if (!u || preloadedImgs.has(u)) return;
+    preloadedImgs.add(u);
+    const im = new Image(); im.src = u;
+  });
+  const imgTag = (src, fb, cls = "") =>
+    `<img class="gl-img${cls ? " " + cls : ""}" src="${src}" data-fb="${fb}" alt="" draggable="false">`;
+  const iconTag = (icon, cls = "") => icon.html || imgTag(icon.src, icon.fb, cls);
+  const bindImgFallback = el => {
+    if (!el) return;
+    el.querySelectorAll("img[data-fb]").forEach(im => {
+      const fallback = () => {
+        if (!im.parentNode) return;
+        im.onerror = null;
+        im.replaceWith(document.createTextNode(im.dataset.fb || ""));
+      };
+      im.onerror = fallback;
+      if (im.complete && im.naturalWidth === 0) fallback();
+    });
+  };
+  const setIcon = (el, icon, cls = "") => {
+    if (!el || !icon) return;
+    el.innerHTML = iconTag(icon, cls);
+    if (icon.src) bindImgFallback(el);
+  };
 
   /* ---------- Archipelago: starter island + 3 large distinct islands ---------- */
   const ISLANDS = [
@@ -389,7 +427,12 @@
   function setMusic(on) {
     musicOn = on;
     try { localStorage.setItem(SAVE_MUSIC, on ? "1" : "0"); } catch (e) {}
-    const b = root && $(".gl-music"); if (b) { b.classList.toggle("off", !on); b.textContent = on ? "🎵" : "🔇"; }
+    const b = root && $(".gl-music");
+    if (b) {
+      b.classList.toggle("off", !on);
+      const icon = on ? UI_ICONS.music : UI_ICONS.muted;
+      if (b.dataset.icon !== icon.src) { b.dataset.icon = icon.src; setIcon(b, icon); }
+    }
   }
   function stepAudio() {
     if (!audio) return;
@@ -974,21 +1017,21 @@
     if (!el) return;
     if (phase !== "fly") { el.hidden = true; return; }
     // Prioritize nearest unvisited unlocked landmark; otherwise point toward the rainbow ring
-    let target = null, targetD = 1e9, icon = "🌈", isLandmark = false, radius = 14;
+    let target = null, targetD = 1e9, icon = UI_ICONS.rainbow, iconId = "rainbow", isLandmark = false, radius = 14;
     for (const v of landmarks) {
       if (!v.unlocked || visited.has(v.def.id)) continue;
       const d = Math.hypot(v.def.x - pos.x, v.def.z - pos.z);
-      if (d < targetD) { targetD = d; target = { x: v.def.x, z: v.def.z }; icon = v.def.icon; isLandmark = true; radius = v.def.radius + 10; }
+      if (d < targetD) { targetD = d; target = { x: v.def.x, z: v.def.z }; icon = v.def.icon; iconId = v.def.id; isLandmark = true; radius = v.def.radius + 10; }
     }
     if (!target && skyRing) {
       target = { x: skyRing.grp.position.x, z: skyRing.grp.position.z };
       targetD = Math.hypot(target.x - pos.x, target.z - pos.z);
-      icon = "🌈"; isLandmark = false; radius = 18;
+      icon = UI_ICONS.rainbow; iconId = "rainbow"; isLandmark = false; radius = 18;
     }
     if (!target) { el.hidden = true; return; }
     el.hidden = false;
     const ikEl = el.querySelector(".gl-compass-icon"), arrEl = el.querySelector(".gl-compass-arrow");
-    if (ikEl.dataset.icon !== icon) { ikEl.dataset.icon = icon; ikEl.innerHTML = icon; }
+    if (ikEl.dataset.icon !== iconId) { ikEl.dataset.icon = iconId; setIcon(ikEl, icon); }
     const angle = Math.atan2(target.x - pos.x, target.z - pos.z);
     const rel = Math.atan2(Math.sin(angle - yaw), Math.cos(angle - yaw));
     arrEl.style.transform = `rotate(${(-rel * 180 / Math.PI).toFixed(1)}deg)`;
@@ -1692,14 +1735,14 @@
   }
 
   /* ---------- Phases ---------- */
-  function showBtn(icon) { const b = $(".gl-btn"); if (!icon) { b.hidden = true; return; } b.innerHTML = icon; b.hidden = false; }
+  function showBtn(icon) { const b = $(".gl-btn"); if (!icon) { b.hidden = true; return; } setIcon(b, icon); b.hidden = false; }
   function setPhase(f) { phase = f; phaseTime = 0; }
 
   function setReady() {
     setPhase("ready");
     pos = new T.Vector3(PEAK.x, terrainHeight(PEAK.x, PEAK.z), PEAK.z);
     yaw = openDirection(pos.x, pos.z, pos.y + 6); vy = 0; bank = 0; speed = 0; yawVel = 0; folded = 1;
-    showBtn(FOX_ICON);
+    showBtn(UI_ICONS.fox);
   }
   function startJump() { setPhase("jump"); showBtn(null); Game.sfx.click(); }
   function startFly() { setPhase("fly"); showBtn(null); }
@@ -1718,7 +1761,7 @@
       if (water && !said.splash) { said.splash = true; later(() => Game.say("Plask! Ræven landede i vandet.", null, "glide-splash"), 300); }
       else if (!said.landed) { said.landed = true; later(() => Game.say("Du er landet! Tryk, så løfter vinden dig op igen.", null, "glide-landed"), 400); }
     }
-    later(() => phase === "landed" && showBtn("🌀"), waitUp);
+    later(() => phase === "landed" && showBtn(UI_ICONS.whirlwind), waitUp);
     idleVoice = 0;
   }
   function startWhirlwind() {
@@ -2036,20 +2079,22 @@
       try { starCount = parseInt(localStorage.getItem(SAVE_STARS) || "0", 10) || 0; } catch (e) { starCount = 0; }
       visited = new Set();
       try { const raw = JSON.parse(localStorage.getItem(SAVE_VISITED) || "[]"); if (Array.isArray(raw)) raw.forEach(x => visited.add(x)); } catch (e) {}
+      preloadUrls([...LANDMARK_DEFS.map(v => v.icon.src), ...Object.values(UI_ICONS).map(icon => icon.src)]);
       Game.preload(["glide-hi", "glide-steer", "glide-wind", "glide-landed", "glide-splash", "glide-up", "glide-star",
         ...LANDMARK_DEFS.flatMap(v => [v.newKey, v.landKey]), ...PRAISE]);
-      const stampsHtml = LANDMARK_DEFS.map(v => `<span class="gl-stamp" data-id="${v.id}" style="--gl-c:${v.color}">${v.icon}</span>`).join("");
+      const stampsHtml = LANDMARK_DEFS.map(v => `<span class="gl-stamp" data-id="${v.id}" style="--gl-c:${v.color}">${iconTag(v.icon)}<span class="gl-stamp-star">${imgTag(UI_ICONS.star.src, UI_ICONS.star.fb)}</span></span>`).join("");
       rt.innerHTML = `<div class="gl"><canvas class="gl-cv"></canvas>
         <div class="gl-wait" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8">
-          <div class="gl-wait-icon">${FOX_ICON}</div>
+          <div class="gl-wait-icon">${imgTag(UI_ICONS.fox.src, UI_ICONS.fox.fb)}</div>
           <div class="gl-bar"><div class="gl-bar-fill"></div></div>
         </div>
         <div class="gl-stamps" aria-hidden="true">${stampsHtml}</div>
-        <div class="gl-compass" hidden aria-hidden="true"><span class="gl-compass-icon">🌈</span><span class="gl-compass-arrow"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 19.5 19.5 12 15.6 4.5 19.5Z"/></svg></span></div>
-        <div class="gl-stars">⭐ <b>${starCount}</b></div>
-        <button class="gl-music" aria-label="Musik">🎵</button>
-        <button class="gl-btn" hidden aria-label="Flyv">${FOX_ICON}</button></div>`;
+        <div class="gl-compass" hidden aria-hidden="true"><span class="gl-compass-icon">${imgTag(UI_ICONS.rainbow.src, UI_ICONS.rainbow.fb)}</span><span class="gl-compass-arrow"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 19.5 19.5 12 15.6 4.5 19.5Z"/></svg></span></div>
+        <div class="gl-stars">${imgTag(UI_ICONS.star.src, UI_ICONS.star.fb)} <b>${starCount}</b></div>
+        <button class="gl-music" aria-label="Musik">${imgTag(UI_ICONS.music.src, UI_ICONS.music.fb)}</button>
+        <button class="gl-btn" hidden aria-label="Flyv">${imgTag(UI_ICONS.fox.src, UI_ICONS.fox.fb)}</button></div>`;
       root = rt.querySelector(".gl"); cv = $(".gl-cv");
+      bindImgFallback(root);
       const setProgress = pct => {
         const v = root && $(".gl-wait"), fill = v && v.querySelector(".gl-bar-fill");
         if (fill) fill.style.width = `${clamp(pct, 6, 100)}%`;
@@ -2112,7 +2157,7 @@
           }
         }, 120);
         raf = requestAnimationFrame(loop);
-      }, () => { if (alive) { const v = $(".gl-wait"); if (v) { v.innerHTML = `<div class="gl-wait-icon" style="animation:none">😕</div>`; } } });
+      }, () => { if (alive) { const v = $(".gl-wait"); if (v) { v.innerHTML = `<div class="gl-wait-icon" style="animation:none"></div>`; setIcon(v.querySelector(".gl-wait-icon"), UI_ICONS.confused); } } });
     },
     stop() {
       alive = false; timers.forEach(clearTimeout); cancelAnimationFrame(raf);

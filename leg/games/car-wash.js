@@ -13,21 +13,40 @@
     ["#ff5c5c", "red"], ["#4d96ff", "blue"], ["#ffc93c", "yellow"],
     ["#5cc46b", "green"], ["#b57dff", "purple"], ["#ff9f43", "orange"]
   ];
-  // Drivers (emoji only — the car is the main character)
-  const DRIVERS = ["🐻", "🐰", "🐱", "🐶", "🐷", "🐸", "🦊", "🐨", "🦁", "🐮", "🐵", "🐔", "🐧", "🐹"];
+  // Drivers (emoji fallback + Noto SVG — the car is the main character)
+  const DRIVERS = [
+    { emoji: "🐻", img: "images/find-animal/bear.svg" },
+    { emoji: "🐰", img: "images/find-animal/rabbit.svg" },
+    { emoji: "🐱", img: "images/find-animal/cat.svg" },
+    { emoji: "🐶", img: "images/find-animal/dog.svg" },
+    { emoji: "🐷", img: "images/find-animal/pig.svg" },
+    { emoji: "🐸", img: "images/find-animal/frog.svg" },
+    { emoji: "🦊", img: "images/find-animal/fox.svg" },
+    { emoji: "🐨", img: "images/find-animal/koala.svg" },
+    { emoji: "🦁", img: "images/find-animal/lion.svg" },
+    { emoji: "🐮", img: "images/find-animal/cow.svg" },
+    { emoji: "🐵", img: "images/find-animal/monkey.svg" },
+    { emoji: "🐔", img: "images/find-animal/hen.svg" },
+    { emoji: "🐧", img: "images/find-animal/penguin.svg" },
+    { emoji: "🐹", img: "images/find-animal/hamster.svg" }
+  ];
   // Playful "secret dirty decal" gag: why this car arrived dirty
   const DIRTY_REASONS = [
-    { id: "mud", emoji: "🟤", key: "wash-why-mud", text: "Hovsa! Bilen har kørt i en stor mudderpøl!" },
-    { id: "icecream", emoji: "🍦", key: "wash-why-icecream", text: "Hi-hi! Der sidder smeltet is på bilen!" },
-    { id: "confetti", emoji: "🎊", key: "wash-why-confetti", text: "Ej! Bilen er fuld af fest-konfetti!" },
-    { id: "paws", emoji: "🐾", key: "wash-why-paws", text: "Se lige! En kat har sat mudrede poteaftryk!" }
+    { id: "mud", emoji: "🟤", img: "images/car-wash/mud.svg", key: "wash-why-mud", text: "Hovsa! Bilen har kørt i en stor mudderpøl!" },
+    { id: "icecream", emoji: "🍦", img: "images/car-wash/icecream.svg", key: "wash-why-icecream", text: "Hi-hi! Der sidder smeltet is på bilen!" },
+    { id: "confetti", emoji: "🎊", img: "images/car-wash/confetti.svg", key: "wash-why-confetti", text: "Ej! Bilen er fuld af fest-konfetti!" },
+    { id: "paws", emoji: "🐾", img: "images/car-wash/paws.svg", key: "wash-why-paws", text: "Se lige! En kat har sat mudrede poteaftryk!" }
   ];
-  // The three steps: icon, voice keys, and fraction of spots per zone required to advance
+  // The three steps: icon, Noto SVG, voice keys, and fraction of spots per zone required to advance
   const STEPS = [
-    { icon: "💧", audio: "wash-water", pick: "wash-pick-water", name: "wash-name-water", share: .5 },
-    { icon: "🫧", audio: "wash-soap", pick: "wash-pick-soap", name: "wash-name-soap", share: .5 },
-    { icon: "🧽", audio: "wash-sponge", pick: "wash-pick-sponge", name: "wash-name-sponge", share: .66 }
+    { icon: "💧", img: "images/car-wash/water.svg", audio: "wash-water", pick: "wash-pick-water", name: "wash-name-water", share: .5 },
+    { icon: "🫧", img: "images/car-wash/bubbles.svg", audio: "wash-soap", pick: "wash-pick-soap", name: "wash-name-soap", share: .5 },
+    { icon: "🧽", img: "images/car-wash/sponge.svg", audio: "wash-sponge", pick: "wash-pick-sponge", name: "wash-name-sponge", share: .66 }
   ];
+  const UI_ICONS = {
+    car: { src: "images/memory-game/car.svg", fb: "🚗" },
+    pointUp: { src: "images/car-wash/point-up.svg", fb: "👆" }
+  };
   const STAGE_CLS = ["wet", "foam", "gone"];
   const HITS = 3;      // how many scrubs each spot needs per step
   const COOLDOWN = 140; // ms between hits on the same spot (so a slow stroke doesn't double-count)
@@ -248,6 +267,8 @@
       display:flex;align-items:center;gap:.3em;border-radius:999px;padding:.12em .75em;background:var(--card);
       font-weight:800;font-size:clamp(20px,4vh,34px);box-shadow:0 5px 0 rgba(31,58,95,.15);pointer-events:none}
     .cw-counter b{font-variant-numeric:tabular-nums}
+    .cw-img{display:block;width:1em;height:1em;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
+    .cw-counter .cw-img{width:1.1em;height:1.1em}
 
     /* Tool cursor and splash particles */
     .cw-hand{position:fixed;left:0;top:0;translate:-50% -115%;font-size:clamp(34px,6.4vh,62px);line-height:1;
@@ -301,6 +322,31 @@
   const later = (fn, ms) => { const t = setTimeout(() => alive && fn(), ms); timers.push(t); return t; };
   const all = s => [...root.querySelectorAll(s)];
   const say = k => Game.say(LINES[k] || "", null, k);
+  const preloadedImgs = new Set();
+  const preloadUrls = urls => urls.forEach(u => {
+    if (!u || preloadedImgs.has(u)) return;
+    preloadedImgs.add(u);
+    const im = new Image(); im.src = u;
+  });
+  const imgTag = (src, fb, cls = "") =>
+    `<img class="cw-img${cls ? " " + cls : ""}" src="${src}" data-fb="${fb}" alt="" draggable="false">`;
+  const bindImgFallback = el => {
+    if (!el) return;
+    el.querySelectorAll("img[data-fb]").forEach(im => {
+      const fallback = () => {
+        if (!im.parentNode) return;
+        im.onerror = null;
+        im.replaceWith(document.createTextNode(im.dataset.fb || ""));
+      };
+      im.onerror = fallback;
+      if (im.complete && im.naturalWidth === 0) fallback();
+    });
+  };
+  const setIcon = (el, src, fb, cls = "") => {
+    if (!el) return;
+    el.innerHTML = imgTag(src, fb, cls);
+    bindImgFallback(el);
+  };
   // Wait for speech to finish (up to maxMs) before speaking the next line so nothing is cut off
   function whenQuiet(fn, maxMs) {
     const t0 = Date.now();
@@ -471,7 +517,11 @@
       el.classList.toggle("selected", i === tool);
       el.classList.toggle("done", i < step);
     });
-    hand.textContent = tool >= 0 ? STEPS[tool].icon : "👆";
+    const handIcon = tool >= 0 ? { src: STEPS[tool].img, fb: STEPS[tool].icon } : UI_ICONS.pointUp;
+    if (hand.dataset.icon !== handIcon.src) {
+      hand.dataset.icon = handIcon.src;
+      setIcon(hand, handIcon.src, handIcon.fb);
+    }
   }
   // Child taps a tool button
   function pickTool(i) {
@@ -667,10 +717,11 @@
     const myCarId = ++carSeq;
     lastColor = ci; lastDriver = di; lastReason = ri;
     const col = COLORS[ci];
+    const drv = DRIVERS[di];
     const reason = DIRTY_REASONS[ri];
     inner.style.setProperty("--c", col[0]);
-    driver.textContent = DRIVERS[di];
-    if (decal) decal.textContent = reason.emoji;
+    setIcon(driver, drv.img, drv.emoji);
+    if (decal) setIcon(decal, reason.img, reason.emoji);
     car.className = "cw-car";
     inner.className = "cw-inner job-" + task;
     drawSpots(task);
@@ -820,26 +871,32 @@
             <rect x="-1" y="66" width="20" height="8" rx="4" fill="#dfe6ee"/>
             <circle cx="197" cy="66" r="2.4" fill="#fff" opacity=".55"/>
           </svg>
-          <div class="cw-cabin"><div class="cw-driver">🐻</div></div>
+          <div class="cw-cabin"><div class="cw-driver">${imgTag(DRIVERS[0].img, DRIVERS[0].emoji)}</div></div>
           <div class="cw-water-layer"></div>
           <div class="cw-spots"></div>
           <div class="cw-decal" aria-hidden="true"></div>
           <div class="cw-suds-layer"></div>
         </div>
       </div>
-      <div class="cw-counter"><span aria-hidden="true">🚗</span><b>0</b></div>
+      <div class="cw-counter"><span aria-hidden="true">${imgTag(UI_ICONS.car.src, UI_ICONS.car.fb)}</span><b>0</b></div>
       <div class="cw-steps">
-        ${STEPS.map((t, i) => `<button class="cw-step" data-i="${i}" aria-label="${["Vand", "Sæbe", "Svamp"][i]}">${t.icon}</button>`).join("")}
+        ${STEPS.map((t, i) => `<button class="cw-step" data-i="${i}" aria-label="${["Vand", "Sæbe", "Svamp"][i]}">${imgTag(t.img, t.icon)}</button>`).join("")}
       </div>
       <div class="cw-layer"></div>
       <div class="cw-jet" aria-hidden="true"></div>
-      <div class="cw-hand" aria-hidden="true">💧</div>
+      <div class="cw-hand" aria-hidden="true">${imgTag(UI_ICONS.pointUp.src, UI_ICONS.pointUp.fb)}</div>
     </div>`;
 
   /* ---------- Game ---------- */
   Game.register({
     id: "car-wash", name: "Bilvasken", icon: "🧼", color: "#bfe6fb",
     start(r) {
+      preloadUrls([
+        ...DRIVERS.map(d => d.img),
+        ...DIRTY_REASONS.map(d => d.img),
+        ...STEPS.map(s => s.img),
+        ...Object.values(UI_ICONS).map(ic => ic.src)
+      ]);
       alive = true; timers = []; busy = true; dragId = null; step = 0; praised = false;
       spray = null; lastPuff = 0; pointer = null; jetAngle = 0; clearTimeout(hintT); clearTimeout(hintEnd); clearInterval(holdT);
       loadCount();
@@ -849,6 +906,7 @@
       deepStep = testMode ? ["water", "soap", "sponge", "clean"].indexOf(dm[2] || "water") : 0;
       r.innerHTML = HTML;
       root = r.querySelector(".cw");
+      bindImgFallback(root);
       car = root.querySelector(".cw-car");
       inner = root.querySelector(".cw-inner");
       driver = root.querySelector(".cw-driver");

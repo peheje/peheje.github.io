@@ -50,6 +50,41 @@
     { id: "fizz",    label: "Brus-maskine", ico: "🫧", anim: "sm-m-fizz",  tag: "Pssshhh! Brus! 🫧" }
   ];
 
+  const EMOJI_ICONS = {
+    "⭐": "images/memory-game/star.svg",
+    "💧": "images/car-wash/water.svg",
+    "🐱": "images/find-animal/cat.svg",
+    "🐶": "images/find-animal/dog.svg",
+    "🐰": "images/find-animal/rabbit.svg",
+    "🐧": "images/find-animal/penguin.svg",
+    "🍋": "images/memory-game/lemon.svg",
+    "🍬": "images/bakery/candy.svg",
+    "💤": "images/caterpillar/zzz.svg",
+    "🍉": "images/memory-game/watermelon.svg",
+    "🫐": "images/bakery/blueberry.svg",
+    "🫧": "images/car-wash/bubbles.svg",
+    "🧪": `${IMG_DIR}test-tube.svg`,
+    "🔔": `${IMG_DIR}bell.svg`,
+    "🗑️": `${IMG_DIR}wastebasket.svg`,
+    "🗑": `${IMG_DIR}wastebasket.svg`,
+    "🥤": `${IMG_DIR}cup-with-straw.svg`,
+    "🌶️": `${IMG_DIR}hot-pepper.svg`,
+    "🌶": `${IMG_DIR}hot-pepper.svg`,
+    "❄️": `${IMG_DIR}snowflake.svg`,
+    "❄": `${IMG_DIR}snowflake.svg`,
+    "😴": `${IMG_DIR}sleeping-face.svg`,
+    "🧋": `${IMG_DIR}bubble-tea.svg`,
+    "⚡": `${IMG_DIR}high-voltage.svg`,
+    "🌀": `${IMG_DIR}cyclone.svg`,
+    "✨": `${IMG_DIR}sparkles.svg`,
+    "💦": `${IMG_DIR}sweat-droplets.svg`,
+    "🪀": `${IMG_DIR}yo-yo.svg`,
+    "☁️": `${IMG_DIR}cloud.svg`,
+    "☁": `${IMG_DIR}cloud.svg`,
+    "💨": `${IMG_DIR}dash.svg`,
+    "🌈": `${IMG_DIR}rainbow.svg`
+  };
+
   Game.css("css-soda-maker", `
     .sm {
       position: fixed; inset: 0; overflow: hidden;
@@ -72,8 +107,10 @@
       padding: 8px 14px; box-shadow: 0 4px 12px rgba(74,46,27,0.12);
       font-size: 20px; line-height: 1;
     }
-    .sm-star { opacity: 0.24; transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s; }
+    .sm-star { display: inline-flex; align-items: center; justify-content: center; opacity: 0.24; transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s; }
     .sm-star.on { opacity: 1; transform: scale(1.14); }
+    .sm-img { display: block; width: 1em; height: 1em; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+    .sm-inline-img { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
 
     .sm-pill {
       pointer-events: auto; border: none; border-radius: 999px;
@@ -84,6 +121,7 @@
       box-shadow: 0 4px 12px rgba(74,46,27,0.14);
       transition: transform 0.12s;
     }
+    .sm-pill .sm-img { width: 1.2em; height: 1.2em; flex: none; }
     .sm-pill:active { transform: scale(0.93); }
     .sm-pill[hidden] { display: none; }
 
@@ -592,6 +630,8 @@
       animation: sm-new-pulse 1.4s ease-in-out 0.4s infinite;
     }
     .sm-new-drink:active { transform: translateX(-50%) scale(0.93); }
+    .sm-new-drink .sm-img { width: 1.25em; height: 1.25em; flex: none; }
+    .sm-rinse .sm-img { width: 1.1em; height: 1.1em; }
     @keyframes sm-new-pulse {
       0%, 100% { transform: translateX(-50%) scale(1); }
       50%      { transform: translateX(-50%) scale(1.06); }
@@ -599,7 +639,8 @@
 
     /* ==================== DRAWN SVG REACTIONS ==================== */
     .sm-fx { position: absolute; inset: 0; pointer-events: none; z-index: 14; overflow: hidden; }
-    .sm-riser { position: absolute; font-size: 26px; pointer-events: none; animation: sm-rise 2.4s ease-out forwards; }
+    .sm-riser { position: absolute; font-size: 26px; line-height: 1; pointer-events: none; animation: sm-rise 2.4s ease-out forwards; }
+    .sm-riser .sm-img { width: 1.15em; height: 1.15em; }
     @keyframes sm-rise {
       0%   { transform: translate(-50%, 0) scale(0.5); opacity: 0.95; }
       100% { transform: translate(calc(-50% + var(--dx)), -140px) scale(1.3); opacity: 0; }
@@ -741,6 +782,57 @@
 
   const later = (fn, ms) => { const id = setTimeout(() => alive && fn(), ms); timers.push(id); return id; };
   const every = (fn, ms) => { const id = setInterval(() => alive && fn(), ms); intervals.push(id); return id; };
+
+  const preloadedImgs = new Set();
+  const preloadUrls = urls => urls.forEach(u => {
+    if (!u || preloadedImgs.has(u)) return;
+    preloadedImgs.add(u);
+    const im = new Image(); im.src = u;
+  });
+  const escAttr = s => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const escHtml = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const imgTag = (src, fb, cls = "") =>
+    `<img class="sm-img${cls ? " " + cls : ""}" src="${src}" data-fb="${escAttr(fb)}" alt="" draggable="false">`;
+  const bindImgFallback = el => {
+    if (!el) return;
+    el.querySelectorAll("img[data-fb]").forEach(im => {
+      const fallback = () => {
+        if (!im.parentNode) return;
+        im.onerror = null;
+        im.replaceWith(document.createTextNode(im.dataset.fb || ""));
+      };
+      im.onerror = fallback;
+      if (im.complete && im.naturalWidth === 0) fallback();
+    });
+  };
+  const setIcon = (el, src, fb, cls = "") => {
+    if (!el) return;
+    el.innerHTML = imgTag(src, fb, cls);
+    bindImgFallback(el);
+  };
+  const EMOJI_RE = new RegExp(
+    Object.keys(EMOJI_ICONS)
+      .sort((a, b) => b.length - a.length)
+      .map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("|"),
+    "g"
+  );
+  const richHtml = (text, cls = "sm-inline-img") => {
+    let out = "", last = 0;
+    const s = String(text);
+    for (const m of s.matchAll(EMOJI_RE)) {
+      if (m.index > last) out += escHtml(s.slice(last, m.index));
+      out += imgTag(EMOJI_ICONS[m[0]], m[0], cls);
+      last = m.index + m[0].length;
+    }
+    if (last < s.length) out += escHtml(s.slice(last));
+    return out;
+  };
+  const setRichText = (el, text, cls = "sm-inline-img") => {
+    if (!el) return;
+    el.innerHTML = richHtml(text, cls);
+    bindImgFallback(el);
+  };
 
   function loadSaved() {
     try {
@@ -956,8 +1048,9 @@
     const box = root.querySelector(".sm-stars");
     if (!box) return;
     box.innerHTML = COMBO_IDS.map(id =>
-      `<span class="sm-star${saved.combos.includes(id) ? " on" : ""}">⭐</span>`
+      `<span class="sm-star${saved.combos.includes(id) ? " on" : ""}">${imgTag(EMOJI_ICONS["⭐"], "⭐")}</span>`
     ).join("");
+    bindImgFallback(box);
   }
 
   let saidCafeIntro = false;
@@ -1312,7 +1405,7 @@
 
       mixMethod = m.id;
       root.querySelectorAll(".sm-machine").forEach(b => b.classList.toggle("picked", b === btnEl));
-      hintEl.textContent = m.tag;
+      setRichText(hintEl, m.tag);
       Game.sfx.right();
       Game.burstAt(unitEl, m.ico);
 
@@ -1328,7 +1421,7 @@
         later(() => {
           syncAllUI();
           const tagEl = root.querySelector(".sm-mix-tag");
-          if (tagEl) { tagEl.textContent = m.tag; tagEl.classList.add("show"); later(() => tagEl.classList.remove("show"), 1800); }
+          if (tagEl) { setRichText(tagEl, m.tag); tagEl.classList.add("show"); later(() => tagEl.classList.remove("show"), 1800); }
           closeStation();
         }, 1150);
       } else {
@@ -1359,7 +1452,7 @@
         later(() => {
           syncAllUI();
           const tagEl = root.querySelector(".sm-mix-tag");
-          if (tagEl) { tagEl.textContent = m.tag; tagEl.classList.add("show"); later(() => tagEl.classList.remove("show"), 1800); }
+          if (tagEl) { setRichText(tagEl, m.tag); tagEl.classList.add("show"); later(() => tagEl.classList.remove("show"), 1800); }
           closeStation();
         }, 1350);
       }
@@ -1377,7 +1470,7 @@
       later(() => {
         if (!station) return;
         station.phase = "play";
-        hintEl.textContent = hintMap.fizz;
+        setRichText(hintEl, hintMap.fizz);
         if (hotEl) hotEl.classList.remove("hide");
       }, 620);
     } else {
@@ -1421,7 +1514,7 @@
         cupEl.style.bottom = "18px";
         cupEl.style.transform = "rotate(0deg) scale(1)";
         station.phase = "play";
-        hintEl.textContent = hintMap[m.id];
+        setRichText(hintEl, hintMap[m.id]);
         if (hotEl) hotEl.classList.remove("hide");
       }, 880);
     }
@@ -1756,7 +1849,9 @@
   function spawnRiser(petEl, symbol) {
     const fx = root.querySelector(".sm-fx");
     const r = petEl.getBoundingClientRect(), sr = root.querySelector(".sm-cafe").getBoundingClientRect();
-    const el = document.createElement("div"); el.className = "sm-riser"; el.textContent = symbol;
+    const el = document.createElement("div"); el.className = "sm-riser";
+    if (EMOJI_ICONS[symbol]) setIcon(el, EMOJI_ICONS[symbol], symbol);
+    else el.textContent = symbol;
     el.style.left = (r.left - sr.left + r.width * (0.28 + Math.random() * 0.44)) + "px";
     el.style.top  = (r.top - sr.top + r.height * 0.25) + "px";
     el.style.setProperty("--dx", (Math.random() * 60 - 30) + "px");
@@ -1849,7 +1944,7 @@
   function showTag(pet, text) {
     const el = root.querySelector(`#sm-tag-${pet}`);
     if (!el) return;
-    el.textContent = text; el.classList.add("show");
+    setRichText(el, text); el.classList.add("show");
     clearTimeout(petTimers[pet].tag);
     petTimers[pet].tag = later(() => el.classList.remove("show"), 2800);
   }
@@ -1857,7 +1952,7 @@
   function showBanner(text) {
     const el = root.querySelector(".sm-banner");
     if (!el) return;
-    el.textContent = text; el.classList.add("show");
+    setRichText(el, text); el.classList.add("show");
     clearTimeout(petTimers.banner);
     petTimers.banner = later(() => el.classList.remove("show"), 3200);
   }
@@ -2185,6 +2280,7 @@
     color: "#ffe4b5",
     start(r) {
       Game.preload(ALL_KEYS);
+      preloadUrls(Object.values(EMOJI_ICONS));
       ["bg-workshop.webp?v=4k", "bg-cafe.webp?v=4k"].forEach(f => { const i = new Image(); i.src = `${IMG_DIR}${f}`; });
       DRINKS.forEach(d => { const i = new Image(); i.src = `${IMG_DIR}bottle-${d.id}.webp`; });
       MACHINES.forEach(m => { const i = new Image(); i.src = `${IMG_DIR}machine-${m.id}.webp`; });
@@ -2200,16 +2296,16 @@
         <div class="sm">
           <div class="sm-top">
             <div class="sm-stars" aria-label="Hemmelige blandinger"></div>
-            <button class="sm-pill sm-btn-back" type="button" hidden aria-label="Tilbage til hylden">🧪 Hylde</button>
-            <button class="sm-pill sm-btn-swap" type="button" hidden aria-label="Skift venner">🔔 Venner</button>
-            <button class="sm-pill sm-btn-reset" type="button" hidden aria-label="Giv frisk vand">💧 Vand</button>
+            <button class="sm-pill sm-btn-back" type="button" hidden aria-label="Tilbage til hylden">${imgTag(EMOJI_ICONS["🧪"], "🧪")}<span>Hylde</span></button>
+            <button class="sm-pill sm-btn-swap" type="button" hidden aria-label="Skift venner">${imgTag(EMOJI_ICONS["🔔"], "🔔")}<span>Venner</span></button>
+            <button class="sm-pill sm-btn-reset" type="button" hidden aria-label="Giv frisk vand">${imgTag(EMOJI_ICONS["💧"], "💧")}<span>Vand</span></button>
           </div>
 
           <!-- SCENE 1: MIXING TABLE -->
           <div class="sm-view sm-lab">
             <div class="sm-shelves"></div>
             <div class="sm-counter">
-              <button class="sm-rinse hide" type="button" aria-label="Tøm glasset">🗑️</button>
+              <button class="sm-rinse hide" type="button" aria-label="Tøm glasset">${imgTag(EMOJI_ICONS["🗑️"], "🗑️")}</button>
               <div class="sm-lab-cup">${cupSvgMarkup("sml")}</div>
               <button class="sm-serve sm-to-mixer hide" type="button" aria-label="Videre til mikseren">
                 <img src="${IMG_DIR}machine-blender.webp" alt="">
@@ -2243,12 +2339,13 @@
             <div class="sm-banner"></div>
             <div class="sm-row"></div>
             <div class="sm-cup empty" aria-label="Sodavandsglas">${cupSvgMarkup("smc")}</div>
-            <button class="sm-new-drink" type="button" aria-label="Bland ny drink">🥤 Ny drink!</button>
+            <button class="sm-new-drink" type="button" aria-label="Bland ny drink">${imgTag(EMOJI_ICONS["🥤"], "🥤")}<span>Ny drink!</span></button>
             <div class="sm-fx"></div>
           </div>
         </div>
       `;
       root = r.querySelector(".sm");
+      bindImgFallback(root);
       function alignShelf() {
         const W = window.innerWidth, H = window.innerHeight;
         if (W <= 720) {

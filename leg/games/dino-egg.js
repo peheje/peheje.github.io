@@ -166,6 +166,10 @@
     { key: "dino-quirk-leaf", text: "Mums! Den napper et lækkert blad!", burst: "🌿🍃💚" },
   ];
 
+  const ICONS = {
+    back: { src: "images/dino-egg/egg.svg", fb: "🥚" },
+  };
+
   const EGG = "M100 10 C158 10 190 116 190 168 C190 224 150 254 100 254 C50 254 10 224 10 168 C10 116 42 10 100 10 Z";
   const CRACKS = [
     "M100 60 l-12 18 l14 10 l-10 16",
@@ -233,6 +237,7 @@
     .dn-hero .dn-svg{animation:dn-pop .6s cubic-bezier(.3,1.7,.5,1) both}
     @keyframes dn-pop{from{transform:scale(0) translateY(30%)}}
     .dn-svg{display:block;width:100%;height:auto;overflow:visible}
+    .dn-img{display:block;width:1em;height:1em;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
     .dn-bronze{--gl:rgba(226,140,70,.95)}.dn-silver{--gl:rgba(215,228,245,.95)}.dn-gold{--gl:rgba(255,214,74,.95)}
     .dn-metal{animation:dn-shine 1.6s ease-in-out infinite alternate}
     @keyframes dn-shine{from{filter:drop-shadow(0 0 3px var(--gl)) brightness(1)}to{filter:drop-shadow(0 0 13px var(--gl)) brightness(1.1)}}
@@ -292,6 +297,7 @@
     .dv-back{position:absolute;top:calc(2vh + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));width:clamp(56px,9vh,84px);aspect-ratio:1;
       padding:0;line-height:1;display:flex;align-items:center;justify-content:center;font-family:var(--emoji);
       border-radius:50%;background:var(--card);box-shadow:0 5px 0 rgba(31,58,95,.25);font-size:clamp(26px,4.5vh,40px);z-index:900}
+    .dv-back .dn-img{width:64%;height:64%}
     .dv-back:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(31,58,95,.25)}
     .dv-dino{position:absolute;left:0;top:0;padding:0;background:none;will-change:transform}
     .dv-flip{transform-origin:50% 100%}
@@ -313,6 +319,31 @@
   let root, alive, timers, taps, busy, found, tier, current, curTier, demo, forceTier;
   const later = (fn, ms) => timers.push(setTimeout(() => alive && fn(), ms));
   const q = s => root.querySelector(s);
+  const preloadedImgs = new Set();
+  const preloadUrls = urls => urls.forEach(u => {
+    if (!u || preloadedImgs.has(u)) return;
+    preloadedImgs.add(u);
+    const im = new Image(); im.src = u;
+  });
+  const imgTag = (src, fb, cls = "") =>
+    `<img class="dn-img${cls ? " " + cls : ""}" src="${src}" data-fb="${fb}" alt="" draggable="false">`;
+  const bindImgFallback = el => {
+    if (!el) return;
+    el.querySelectorAll("img[data-fb]").forEach(im => {
+      const fallback = () => {
+        if (!im.parentNode) return;
+        im.onerror = null;
+        im.replaceWith(document.createTextNode(im.dataset.fb || ""));
+      };
+      im.onerror = fallback;
+      if (im.complete && im.naturalWidth === 0) fallback();
+    });
+  };
+  const setIcon = (el, icon, cls = "") => {
+    if (!el) return;
+    el.innerHTML = imgTag(icon.src, icon.fb, cls);
+    bindImgFallback(el);
+  };
   const read = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   // Deep links use a temporary collection so the child's saved collection is never modified.
@@ -640,8 +671,9 @@
       ${[[8, 47, "#ff8fc0"], [47, 44, "#ffffff"], [62, 47, "#ffd84a"], [90, 43, "#c79bff"], [38, 12, "#ff8fc0"], [80, 20, "#ffffff"]].map(([x, y, f]) => flower("dv-flower", `left:${x}%;bottom:${y}%`, f)).join("")}
       ${palm("small")}${palm("")}
       ${fern("left:-2%;bottom:-1%")}${fern("right:24%;bottom:-3%")}
-      <button class="dv-back" aria-label="Tilbage til æggene">🥚</button>`;
+      <button class="dv-back" aria-label="Tilbage til æggene"></button>`;
     root.appendChild(valley);
+    setIcon(valley.querySelector(".dv-back"), ICONS.back);
     valley.querySelector(".dv-back").onclick = closeValley;
     measure();
     // Spread dinos out at start (distinct x slots and depths) so they don't clump
@@ -801,6 +833,7 @@
   Game.register({
     id: "dino-egg", name: "Dino-æg", icon: "🦖", color: "#ffd6a5",
     start(r) {
+      preloadUrls(Object.values(ICONS).map(ic => ic.src));
       Game.preload(["dino-tap", "dino-something", "dino-hatching", "dino-new", "dino-all", "dino-trick-hint", "dino-gold", "dino-gold-egg", "dino-all-gold",
         "dino-bronze", "dino-bronze-egg", "dino-all-bronze", "dino-silver", "dino-silver-egg", "dino-all-silver",
         ...QUIRKS.map(q => q.key),

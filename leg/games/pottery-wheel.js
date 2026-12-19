@@ -37,6 +37,7 @@
     .pw button{position:absolute;border-radius:50%;background:var(--card);box-shadow:0 6px 0 rgba(31,58,95,.25);
       display:flex;align-items:center;justify-content:center;line-height:1;transition:transform .15s,opacity .3s;
       padding:0;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif}
+    .pw-img{display:block;width:1em;height:1em;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
     .pw button:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(31,58,95,.25)}
     .pw button[hidden]{display:none}
     .pw-next{right:max(18px,env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));
@@ -84,6 +85,31 @@
   let decorGrp = null, decorAnim = null, chosenDecor = null, decorSeed = 1; // flowers/fruit in pot on wheel
   const MAXV = 2.2; // max lumps of clay (measured in starting lumps)
   const later = (fn, ms) => timers.push(setTimeout(() => alive && fn(), ms));
+  const preloadedImgs = new Set();
+  const preloadUrls = urls => urls.forEach(u => {
+    if (!u || preloadedImgs.has(u)) return;
+    preloadedImgs.add(u);
+    const im = new Image(); im.src = u;
+  });
+  const imgTag = (src, fb, cls = "") =>
+    `<img class="pw-img${cls ? " " + cls : ""}" src="${src}" data-fb="${fb}" alt="" draggable="false">`;
+  const bindImgFallback = el => {
+    if (!el) return;
+    el.querySelectorAll("img[data-fb]").forEach(im => {
+      const fallback = () => {
+        if (!im.parentNode) return;
+        im.onerror = null;
+        im.replaceWith(document.createTextNode(im.dataset.fb || ""));
+      };
+      im.onerror = fallback;
+      if (im.complete && im.naturalWidth === 0) fallback();
+    });
+  };
+  const setIcon = (el, icon, cls = "") => {
+    if (!el) return;
+    el.innerHTML = imgTag(icon.src, icon.fb, cls);
+    bindImgFallback(el);
+  };
 
   /* ---------- Saved pots ---------- */
   function loadSaved() { try { const a = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
@@ -174,12 +200,19 @@
 
   /* ---------- Decor: flowers in a tall vase, fruit in an open bowl (optional, after kiln) ---------- */
   const DECOR = {
-    tulip: { icon: "🌷", name: "Tulipaner!", audio: "pot-tulip", kind: "flower" },
-    sunflower: { icon: "🌻", name: "En solsikke!", audio: "pot-sunflower", kind: "flower" },
-    daisy: { icon: "🌼", name: "Margeritter!", audio: "pot-daisy", kind: "flower" },
-    apple: { icon: "🍎", name: "Æbler!", audio: "pot-apple", kind: "fruit" },
-    orange: { icon: "🍊", name: "Appelsiner!", audio: "pot-orange", kind: "fruit" },
-    lemon: { icon: "🍋", name: "Citroner!", audio: "pot-lemon", kind: "fruit" }
+    tulip: { icon: "🌷", img: "images/caterpillar/tulip.svg", name: "Tulipaner!", audio: "pot-tulip", kind: "flower" },
+    sunflower: { icon: "🌻", img: "images/caterpillar/sunflower.svg", name: "En solsikke!", audio: "pot-sunflower", kind: "flower" },
+    daisy: { icon: "🌼", img: "images/caterpillar/blossom.svg", name: "Margeritter!", audio: "pot-daisy", kind: "flower" },
+    apple: { icon: "🍎", img: "images/memory-game/apple.svg", name: "Æbler!", audio: "pot-apple", kind: "fruit" },
+    orange: { icon: "🍊", img: "images/memory-game/orange.svg", name: "Appelsiner!", audio: "pot-orange", kind: "fruit" },
+    lemon: { icon: "🍋", img: "images/memory-game/lemon.svg", name: "Citroner!", audio: "pot-lemon", kind: "fruit" }
+  };
+  const UI_ICONS = {
+    check: { src: "images/pottery-wheel/check.svg", fb: "✅" },
+    fire: { src: "images/pottery-wheel/fire.svg", fb: "🔥" },
+    plus: { src: "images/pottery-wheel/plus.svg", fb: "➕" },
+    amphora: { src: "images/pottery-wheel/amphora.svg", fb: "🏺" },
+    confused: { src: "images/pottery-wheel/confused-face.svg", fb: "😕" }
   };
   const DECOR_AUDIO = ["pot-flowers", "pot-fruit", ...Object.values(DECOR).map(p => p.audio)];
   // If there is a hole, the pot can be decorated: wide opening becomes a fruit bowl, narrow becomes a vase
@@ -623,7 +656,7 @@
   /* ---------- Phases ---------- */
   const $ = s => root.querySelector(s);
   function showNextBtn(icon, visible) {
-    const b = $(".pw-next"); b.textContent = icon; b.hidden = !visible;
+    const b = $(".pw-next"); setIcon(b, icon); b.hidden = !visible;
     b.classList.toggle("show", visible);
   }
 
@@ -640,7 +673,7 @@
     lastTouched = performance.now();
     $(".pw-colors").hidden = true; $(".pw-colors").querySelectorAll("button").forEach(b => b.classList.remove("selected"));
     $(".pw-shelf-btn").hidden = !loadSaved().length;
-    showNextBtn("✅", false);
+    showNextBtn(UI_ICONS.check, false);
     frameView("wheel");
     if (speak) later(() => Game.say("Her er en klump ler. Rør ved leret, mens det drejer, og giv det form!", null, "pot-hi"), 500);
   }
@@ -661,7 +694,7 @@
     pot.material = new T.MeshStandardMaterial({ map: rawTex, roughness: .88 });
     $(".pw-colors").hidden = false; $(".pw-shelf-btn").hidden = true;
     frameView("wheel");
-    showNextBtn("🔥", false);
+    showNextBtn(UI_ICONS.fire, false);
     later(() => Game.say("Flot! Nu skal krukken have farve. Vælg en farve!", null, "pot-glaze"), 300);
   }
 
@@ -676,12 +709,12 @@
         if (!alive || phase !== "glaze" || saidPaint) return;
         saidPaint = true; Game.say("Rør ved krukken, mens den drejer, så laver du striber.", null, "pot-paint");
       }, "color-" + color[0]);
-      later(() => phase === "glaze" && showNextBtn("🔥", true), 1200);
+      later(() => phase === "glaze" && showNextBtn(UI_ICONS.fire, true), 1200);
     } else Game.say(color[2], null, "color-" + color[0]);
   }
 
   function toKiln() {
-    phase = "kiln"; showNextBtn("🔥", false); $(".pw-colors").hidden = true; Game.sfx.click();
+    phase = "kiln"; showNextBtn(UI_ICONS.fire, false); $(".pw-colors").hidden = true; Game.sfx.click();
     down = false;
     Game.say("Nu skal krukken i ovnen. Den bliver varm!", null, "pot-kiln");
     kiln.visible = true; kiln.position.y = 14; kilnWindow.material.emissiveIntensity = 0; kilnLight.intensity = 0;
@@ -716,10 +749,11 @@
     phase = "decor"; chosenDecor = null; decorSeed = 1 + Math.floor(Math.random() * 1e8);
     const box = $(".pw-decor");
     box.innerHTML = Object.entries(DECOR).filter(([, p]) => p.kind === kind)
-      .map(([id, p]) => `<button data-p="${id}" aria-label="${p.name}">${p.icon}</button>`).join("");
+      .map(([id, p]) => `<button data-p="${id}" aria-label="${p.name}">${imgTag(p.img, p.icon)}</button>`).join("");
     box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => pickDecor(b.dataset.p, b)));
+    bindImgFallback(box);
     box.hidden = false;
-    showNextBtn("✅", true);
+    showNextBtn(UI_ICONS.check, true);
     Game.say(kind === "fruit" ? "Vil du lægge frugt i skålen?" : "Vil du sætte blomster i krukken?", null, kind === "fruit" ? "pot-fruit" : "pot-flowers");
   }
   function pickDecor(id, btn) {
@@ -753,8 +787,8 @@
     $(".pw-colors").hidden = true; $(".pw-shelf-btn").hidden = true; $(".pw-more").hidden = true; $(".pw-decor").hidden = true;
     buildShelf(isNew);
     frameView("shelf");
-    showNextBtn("➕", false);
-    later(() => showNextBtn("➕", true), isNew ? 1800 : 400);
+    showNextBtn(UI_ICONS.plus, false);
+    later(() => showNextBtn(UI_ICONS.plus, true), isNew ? 1800 : 400);
     if (isNew) later(() => Game.say("Den står på hylden nu. Vil du lave en til?", null, "pot-shelf"), 900);
     else Game.say("Her er alle dine krukker.", null, "pot-all");
   }
@@ -1056,7 +1090,7 @@
       H = Math.max(MINH, Math.min(MAXH, V / meanR2(r)));
       rebuildGeometry(); frameView("wheel");
       shapeTime += dt; lastTouched = performance.now();
-      if (shapeTime > 2 && $(".pw-next").hidden) showNextBtn("✅", true);
+      if (shapeTime > 2 && $(".pw-next").hidden) showNextBtn(UI_ICONS.check, true);
       if (shapeTime > 4 && hole < .3 && !saidHole) {
         saidHole = true; later(() => phase === "wheel" && hole < .3 && Game.say("Tryk midt på toppen, så laver du et hul.", null, "pot-hole"), 900);
       }
@@ -1192,7 +1226,7 @@
   function advance() {
     if (phase === "wheel") toGlaze();
     else if (phase === "glaze" && painted) toKiln();
-    else if (phase === "decor") { Game.sfx.click(); $(".pw-decor").hidden = true; showNextBtn("✅", false); placeOnShelf(); }
+    else if (phase === "decor") { Game.sfx.click(); $(".pw-decor").hidden = true; showNextBtn(UI_ICONS.check, false); placeOnShelf(); }
     else if (phase === "shelf") { Game.sfx.click(); newLump(false); later(() => Game.say("Her er en ny klump ler.", null, "pot-new"), 300); }
   }
 
@@ -1200,14 +1234,16 @@
     id: "pottery-wheel", name: "Drejeskiven", icon: "🏺", color: "#f7c9a3",
     start(rt) {
       alive = true; timers = []; phase = "start"; angle = 0; omega = 0; lastTime = 0; down = false; dances = []; kilnAnim = null;
+      preloadUrls([...Object.values(DECOR).map(p => p.img), ...Object.values(UI_ICONS).map(ic => ic.src)]);
       Game.preload(["pot-hi", "pot-hole", "pot-glaze", "pot-paint", "pot-kiln", "pot-shines", "pot-shelf", "pot-new", "pot-all", "pot-choose", "pot-hint", "pot-more", "pot-more-hint", "pot-open", "pot-spin", ...ADMIRE.map(a => a[0]), ...DECOR_AUDIO]);
-      rt.innerHTML = `<div class="pw"><canvas class="pw-cv"></canvas><div class="pw-wait">🏺</div>
+      rt.innerHTML = `<div class="pw"><canvas class="pw-cv"></canvas><div class="pw-wait">${imgTag(UI_ICONS.amphora.src, UI_ICONS.amphora.fb)}</div>
         <div class="pw-colors" hidden>${COLORS.map((f, i) => f ? `<button data-i="${i}" style="background:${f[1]}" aria-label="${f[2]}"></button>` : `<i class="pw-break"></i>`).join("")}</div>
         <div class="pw-decor" hidden></div>
-        <button class="pw-next" hidden>✅</button>
+        <button class="pw-next" hidden>${imgTag(UI_ICONS.check.src, UI_ICONS.check.fb)}</button>
         <button class="pw-more" hidden aria-label="Mere ler"><i></i></button>
-        <button class="pw-shelf-btn" hidden aria-label="Se hylden">🏺</button></div>`;
+        <button class="pw-shelf-btn" hidden aria-label="Se hylden">${imgTag(UI_ICONS.amphora.src, UI_ICONS.amphora.fb)}</button></div>`;
       root = rt.querySelector(".pw"); cv = $(".pw-cv");
+      bindImgFallback(root);
       $(".pw-next").addEventListener("click", advance);
       $(".pw-more").addEventListener("click", addMoreClay);
       $(".pw-shelf-btn").addEventListener("click", () => { Game.sfx.click(); showShelf(false); });
@@ -1237,7 +1273,7 @@
         else if (deep === "hole") { hole = 1; saidOpen = true; rebuildGeometry(); } // test: lump with hole, ready to open into a bowl
         camPos.copy(camPosGoal); camTarget.copy(camTargetGoal);
         raf = requestAnimationFrame(loop);
-      }, () => { if (alive) { const v = $(".pw-wait"); if (v) { v.style.animation = "none"; v.textContent = "😕"; } } });
+      }, () => { if (alive) { const v = $(".pw-wait"); if (v) { v.style.animation = "none"; setIcon(v, UI_ICONS.confused); } } });
     },
     stop() {
       alive = false; timers.forEach(clearTimeout); cancelAnimationFrame(raf);

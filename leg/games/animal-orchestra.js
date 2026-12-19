@@ -17,6 +17,15 @@
   const NOTES = [["♪", 7, 20, 0], ["♫", 82, 12, 1.2], ["♩", 91, 36, 2.4], ["♪", 13, 44, 3.2],
     ["♫", 63, 28, 1.7], ["♬", 36, 9, 2.6], ["♪", 47, 42, 4.1], ["♩", 25, 11, 3.6]];
   const SPARKLES = [[10, 9], [23, 31], [44, 15], [57, 47], [70, 7], [87, 25], [93, 47], [31, 47], [78, 44]];
+  const ICONS = {
+    star: { src: "images/memory-game/star.svg", fb: "⭐" },
+    sparkles: { src: "images/ice-cream-shop/sparkles.svg", fb: "✨" },
+    penguin: { src: "images/find-animal/penguin.svg", fb: "🐧" },
+    party: { src: "images/animal-orchestra/party-popper.svg", fb: "🎉" },
+    note: { src: "images/animal-orchestra/musical-note.svg", fb: "🎵" },
+    piano: { src: "images/animal-orchestra/musical-keyboard.svg", fb: "🎹" },
+  };
+  const FLY_ICONS = { "🎉": ICONS.party, "⭐": ICONS.star, "✨": ICONS.sparkles, "🎵": ICONS.note };
 
   Game.css("css-animal-orchestra", `
     .ao{height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:clamp(3px,.9vh,10px);
@@ -28,7 +37,8 @@
     /* Stars and prompt (text is decorative only, voice guides the child) */
     .ao-top{display:flex;justify-content:center;align-items:center;min-height:clamp(28px,5vh,52px)}
     .ao-stars{display:flex;gap:clamp(4px,.9vw,10px);font-size:clamp(20px,3.4vh,34px);line-height:1}
-    .ao-stars span{opacity:.26;filter:grayscale(1);transition:transform .25s,opacity .25s}
+    .ao-img{display:block;width:1em;height:1em;flex:none;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
+    .ao-stars span{display:block;width:1em;height:1em;opacity:.26;filter:grayscale(1);transition:transform .25s,opacity .25s}
     .ao-stars span.on{opacity:1;filter:none;transform:scale(1.14)}
     .ao-prompt{text-align:center;font-weight:800;font-size:clamp(20px,4vh,44px);line-height:1.05;
       min-height:1.15em;color:#ffe9b0;text-shadow:0 3px 0 rgba(0,0,0,.35)}
@@ -172,8 +182,9 @@
     /* Party overlay after five stars */
     .ao-party{position:fixed;inset:0;z-index:9;display:grid;place-items:center;align-content:center;
       background:radial-gradient(72% 58% at 50% 46%,#8a63c9 0%,#4a3177 46%,#1d1236 100%)}
-    .ao-party::before{content:"⭐ ⭐ ⭐ ⭐ ⭐";position:absolute;top:9%;left:50%;transform:translateX(-50%);
-      font-size:clamp(22px,min(5.6vh,7.5vw),52px);letter-spacing:.1em;white-space:nowrap}
+    .ao-party-stars{position:absolute;top:9%;left:50%;transform:translateX(-50%);z-index:1;display:flex;gap:.1em;
+      font-size:clamp(22px,min(5.6vh,7.5vw),52px);line-height:1;white-space:nowrap;pointer-events:none}
+    .ao-party-stars span{display:block;width:1em;height:1em}
     /* Spotlight cone from above onto the animals */
     .ao-party::after{content:"";position:absolute;left:50%;top:0;height:64%;width:min(96vw,980px);pointer-events:none;
       transform:translateX(-50%);clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);
@@ -208,6 +219,31 @@
   const later = (fn, ms) => timers.push(setTimeout(() => alive && fn(), ms));
   const q = s => root.querySelector(s);
   const inParty = () => mode === "party";
+  const preloadedImgs = new Set();
+  const preloadUrls = urls => urls.forEach(u => {
+    if (!u || preloadedImgs.has(u)) return;
+    preloadedImgs.add(u);
+    const im = new Image(); im.src = u;
+  });
+  const imgTag = (src, fb, cls = "") =>
+    `<img class="ao-img${cls ? " " + cls : ""}" src="${src}" data-fb="${fb}" alt="" draggable="false">`;
+  const bindImgFallback = el => {
+    if (!el) return;
+    el.querySelectorAll("img[data-fb]").forEach(im => {
+      const fallback = () => {
+        if (!im.parentNode) return;
+        im.onerror = null;
+        im.replaceWith(document.createTextNode(im.dataset.fb || ""));
+      };
+      im.onerror = fallback;
+      if (im.complete && im.naturalWidth === 0) fallback();
+    });
+  };
+  const setIcon = (el, icon, cls = "") => {
+    if (!el) return;
+    el.innerHTML = imgTag(icon.src, icon.fb, cls);
+    bindImgFallback(el);
+  };
 
   /* ---------- Sound: a pleasant musical note per animal ---------- */
   function stopNotes() {
@@ -256,7 +292,8 @@
       const d = document.createElement("span");
       d.className = "ao-fly";
       const glyphs = [...chars]; // emoji like 🎵 are surrogate pairs, so split properly
-      d.textContent = glyphs[Math.random() * glyphs.length | 0];
+      const glyph = glyphs[Math.random() * glyphs.length | 0], icon = FLY_ICONS[glyph];
+      if (icon) setIcon(d, icon); else d.textContent = glyph;
       d.style.left = (r.left - s.left + r.width * (.2 + Math.random() * .6)) + "px";
       d.style.top = (r.top - s.top + r.height * .12) + "px";
       d.style.setProperty("--dx", (Math.random() * 70 - 35).toFixed(0) + "px");
@@ -303,8 +340,10 @@
 
   function drawStars() {
     const on = inParty() && score > 0 && score % 5 === 0 ? 5 : score % 5;
-    q(".ao-stars").innerHTML = Array.from({ length: 5 },
-      (_, i) => `<span class="${i < on ? "on" : ""}">⭐</span>`).join("");
+    const el = q(".ao-stars");
+    el.innerHTML = Array.from({ length: 5 },
+      (_, i) => `<span class="${i < on ? "on" : ""}">${imgTag(ICONS.star.src, ICONS.star.fb)}</span>`).join("");
+    bindImgFallback(el);
   }
 
   // Speak a line and proceed when done — or after a fallback timeout if interrupted.
@@ -433,9 +472,11 @@
   function party() {
     const p = document.createElement("div");
     p.className = "ao-party";
-    p.innerHTML = `<div class="ao-dance">${
+    const stars = Array.from({ length: 5 }, () => `<span>${imgTag(ICONS.star.src, ICONS.star.fb)}</span>`).join("");
+    p.innerHTML = `<div class="ao-party-stars" aria-hidden="true">${stars}</div><div class="ao-dance">${
       Game.shuffle(ANIMALS.slice()).map((a, i) =>
         `<b style="animation-delay:${(i * .11).toFixed(2)}s"><img class="ao-party-img" src="${a.img}" alt="" draggable="false" aria-hidden="true"></b>`).join("")}</div>`;
+    bindImgFallback(p);
     root.appendChild(p);
     Game.sfx.fanfare();
     const mine = roundId;
@@ -462,6 +503,7 @@
   Game.register({
     id: "animal-orchestra", name: "Dyre-orkester", icon: "🎺", color: "#ffd6a5",
     start(r) {
+      preloadUrls(Object.values(ICONS).map(ic => ic.src));
       Game.preload(["orchestra-hi", "orchestra-listen", "orchestra-repeat", "orchestra-try-again",
         "orchestra-free", "orchestra-party", "praise-0", "praise-1", "praise-2", "praise-3", "praise-4"]);
       root = r; alive = true; timers = []; live = new Set();
@@ -487,18 +529,19 @@
         <div class="ao-bar">
           <div class="ao-maestro" aria-hidden="true">
             <span class="ao-baton"></span>
-            <span class="ao-peng">🐧</span>
+            <span class="ao-peng">${imgTag(ICONS.penguin.src, ICONS.penguin.fb)}</span>
             <span class="ao-podium"></span>
           </div>
           <div class="ao-buttons">
             <button class="ao-free on" aria-label="Spil frit">
-              <span class="ao-note">🎹</span><span>Spil frit</span>
+              <span class="ao-note">${imgTag(ICONS.piano.src, ICONS.piano.fb)}</span><span>Spil frit</span>
             </button>
             <button class="ao-play" aria-label="Lyt og spil efter">
-              <span class="ao-note">🎵</span><span>Lyt og spil efter</span>
+              <span class="ao-note">${imgTag(ICONS.note.src, ICONS.note.fb)}</span><span>Lyt og spil efter</span>
             </button>
           </div>
         </div></div>`;
+      bindImgFallback(root);
 
       const band = q(".ao-band");
       animals = ANIMALS.map((d, i) => {

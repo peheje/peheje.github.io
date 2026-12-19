@@ -3,7 +3,8 @@
 // Collect glowing seeds: each seed drifts down and grows into a flower (or a water lily on the lake).
 // Ten seeds bring a new bird friend to fly along. Fly into a rain cloud to make it rain and summon a rainbow.
 // Fly low over animals to hear them. No lose state: the bird cannot collide with anything.
-// Everything is drawn on a single <canvas> (no image files). Deep links for testing: #bird/evening, /night, /rain, /friends, /forest, /lake
+// Everything is drawn on a single <canvas>; animal and heart emojis use local Noto SVGs.
+// Deep links for testing: #bird/evening, /night, /rain, /friends, /forest, /lake
 (function () {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const TAU = Math.PI * 2;
@@ -59,11 +60,25 @@
   const midY = X => 0.665 - 0.04 * Math.sin(X * 4.1 + 2) - 0.025 * Math.sin(X * 9.3) - 0.008 * Math.sin(X * 23);
   const nearY = X => 0.755 - 0.03 * Math.sin(X * 3.3 + 0.5) - 0.018 * Math.sin(X * 7.9);
 
-  const ANIMALS = { // emoji, audio key (animal-<key>), has real recording, Danish fallback name
-    meadow: [["🐄", "cow", 1, "en ko"], ["🐑", "sheep", 1, "et får"], ["🐎", "horse", 1, "en hest"], ["🐖", "pig", 1, "en gris"], ["🐔", "hen", 1, "en høne"]],
-    forest: [["🐻", "bear", 0, "en bjørn"], ["🦉", "owl", 1, "en ugle"], ["🐁", "mouse", 1, "en mus"]],
-    water: [["🦆", "duck", 1, "en and"], ["🐸", "frog", 1, "en frø"]],
+  const ANIMALS = { // emoji + Noto SVG, audio key (animal-<key>), has real recording, Danish fallback name
+    meadow: [
+      { emoji: "🐄", img: "images/find-animal/cow.svg", k: "cow", hasSound: 1, label: "en ko" },
+      { emoji: "🐑", img: "images/find-animal/sheep.svg", k: "sheep", hasSound: 1, label: "et får" },
+      { emoji: "🐎", img: "images/find-animal/horse.svg", k: "horse", hasSound: 1, label: "en hest" },
+      { emoji: "🐖", img: "images/find-animal/pig.svg", k: "pig", hasSound: 1, label: "en gris" },
+      { emoji: "🐔", img: "images/find-animal/hen.svg", k: "hen", hasSound: 1, label: "en høne" },
+    ],
+    forest: [
+      { emoji: "🐻", img: "images/find-animal/bear.svg", k: "bear", hasSound: 0, label: "en bjørn" },
+      { emoji: "🦉", img: "images/find-animal/owl.svg", k: "owl", hasSound: 1, label: "en ugle" },
+      { emoji: "🐁", img: "images/bakery/mouse-run.svg", k: "mouse", hasSound: 1, label: "en mus" },
+    ],
+    water: [
+      { emoji: "🦆", img: "images/find-animal/duck.svg", k: "duck", hasSound: 1, label: "en and" },
+      { emoji: "🐸", img: "images/find-animal/frog.svg", k: "frog", hasSound: 1, label: "en frø" },
+    ],
   };
+  const HEART_ICON = { emoji: "💛", img: "images/bird/yellow-heart.svg" };
   const FLOWER_COLORS = ["#ff6b8b", "#ffd23f", "#b388ff", "#ff9f43", "#ffffff", "#5ec8ff", "#ff7ad9"];
   const FRIEND_COLORS = [ // bird friends: body, belly, wing
     ["#5fb4ff", "#e3f3ff", "#3f8fe0"], ["#7fd36b", "#ecffe0", "#4fae45"],
@@ -90,6 +105,20 @@
     clouds, friends, combo, lastCollect, roundCount, totalSeeds, nextSpawn, nextAnimal, queue, lastAnimal,
     phase, said, lastTouch, hints, rainbow, rainFx, curSeg, stars, motes, nextCloud, audio;
   const later = (fn, ms) => timers.push(setTimeout(() => alive && fn(), ms));
+  const imgCache = new Map();
+  function preloadImg(src) {
+    if (!src) return null;
+    let entry = imgCache.get(src);
+    if (entry) return entry;
+    const im = new Image();
+    entry = { im, ok: false, err: false };
+    imgCache.set(src, entry);
+    im.onload = () => { entry.ok = true; };
+    im.onerror = () => { entry.err = true; };
+    im.src = src;
+    if (im.complete && im.naturalWidth > 0) entry.ok = true;
+    return entry;
+  }
 
   /* ---------- Sound ---------- */
   function startAudio() {
@@ -186,8 +215,8 @@
   function spawnAnimal(x) {
     const water = isWater(x), list = water ? ANIMALS.water : biomeW(x, "forest") > .5 ? ANIMALS.forest : ANIMALS.meadow;
     // on the lake: only over water; frog sits on a lily pad
-    const [e, k, hasSound, label] = list[Math.random() * list.length | 0];
-    animals.push({ x, e, k, hasSound, label, water, heard: false, hop: 0, ph: Math.random() * TAU });
+    const a = list[Math.random() * list.length | 0];
+    animals.push({ ...a, x, water, heard: false, hop: 0, ph: Math.random() * TAU });
   }
 
   /* ---------- Update ---------- */
@@ -352,6 +381,16 @@
   }
 
   /* ---------- Drawing ---------- */
+  function drawEmoji(item, x, y, s) {
+    const entry = item.img && (imgCache.get(item.img) || preloadImg(item.img));
+    if (entry && entry.ok && !entry.err && entry.im.naturalWidth > 0) {
+      // Keep the SVG bottom on the same alphabetic baseline as the emoji fallback.
+      g.drawImage(entry.im, x - s / 2, y - s, s, s);
+      return;
+    }
+    g.font = `${s}px ${EMOJI}`; g.textAlign = "center"; g.textBaseline = "alphabetic";
+    g.fillText(item.emoji, x, y);
+  }
   function ridge(par, fn, c1, c2, step = 6) {
     const off = cam * par;
     let minY = H;
@@ -623,10 +662,8 @@
     const hop = Math.sin(a.hop * Math.PI) * .05 * S;
     const bob = a.water ? Math.sin(time * 2 + a.ph) * S * .004 : 0;
     if (a.water && a.k === "frog") lilyPad(x, base + 3, s * .55, P, null);
-    g.font = `${s}px ${EMOJI}`; g.textAlign = "center"; g.textBaseline = "alphabetic";
     g.fillStyle = "rgba(0,0,0,.12)"; if (!a.water) { g.beginPath(); g.ellipse(x, base + 2, s * .38, s * .07, 0, 0, TAU); g.fill(); }
-    g.fillStyle = "#000";
-    g.fillText(a.e, x, base - hop + bob + (a.water ? s * .15 : s * .08));
+    drawEmoji(a, x, base - hop + bob + (a.water ? s * .15 : s * .08), s);
   }
 
   function drawSeed(s, P) {
@@ -740,7 +777,7 @@
         g.beginPath(); g.moveTo(x, y - r * 2); g.quadraticCurveTo(x, y, x + r * 2, y); g.quadraticCurveTo(x, y, x, y + r * 2);
         g.quadraticCurveTo(x, y, x - r * 2, y); g.quadraticCurveTo(x, y, x, y - r * 2); g.fill();
       } else if (p.k === "heart") {
-        g.globalAlpha = 1 - f; g.font = `${p.r * S}px ${EMOJI}`; g.textAlign = "center"; g.fillText("💛", x, y); g.globalAlpha = 1;
+        g.globalAlpha = 1 - f; drawEmoji(HEART_ICON, x, y, p.r * S); g.globalAlpha = 1;
       } else if (p.k === "drop") {
         g.strokeStyle = "rgba(190,220,255,.75)"; g.lineWidth = Math.max(1.5, S * .003);
         g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + S * .025); g.stroke();
@@ -809,6 +846,7 @@
   Game.register({
     id: "bird", name: "Fuglen", icon: "🐦", color: "#bfe3ff",
     start(r) {
+      [...Object.values(ANIMALS).flat().map(a => a.img), HEART_ICON.img].forEach(preloadImg);
       Game.preload(["bird-hi", "bird-seeds", "bird-grows", "bird-friend", "bird-cloud", "bird-rain", "bird-rainbow"]);
       alive = true; timers = [];
       r.innerHTML = `<div class="bd"><canvas aria-label="En lille fugl flyver over landskabet"></canvas><div class="bd-hud">${"<i></i>".repeat(ROUND)}</div></div>`;

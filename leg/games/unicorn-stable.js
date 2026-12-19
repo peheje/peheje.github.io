@@ -13,10 +13,35 @@
     try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; }
   };
 
+  const ICONS = {
+    unicorn: { src: "images/find-animal/unicorn.svg", fb: "🦄" },
+    sparklingHeart: { src: "images/ice-cream-shop/sparkling-heart.svg", fb: "💖" },
+    twoHearts: { src: "images/unicorn-stable/two-hearts.svg", fb: "💕" },
+    star: { src: "images/memory-game/star.svg", fb: "⭐" },
+    glowingStar: { src: "images/ice-cream-shop/glowing-star.svg", fb: "🌟" },
+    sparkles: { src: "images/ice-cream-shop/sparkles.svg", fb: "✨" },
+    dizzy: { src: "images/unicorn-stable/dizzy.svg", fb: "💫" },
+    rainbow: { src: "images/ice-cream-shop/rainbow.svg", fb: "🌈" },
+    butterfly: { src: "images/find-animal/butterfly.svg", fb: "🦋" },
+    bubbles: { src: "images/car-wash/bubbles.svg", fb: "🫧" },
+    droplet: { src: "images/car-wash/water.svg", fb: "💧" },
+    crown: { src: "images/vet-clinic/crown.svg", fb: "👑" },
+    cherryBlossom: { src: "images/caterpillar/cherry-blossom.svg", fb: "🌸" },
+    blossom: { src: "images/caterpillar/blossom.svg", fb: "🌼" },
+    thoughtBalloon: { src: "images/unicorn-stable/thought-balloon.svg", fb: "💭" },
+    question: { src: "images/vet-clinic/question.svg", fb: "❓" },
+    back: { src: "images/unicorn-stable/leftwards-arrow-with-hook.svg", fb: "↩" },
+    redHeart: { src: "images/vet-clinic/heart.svg", fb: "❤️" },
+    smile: { src: "images/vet-clinic/smile.svg", fb: "😊" },
+    clover: { src: "images/vet-clinic/clover.svg", fb: "🍀" }
+  };
+
   Game.css("css-unicorn-stable", `
     .us{position:relative;width:100%;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none;
       -webkit-touch-callout:none;touch-action:none;
       background:url('images/unicorn-stable/bg.webp') center bottom/cover no-repeat}
+    .us-img{display:inline-block;width:1em;height:1em;object-fit:contain;pointer-events:none;
+      user-select:none;-webkit-user-select:none;-webkit-user-drag:none;vertical-align:middle;flex:none}
 
     /* Top-right HUD: 4 care stars + pampered count */
     .us-hud{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));
@@ -34,6 +59,7 @@
     .us-count{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.88);
       border-radius:99px;padding:6px 13px;box-shadow:0 4px 12px rgba(40,30,70,.16);
       font-family:var(--display);font-weight:800;color:#7a4a9e;font-size:clamp(15px,2.4vmin,21px)}
+    .us-count .us-img{width:1.15em;height:1.15em}
 
     /* Playfield */
     .us-stage{position:absolute;inset:0;pointer-events:none}
@@ -209,9 +235,10 @@
       0%{transform:translate(0,0) scale(.8);opacity:.95}
       100%{transform:translate(var(--dx,-14px),115px) scale(.6);opacity:0}}
 
-    /* Floating reward emojis & stardust */
+    /* Floating reward icons & stardust */
     .us-particle{position:absolute;z-index:11;pointer-events:none;font-family:var(--emoji);
       font-size:clamp(18px,3.2vmin,28px);animation:us-float 1.15s ease-out forwards}
+    .us-particle .us-img{display:block;width:1em;height:1em}
     @keyframes us-float{to{transform:translate(var(--dx,0),var(--dy,-76px)) scale(.45);opacity:0}}
 
     /* Dragged tool / treat ghost following the child's finger or mouse */
@@ -242,6 +269,7 @@
       box-shadow:0 6px 18px rgba(120,70,170,.3);font-family:var(--display);font-weight:800;
       color:#5a2e82;font-size:clamp(14px,2.2vmin,18px);animation:us-pulse-btn 1.6s ease-in-out infinite}
     .us-action-pill.on{display:flex}
+    .us-action-pill .us-img{width:1.2em;height:1.2em}
     .us-fly-btn{background:linear-gradient(135deg,#ffd6f2,#d8c8ff,#bceeff)}
     .us-parade-btn{background:linear-gradient(135deg,#ffadad,#ffd6a5,#fdffb6,#caffbf,#9bf6ff,#bdb2ff)}
     @media (max-width:640px){
@@ -275,7 +303,8 @@
     /* ===== Stable hub: three stalls, three unicorns ===== */
     .us-stable{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;
       gap:clamp(6px,1.6vmin,16px);padding:clamp(44px,7vmin,66px) clamp(10px,2vmin,24px) clamp(10px,2vmin,24px)}
-    .us-stable-title{font-family:var(--display);font-weight:900;color:#6b3fa0;pointer-events:none;
+    .us-stable-title{display:flex;align-items:center;justify-content:center;gap:.25em;
+      font-family:var(--display);font-weight:900;color:#6b3fa0;pointer-events:none;
       font-size:clamp(20px,4.2vmin,34px);text-shadow:0 2px 0 #fff,0 4px 12px rgba(120,70,170,.3)}
     .us-stalls{display:flex;gap:clamp(8px,2vmin,24px);width:100%;max-width:1020px;flex:1;min-height:0;
       align-items:stretch;justify-content:center}
@@ -293,11 +322,13 @@
     .us-stall:nth-child(3) .us-stall-uni{animation-delay:1.2s}
     @keyframes us-stall-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
     .us-stall-name{font-weight:900;color:#6b3fa0;font-size:clamp(15px,2.8vmin,23px);pointer-events:none}
-    .us-stall-hearts{min-height:1.2em;font-size:clamp(12px,2.4vmin,19px);pointer-events:none}
+    .us-stall-hearts{min-height:1.2em;font-size:clamp(12px,2.4vmin,19px);pointer-events:none;
+      display:flex;align-items:center;justify-content:center;gap:2px}
     .us-stall-need{min-height:clamp(34px,6vmin,48px);display:flex;align-items:center;justify-content:center;pointer-events:none}
     .us-stall-need img{width:clamp(30px,5.4vmin,44px);height:clamp(30px,5.4vmin,44px);object-fit:contain;
       animation:us-pulse-btn 1.8s ease-in-out infinite}
-    .us-stall-need .done-txt{font-weight:800;color:#2e9e57;font-size:clamp(13px,2.4vmin,19px)}
+    .us-stall-need .done-txt{display:inline-flex;align-items:center;gap:4px;
+      font-weight:800;color:#2e9e57;font-size:clamp(13px,2.4vmin,19px)}
     @media (max-width:560px){
       .us-stalls{gap:6px}
       .us-stall{border-width:3px;border-radius:18px;padding:6px 3px}
@@ -307,6 +338,7 @@
     .us-back-btn{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));
       left:calc(66px + env(safe-area-inset-left,0px));z-index:14;min-height:60px;
       border-radius:99px;border:3px solid #fff;cursor:pointer;padding:8px 16px;
+      display:inline-flex;align-items:center;justify-content:center;gap:6px;
       background:linear-gradient(180deg,#ffffff,#ffe9f6);color:#7a4a9e;
       font-family:var(--display);font-weight:800;font-size:clamp(13px,2.2vmin,17px);
       box-shadow:0 5px 0 rgba(145,95,180,.35),0 8px 14px rgba(31,58,95,.18);
@@ -327,8 +359,9 @@
     .us-parade-uni:nth-child(2){animation-delay:.22s}
     .us-parade-uni:nth-child(3){animation-delay:.44s}
     @keyframes us-parade-bounce{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-26px) rotate(3deg)}}
-    .us-parade-txt{position:absolute;top:10%;left:0;right:0;text-align:center;font-family:var(--display);
-      font-weight:900;color:#7a3fb8;font-size:clamp(22px,5vmin,42px);text-shadow:0 2px 0 #fff}
+    .us-parade-txt{position:absolute;top:10%;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:.2em;
+      text-align:center;font-family:var(--display);font-weight:900;color:#7a3fb8;
+      font-size:clamp(22px,5vmin,42px);text-shadow:0 2px 0 #fff}
 
     /* Vet Clinic bandage sticker badge */
     .us-vet-badge{position:absolute;left:34%;top:72%;z-index:6;pointer-events:none;
@@ -336,6 +369,7 @@
       border:3px solid #d94848;box-shadow:0 2px 6px rgba(40,20,60,.28);
       display:grid;place-items:center;font-family:var(--emoji);font-size:clamp(14px,3vmin,20px);
       line-height:1;transform:translate(-50%,-50%) rotate(-12deg)}
+    .us-vet-badge .us-img{width:72%;height:72%}
 
     @media (prefers-reduced-motion:reduce){
       .us-body,.us-wings,.us-aura,.us-thought,.us-action-pill,.us-shadow,.us-bubble,.us-drop,.us-unicorn.m-rainbow,.us-stall-uni,.us-parade-uni,.us-stall-need img{animation:none!important}
@@ -384,11 +418,11 @@
   const HARP_NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
 
   const VET_BANDAGES = {
-    red:    { bg: "#ff6b6b", border: "#d94848", motif: "❤️" },
-    blue:   { bg: "#4d96ff", border: "#2b6fd6", motif: "⭐" },
-    yellow: { bg: "#ffd13b", border: "#d9a416", motif: "😊" },
-    green:  { bg: "#5cc46b", border: "#3b9c49", motif: "🍀" },
-    purple: { bg: "#b57dff", border: "#864fd9", motif: "🦄" },
+    red:    { bg: "#ff6b6b", border: "#d94848", icon: ICONS.redHeart },
+    blue:   { bg: "#4d96ff", border: "#2b6fd6", icon: ICONS.star },
+    yellow: { bg: "#ffd13b", border: "#d9a416", icon: ICONS.smile },
+    green:  { bg: "#5cc46b", border: "#3b9c49", icon: ICONS.clover },
+    purple: { bg: "#b57dff", border: "#864fd9", icon: ICONS.unicorn },
   };
   function getVetBandage() {
     try {
@@ -409,6 +443,31 @@
 
   const later = (fn, ms) => timers.push(setTimeout(() => alive && fn(), ms));
   const q = sel => root.querySelector(sel);
+  const preloadedImgs = new Set();
+  const preloadUrls = urls => urls.forEach(u => {
+    if (!u || preloadedImgs.has(u)) return;
+    preloadedImgs.add(u);
+    const im = new Image(); im.src = u;
+  });
+  const imgTag = (src, fb, cls = "") =>
+    `<img class="us-img${cls ? " " + cls : ""}" src="${src}" data-fb="${fb}" alt="" draggable="false">`;
+  const bindImgFallback = el => {
+    if (!el) return;
+    el.querySelectorAll("img[data-fb]").forEach(im => {
+      const fallback = () => {
+        if (!im.parentNode) return;
+        im.onerror = null;
+        im.replaceWith(document.createTextNode(im.dataset.fb || ""));
+      };
+      im.onerror = fallback;
+      if (im.complete && im.naturalWidth === 0) fallback();
+    });
+  };
+  const setIcon = (el, icon, cls = "") => {
+    if (!el) return;
+    el.innerHTML = imgTag(icon.src, icon.fb, cls);
+    bindImgFallback(el);
+  };
 
   const loadUniStates = () => {
     try {
@@ -444,7 +503,7 @@
     view = "stable";
     root.innerHTML = `<div class="us">
       <div class="us-stable">
-        <div class="us-stable-title">🦄 Enhjørningestalden</div>
+        <div class="us-stable-title">${imgTag(ICONS.unicorn.src, ICONS.unicorn.fb)}<span>Enhjørningestalden</span></div>
         <div class="us-stalls">
           ${UNICORNS.map(u => `
             <button class="us-stall" type="button" data-uni="${u.id}" aria-label="Pas ${u.name}">
@@ -456,6 +515,7 @@
         </div>
       </div>
     </div>`;
+    bindImgFallback(root);
     root.querySelectorAll(".us-stall").forEach((b, i) => {
       b.onclick = () => {
         if (!alive || view !== "stable") return;
@@ -476,18 +536,25 @@
       const card = root.querySelector(`.us-stall[data-uni="${u.id}"]`);
       if (!card || !st) return;
       const hearts = st.hearts || 0;
-      card.querySelector(".us-stall-hearts").textContent =
-        hearts > 0 ? "💖".repeat(Math.min(hearts, 5)) + (hearts > 5 ? " ×" + hearts : "") : "";
+      const heartBox = card.querySelector(".us-stall-hearts");
+      heartBox.innerHTML = hearts > 0 ? imgTag(ICONS.sparklingHeart.src, ICONS.sparklingHeart.fb).repeat(Math.min(hearts, 5)) : "";
+      if (hearts > 5) {
+        const more = document.createElement("span");
+        more.textContent = " ×" + hearts;
+        heartBox.appendChild(more);
+      }
+      bindImgFallback(heartBox);
       const need = card.querySelector(".us-stall-need");
       const d = st.done || {};
       if (d.wash && d.rinse && d.brush && d.treat) {
         card.classList.add("cared");
-        need.innerHTML = `<span class="done-txt">💖 Glad!</span>`;
+        need.innerHTML = `<span class="done-txt">${imgTag(ICONS.sparklingHeart.src, ICONS.sparklingHeart.fb)}<span>Glad!</span></span>`;
       } else {
         card.classList.remove("cared");
         const img = !d.wash ? "sponge.webp" : !d.rinse ? "watering-can.webp" : !d.brush ? "brush.webp" : u.favorite + ".webp";
         need.innerHTML = `<img src="images/unicorn-stable/${img}" alt="">`;
       }
+      bindImgFallback(need);
     });
   }
 
@@ -557,7 +624,8 @@
     ov.className = "us-parade-ov";
     ov.innerHTML = UNICORNS.map(u =>
       `<img class="us-parade-uni" style="filter:${u.sprite ? "saturate(1.05)" : `hue-rotate(${u.hue}) saturate(1.15)`} drop-shadow(0 8px 10px rgba(31,58,95,.25))" src="images/unicorn-stable/${u.sprite || "unicorn.webp"}" alt="">`).join("") +
-      `<div class="us-parade-txt">🌈 Hurra! 🌈</div>`;
+      `<div class="us-parade-txt">${imgTag(ICONS.rainbow.src, ICONS.rainbow.fb)}<span>Hurra!</span>${imgTag(ICONS.rainbow.src, ICONS.rainbow.fb)}</div>`;
+    bindImgFallback(ov);
     root.appendChild(ov);
     Game.sfx.fanfare();
     Game.burstAt(ov, ["🌈", "✨", "💖", "⭐", "🎉"]);
@@ -620,15 +688,15 @@
   }
 
   /* ---------- Particles, Poppable Bubbles & Water Droplets ---------- */
-  function floaters(x, y, chars, n) {
+  function floaters(x, y, iconKeys, n) {
     const stage = q(".us-stage");
     if (!stage || !alive) return;
-    const list = Array.isArray(chars) ? chars : [...chars];
+    const list = Array.isArray(iconKeys) ? iconKeys : [iconKeys];
     const s = stage.getBoundingClientRect();
     for (let i = 0; i < n; i++) {
       const d = document.createElement("div");
       d.className = "us-particle";
-      d.textContent = list[i % list.length];
+      setIcon(d, ICONS[list[i % list.length]]);
       d.style.left = (x - s.left) + "px";
       d.style.top = (y - s.top) + "px";
       d.style.setProperty("--dx", ((Math.random() - 0.5) * 120).toFixed(0) + "px");
@@ -661,7 +729,7 @@
       ev.stopPropagation();
       if (!alive) return;
       playBubblePop(720 + Math.random() * 350);
-      floatersAtEl(b, ["✨", "🫧"], 3);
+      floatersAtEl(b, ["sparkles", "bubbles"], 3);
       b.remove();
     });
     stage.appendChild(b);
@@ -871,7 +939,7 @@
       persistDone();
       triggerShine();
       playMagicChime();
-      floatersAtEl(q(".us-unicorn"), ["✨", "💧", "🌟"], 7);
+      floatersAtEl(q(".us-unicorn"), ["sparkles", "droplet", "glowingStar"], 7);
       updateHud();
       Game.say("Så er du helt ren og skinner!", null, "unicorn-rinse-done");
       checkRound();
@@ -913,7 +981,7 @@
       lastSfxAt = now;
       playHarpNote();
       addMagicSpark(clientX, clientY, "#ffcf33", 5);
-      floaters(clientX, clientY, ["✨", "⭐"], isTap ? 4 : 2);
+      floaters(clientX, clientY, ["sparkles", "star"], isTap ? 4 : 2);
       if (isTap && done.brush) triggerShine();
     }
   }
@@ -925,7 +993,7 @@
     st.tanglesGone = (st.tanglesGone || 0) + 1;
     saveUniStates();
     playHarpNote();
-    floatersAtEl(el, ["✨", "⭐", "💫"], 6);
+    floatersAtEl(el, ["sparkles", "star", "dizzy"], 6);
     if (root.querySelector(".us-tangle:not(.gone)")) {
       if (!Game.isTalking()) Game.say("Sikke en blød manke!", null, "unicorn-brush-1");
     } else {
@@ -1069,7 +1137,7 @@
     anchor.style.setProperty("--fly-y", dy.toFixed(0) + "px");
     anchor.style.setProperty("--shadow-s", "0.52");
     playFlyWhoosh();
-    floatersAtEl(q(".us-unicorn"), ["🦋", "✨", "🌟"], 6);
+    floatersAtEl(q(".us-unicorn"), ["butterfly", "sparkles", "glowingStar"], 6);
     if (!Game.isTalking()) Game.say("Wiii! Se, jeg flyver op i himlen!", null, "unicorn-fly");
 
     // Auto-land gently after a soaring loop if no new sky tap happens
@@ -1098,20 +1166,20 @@
     if (kind === "tiara") {
       hasTiara = !hasTiara;
       q(".us-tiara").classList.toggle("on", hasTiara);
-      floatersAtEl(q(".us-tiara"), ["✨", "💖", "👑"], 5);
+      floatersAtEl(q(".us-tiara"), ["sparkles", "sparklingHeart", "crown"], 5);
       Game.say(hasTiara ? "En ægte prinsessekrone! Hvor er du fin!" : "Krone af igen!",
         null, hasTiara ? "unicorn-tiara" : "unicorn-tiara-off");
     } else if (kind === "garland") {
       hasGarland = !hasGarland;
       q(".us-garland").classList.toggle("on", hasGarland);
-      floatersAtEl(q(".us-garland"), ["🌸", "🌼", "✨"], 5);
+      floatersAtEl(q(".us-garland"), ["cherryBlossom", "blossom", "sparkles"], 5);
       Game.say(hasGarland ? "En fin blomsterkrans!" : "Blomsterkrans af igen!",
         null, hasGarland ? "unicorn-garland" : "unicorn-garland-off");
     } else if (kind === "wings") {
       hasWings = !hasWings;
       q(".us-wings").classList.toggle("on", hasWings);
       if (!hasWings && flying) landFromFlight();
-      floatersAtEl(q(".us-unicorn"), ["🦋", "✨", "💫"], 6);
+      floatersAtEl(q(".us-unicorn"), ["butterfly", "sparkles", "dizzy"], 6);
       Game.say(hasWings ? "Wow! Nu har du fe-vinger og kan flyve!" : "Vingerne tager en pause!",
         null, hasWings ? "unicorn-wings" : "unicorn-wings-off");
       if (hasWings) later(() => flyToSky(null, null), 350);
@@ -1158,7 +1226,7 @@
     if (kind !== u.favorite) {
       // Wrong treat: gentle guidance, never a penalty.
       Game.sfx.wrong();
-      floaters(mouthX, mouthY, ["💭", "❓"], 2);
+      floaters(mouthX, mouthY, ["thoughtBalloon", "question"], 2);
       Game.say(`Hovsa! ${u.name} vil helst have ${TREAT_INFO[u.favorite].one}!`, null, "unicorn-wrong-treat");
       return;
     }
@@ -1166,7 +1234,7 @@
     const anchor = q(".us-unicorn-anchor");
     anchor.classList.remove("yum"); void anchor.offsetWidth; anchor.classList.add("yum");
     later(() => anchor.classList.remove("yum"), 600);
-    floaters(mouthX, mouthY, ["💖", "💕", "✨"], 6);
+    floaters(mouthX, mouthY, ["sparklingHeart", "twoHearts", "sparkles"], 6);
 
     treatGiven++;
     st.treatGiven = treatGiven;
@@ -1200,7 +1268,7 @@
     anchor.classList.remove("bounce"); void anchor.offsetWidth; anchor.classList.add("bounce");
     later(() => anchor.classList.remove("bounce"), 720);
     playHarpGliss();
-    floatersAtEl(q(".us-unicorn"), ["💖", "💕", "✨"], 6);
+    floatersAtEl(q(".us-unicorn"), ["sparklingHeart", "twoHearts", "sparkles"], 6);
     Game.say("Ih, hvor er enhjørningen glad!", null, "unicorn-happy");
   }
 
@@ -1359,6 +1427,7 @@
   Game.register({
     id: "unicorn-stable", name: "Enhjørning", icon: "🦄", color: "#f5d0fe",
     start(r) {
+      preloadUrls(Object.values(ICONS).map(icon => icon.src));
       Game.preload([
         "unicorn-hi", "unicorn-need-wash", "unicorn-need-rinse", "unicorn-need-brush", "unicorn-need-treat",
         "unicorn-wash-1", "unicorn-wash-done", "unicorn-rinse-done", "unicorn-brush-1", "unicorn-brush-done",
@@ -1398,10 +1467,10 @@
       const vetBandage = getVetBandage();
 
       root.innerHTML = `<div class="us">
-        <button class="us-back-btn" type="button" aria-label="Tilbage til stalden">↩ Stalden</button>
+        <button class="us-back-btn" type="button" aria-label="Tilbage til stalden">${imgTag(ICONS.back.src, ICONS.back.fb)}<span>Stalden</span></button>
         <div class="us-hud">
           <div class="us-stars" aria-hidden="true"></div>
-          <div class="us-count" aria-label="Antal hjerter">⭐ <b class="us-count-n">0</b></div>
+          <div class="us-count" aria-label="Antal hjerter">${imgTag(ICONS.star.src, ICONS.star.fb)}<b class="us-count-n">0</b></div>
         </div>
         <div class="us-stage">
           <svg class="us-rainbow-svg" viewBox="0 0 600 320" aria-hidden="true">
@@ -1426,20 +1495,21 @@
               <img class="us-tiara" src="images/unicorn-stable/tiara.webp" alt="" draggable="false">
               <img class="us-garland" src="images/unicorn-stable/garland.webp" alt="" draggable="false">
               <div class="us-tangles"></div>
-              ${vetBandage ? `<div class="us-vet-badge" style="background:${vetBandage.bg};border-color:${vetBandage.border}" aria-hidden="true">${vetBandage.motif}</div>` : ""}
+              ${vetBandage ? `<div class="us-vet-badge" style="background:${vetBandage.bg};border-color:${vetBandage.border}" aria-hidden="true">${imgTag(vetBandage.icon.src, vetBandage.icon.fb)}</div>` : ""}
               <div class="us-shine"></div>
             </div>
           </div>
         </div>
         <canvas class="us-magic-canvas"></canvas>
         <div class="us-left-actions">
-          <button class="us-action-pill us-fly-btn" type="button" aria-label="Flyv">🦋 Flyv!</button>
-          <button class="us-action-pill us-parade-btn" type="button" aria-label="Regnbuefest">🌈 Regnbuefest!</button>
+          <button class="us-action-pill us-fly-btn" type="button" aria-label="Flyv">${imgTag(ICONS.butterfly.src, ICONS.butterfly.fb)}<span>Flyv!</span></button>
+          <button class="us-action-pill us-parade-btn" type="button" aria-label="Regnbuefest">${imgTag(ICONS.rainbow.src, ICONS.rainbow.fb)}<span>Regnbuefest!</span></button>
         </div>
         <div class="us-treats"></div>
         <div class="us-dock"></div>
         <div class="us-ghost"><img src="" alt=""></div>
       </div>`;
+      bindImgFallback(root);
 
       mudCanvas = q(".us-mud-canvas"); mudCtx = mudCanvas.getContext("2d");
       foamCanvas = q(".us-foam-canvas"); foamCtx = foamCanvas.getContext("2d");

@@ -8,7 +8,15 @@
     { k: "green", name: "grønne", col: "#6fcf7a", roof: "#2f8a3f", dark: "#2a7a38" },
     { k: "yellow", name: "gule", col: "#ffd75e", roof: "#c99a12", dark: "#b0860f" },
   ];
-  const ANIMALS = ["🐱", "🐶", "🐰", "🐹", "🐥", "🐼"];
+  const ANIMALS = [
+    { emoji: "🐱", img: "images/find-animal/cat.svg" },
+    { emoji: "🐶", img: "images/find-animal/dog.svg" },
+    { emoji: "🐰", img: "images/find-animal/rabbit.svg" },
+    { emoji: "🐹", img: "images/find-animal/hamster.svg" },
+    { emoji: "🐥", img: "images/find-animal/chick.svg" },
+    { emoji: "🐼", img: "images/find-animal/panda.svg" },
+  ];
+  const POINT_ICON = { emoji: "👆", img: "images/fire-truck/point-up.svg" };
   const GOAL = 5;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -19,6 +27,8 @@
       background:rgba(255,255,255,.92);border-radius:999px;padding:.1em .6em;font-size:clamp(24px,4.6vh,44px);
       pointer-events:none;box-shadow:0 5px 0 rgba(31,58,95,.25);white-space:nowrap;display:flex;gap:.15em}
     .ft-count span{width:1.2em;height:1.25em;display:flex;align-items:center;justify-content:center}
+    .ft-img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
+    .ft-count span .ft-img{width:1.05em;height:1.05em}
     .ft-count span.off::before{content:"";width:.8em;height:.8em;border-radius:50%;box-sizing:border-box;
       border:.09em dashed rgba(31,58,95,.35);background:rgba(31,58,95,.06)}
     .ft-big{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);font-weight:800;font-size:clamp(34px,min(9vh,11vw),90px);
@@ -35,6 +45,34 @@
   const q = s => root.querySelector(s);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const imgCache = new Map();
+  function preloadImg(src) {
+    if (!src) return null;
+    let entry = imgCache.get(src);
+    if (entry) return entry;
+    const im = new Image();
+    entry = { im, ok: false, err: false };
+    imgCache.set(src, entry);
+    im.onload = () => { entry.ok = true; };
+    im.onerror = () => { entry.err = true; };
+    im.src = src;
+    if (im.complete && im.naturalWidth > 0) entry.ok = true;
+    return entry;
+  }
+  const imgTag = (src, fb, cls = "") =>
+    `<img class="ft-img${cls ? " " + cls : ""}" src="${src}" data-fb="${fb}" alt="" draggable="false">`;
+  const bindImgFallback = el => {
+    if (!el) return;
+    el.querySelectorAll("img[data-fb]").forEach(im => {
+      const fb = () => {
+        if (!im.parentNode) return;
+        im.onerror = null;
+        im.replaceWith(document.createTextNode(im.dataset.fb || ""));
+      };
+      im.onerror = fb;
+      if (im.complete && im.naturalWidth === 0) fb();
+    });
+  };
 
   /* ---------- Layout ---------- */
   function layout() {
@@ -90,7 +128,16 @@
 
   /* ---------- Drawing ---------- */
   function rr(x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); }
-  function emoji(e, x, y, s) { c.font = `${s}px serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(e, x, y); }
+  function emoji(item, x, y, s) {
+    const src = typeof item === "string" ? null : item.img;
+    const fb = typeof item === "string" ? item : item.emoji;
+    const entry = src && (imgCache.get(src) || preloadImg(src));
+    if (entry && entry.ok && !entry.err && entry.im.naturalWidth > 0) {
+      c.drawImage(entry.im, x - s / 2, y - s / 2, s, s);
+      return;
+    }
+    c.font = `${s}px serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(fb, x, y);
+  }
 
   // Drawn sun and clouds (emojis vary on iPad and look small/gray)
   function sun(x, y, r) {
@@ -309,8 +356,8 @@
     // Pet climbing down the ladder / by the truck
     if (rescue && rescue.left) emoji(rescue.pet, rescue.px, rescue.py - (rescue.hop ? Math.abs(Math.sin(clock * 8)) * L.th * .3 : 0), rescue.size);
     // Helper hand
-    if (phase === "spray" && idleT > 2.5 && !spraying) { const h = houses[fireIdx]; emoji("👆", h.fireC.x + h.w * .1, h.fireC.y + h.h * .45 + Math.sin(clock * 6) * 8, Math.min(W, H) * .09); }
-    if (phase === "idle" && idleT > 4 && fireIdx >= 0) { const h = houses[fireIdx]; emoji("👆", h.x + h.w * .5, h.base - h.h * .2 + Math.sin(clock * 6) * 8, Math.min(W, H) * .09); }
+    if (phase === "spray" && idleT > 2.5 && !spraying) { const h = houses[fireIdx]; emoji(POINT_ICON, h.fireC.x + h.w * .1, h.fireC.y + h.h * .45 + Math.sin(clock * 6) * 8, Math.min(W, H) * .09); }
+    if (phase === "idle" && idleT > 4 && fireIdx >= 0) { const h = houses[fireIdx]; emoji(POINT_ICON, h.x + h.w * .5, h.base - h.h * .2 + Math.sin(clock * 6) * 8, Math.min(W, H) * .09); }
   }
 
   /* ---------- Update ---------- */
@@ -382,7 +429,13 @@
     if (txt) { void b.offsetWidth; b.classList.add("pulse"); }
   }
   function counter() {
-    q(".ft-count").innerHTML = Array.from({ length: GOAL }, (_, i) => `<span class="${i < count ? "" : "off"}">${i < count ? ANIMALS[i % ANIMALS.length] : ""}</span>`).join("");
+    const el = q(".ft-count");
+    el.innerHTML = Array.from({ length: GOAL }, (_, i) => {
+      if (i >= count) return `<span class="off"></span>`;
+      const a = ANIMALS[i % ANIMALS.length];
+      return `<span>${imgTag(a.img, a.emoji)}</span>`;
+    }).join("");
+    bindImgFallback(el);
   }
 
   function newFire(fixed) {
@@ -529,6 +582,7 @@
   Game.register({
     id: "fire-truck", name: "Brandbilen", icon: "🚒", color: "#ffb3a7",
     start(r) {
+      [...ANIMALS.map(a => a.img), POINT_ICON.img].forEach(preloadImg);
       Game.preload(["fire-go", "fire-spray", "fire-good", "fire-out", "fire-thanks", "fire-super",
         ...HOUSES.flatMap(h => [`fire-house-${h.k}`, `fire-is-${h.k}`])]);
       alive = true; timers = []; last = 0; clock = 0;
