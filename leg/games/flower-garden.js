@@ -5,6 +5,59 @@
   const SAVE_KEY = "lk-flower-garden";
   const IMG = "images/flower-garden/";
   const PRAISE = ["praise-0", "praise-1", "praise-2", "praise-3", "praise-4"];
+  // Spoken Danish facts — distinct Gemini Kore voice (matches fg-*.mp3; keep in sync with audio-tools/build_audio.py)
+  const FACTS = {
+    ladybug: [
+      { key: "fg-fact-ladybug-1", text: "Mariehønen spiser små lus på bladene, så blomsterne kan have det godt." },
+      { key: "fg-fact-ladybug-2", text: "En mariehøne kan spise rigtig mange bladlus på én dag!" },
+    ],
+    bee: [
+      { key: "fg-fact-bee-1", text: "Bien drikker nektar og hjælper blomsterne med at lave nye frø." },
+      { key: "fg-fact-bee-2", text: "Når bien flyver fra blomst til blomst, tager den lidt gult støv med." },
+    ],
+    butterfly: [
+      { key: "fg-fact-butterfly-1", text: "Sommerfuglen smager på blomsterne med sine små fødder!" },
+    ],
+    seed: [
+      { key: "fg-fact-seed-1", text: "Inde i det lille frø gemmer der sig en hel ny blomst!" },
+    ],
+    water: [
+      { key: "fg-fact-water-1", text: "Blomster drikker vand med deres rødder nede i jorden." },
+      { key: "fg-fact-water-2", text: "Vand gør stilken stærk, så blomsten kan stå flot og lige." },
+    ],
+    sun: [
+      { key: "fg-fact-sun-1", text: "Solen giver blomsten energi og hjælper den med at folde sig ud." },
+      { key: "fg-fact-sun-2", text: "Blomster elsker solskin — så bliver deres blade grønne og glade!" },
+    ],
+    rose: [
+      { key: "fg-fact-rose-1", text: "Rosen har skarpe torne på stilken, så den kan passe på sig selv." },
+      { key: "fg-fact-rose-2", text: "Roser dufter så dejligt, at man bruger dem til parfume." },
+    ],
+    sunflower: [
+      { key: "fg-fact-sunflower-1", text: "Solsikken drejer hovedet, så den hele tiden kigger på solen." },
+      { key: "fg-fact-sunflower-2", text: "Inde i midten af solsikken sidder der masser af små frø." },
+    ],
+    tulip: [
+      { key: "fg-fact-tulip-1", text: "Tulipanen vokser op fra et lille løg nede i jorden." },
+      { key: "fg-fact-tulip-2", text: "Om natten lukker tulipanen sine blade sammen for at sove." },
+    ],
+    bluebell: [
+      { key: "fg-fact-bluebell-1", text: "Blåklokken ligner en lille klokke og vokser tit i skoven." },
+    ],
+    daisy: [
+      { key: "fg-fact-daisy-1", text: "Margueritten er Danmarks nationalblomst, og den har hvide blade." },
+    ],
+    rainbow: [
+      { key: "fg-fact-rainbow-1", text: "Regnbueblomsten er helt magisk og har alle regnbuens farver!" },
+    ],
+    birdbath: [
+      { key: "fg-fact-birdbath-1", text: "Fuglene elsker at drikke og bade i vandet i fuglebadet." },
+    ],
+    night: [
+      { key: "fg-fact-night-1", text: "Mange blomster lukker sig sammen om natten og hviler sig." },
+    ],
+  };
+  const ALL_FACT_KEYS = Object.values(FACTS).flat().map(f => f.key);
   const reducedMotion = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 
   const FLOWERS = [
@@ -290,7 +343,7 @@
   `);
 
   let root, alive, timers, raf;
-  let state, selectedTool, selectedSeed, selectedRibbon, basket, customer, critters = [], spoken = {};
+  let state, selectedTool, selectedSeed, selectedRibbon, basket, customer, critters = [], spoken = {}, lastFactAt = 0;
   const later = (fn, ms) => timers.push(setTimeout(() => alive && fn(), ms));
   const $ = s => root && root.querySelector(s);
   const preloadedImgs = new Set();
@@ -338,7 +391,12 @@
     try {
       const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
       if (raw && Array.isArray(raw.pots) && raw.pots.length === 6) {
-        return { pots: raw.pots, bouquets: raw.bouquets || 0, night: !!raw.night };
+        return {
+          pots: raw.pots,
+          bouquets: raw.bouquets || 0,
+          night: !!raw.night,
+          seenFacts: Array.isArray(raw.seenFacts) ? raw.seenFacts : [],
+        };
       }
     } catch (e) {}
     return defaultState();
@@ -346,6 +404,26 @@
 
   function saveState() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  // Play the next unseen Danish fact for a topic (rotates once all facts for that topic have been heard)
+  function sayFact(topic, force = false) {
+    const list = FACTS[topic];
+    if (!list || !list.length || Game.isTalking()) return false;
+    const now = Date.now();
+    if (!force && now - lastFactAt < 5000) return false;
+    if (!Array.isArray(state.seenFacts)) state.seenFacts = [];
+    let item = list.find(f => !state.seenFacts.includes(f.key));
+    if (!item) {
+      const keys = new Set(list.map(f => f.key));
+      state.seenFacts = state.seenFacts.filter(k => !keys.has(k));
+      item = list[0];
+    }
+    state.seenFacts.push(item.key);
+    lastFactAt = now;
+    saveState();
+    Game.say(item.text, null, item.key);
+    return true;
   }
 
   /* ---------- Gentle garden sounds (Web Audio) ---------- */
@@ -481,6 +559,7 @@
         gardenSound("critter");
         el.classList.remove("spin"); void el.offsetWidth; el.classList.add("spin");
         if (!reducedMotion()) Game.burstAt(el, "✨🌸✨");
+        sayFact(id, true);
         k.restUntil = 0;
         k.tx = 12 + Math.random() * 76; k.ty = 14 + Math.random() * 38;
       });
@@ -655,11 +734,14 @@
         renderPots(idx); renderDock();
         if (!spoken.plant && !Game.isTalking()) {
           spoken.plant = true; Game.say("Flot! Giv nu frøet lidt vand.", null, "fg-plant");
+        } else {
+          sayFact("seed");
         }
       } else {
-        // Already planted: happy little pop
+        // Already planted: happy little pop (and species fact when blooming)
         Game.sfx.pop();
         if (!reducedMotion()) Game.burstAt(el, "✨");
+        if (p.stage === 3 && p.type) sayFact(p.type, true);
       }
       return;
     }
@@ -675,9 +757,12 @@
         renderPots(idx); renderDock();
         if (!spoken.water && !Game.isTalking()) {
           spoken.water = true; Game.say("Dejligt! Nu vokser din blomst.", null, "fg-water");
+        } else {
+          sayFact("water");
         }
       } else if (p.stage === 3) {
         if (!reducedMotion()) Game.burstAt(el, "💧✨");
+        if (p.type) sayFact(p.type, true);
       }
       return;
     }
@@ -691,7 +776,11 @@
         renderPots(idx);
         if (!spoken.brush && !Game.isTalking()) {
           spoken.brush = true; Game.say("Sådan! Nu er bladene fine og rene igen.", null, "fg-brush");
+        } else {
+          sayFact("ladybug");
         }
+      } else if (p.stage === 3 && p.type) {
+        sayFact(p.type, true);
       }
       return;
     }
@@ -709,11 +798,12 @@
           spoken.sun = true; Game.say("Åh, hvor solen varmer! Se, nu springer den ud!", null, "fg-sun");
         } else if (!spoken.butterfly && state.pots.filter(x => x.stage === 3).length >= 2 && !Game.isTalking()) {
           spoken.butterfly = true; Game.say("Se! En sommerfugl kommer på besøg i din have!", null, "fg-butterfly");
-        } else if (!Game.isTalking()) {
+        } else if (!sayFact("sun") && !Game.isTalking()) {
           Game.say("Wow! Hvor er din blomst blevet smuk!", null, "fg-flower");
         }
       } else if (p.stage === 3) {
         if (!reducedMotion()) Game.burstAt(el, "☀️✨");
+        if (p.type) sayFact(p.type, true);
       }
       return;
     }
@@ -877,7 +967,12 @@
     if (b) setIcon(b, state.night ? ICONS.sun : ICONS.moon);
     Game.sfx.click();
     if (!Game.isTalking()) {
-      Game.say(state.night ? "Godnat, lille have. Nu lyser lygten!" : "Godmorgen, lille have!", null, state.night ? "fg-night" : "fg-day");
+      if (state.night && spoken.night) {
+        sayFact("night", true);
+      } else {
+        if (state.night) spoken.night = true;
+        Game.say(state.night ? "Godnat, lille have. Nu lyser lygten!" : "Godmorgen, lille have!", null, state.night ? "fg-night" : "fg-day");
+      }
     }
   }
 
@@ -901,7 +996,8 @@
       Game.preload([
         "fg-hi", "fg-plant", "fg-water", "fg-sun", "fg-brush", "fg-flower", "fg-butterfly",
         "fg-customer-rabbit", "fg-customer-hedgehog", "fg-customer-bear", "fg-pick", "fg-ribbon",
-        "fg-thanks", "fg-new-decor", "fg-night", "fg-day", ...PRAISE
+        "fg-thanks", "fg-new-decor", "fg-night", "fg-day", ...PRAISE,
+        ...ALL_FACT_KEYS,
       ]);
 
       const starHtml = Array.from({ length: 18 }, (_, i) =>
@@ -959,6 +1055,7 @@
         e.stopPropagation(); gardenSound("bird");
         bbEl.classList.remove("hop"); void bbEl.offsetWidth; bbEl.classList.add("hop");
         if (!reducedMotion()) Game.burstAt(bbEl, "💧🐦✨💧");
+        sayFact("birdbath", true);
       });
       if (lnEl) lnEl.addEventListener("click", e => {
         e.stopPropagation(); gardenSound("lantern");
