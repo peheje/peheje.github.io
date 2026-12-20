@@ -2,7 +2,7 @@
 // Relative paths make it work both on localhost (/) and GitHub Pages (/leg/).
 // When publishing, scripts/publish-github-pages.mjs automatically stamps CACHE with the git hash
 // so updated audio, images, and games roll out automatically on iPads.
-const CACHE = "legekassen-75f3ba4";
+const CACHE = "legekassen-a643623";
 const NET_TIMEOUT_MS = 2000;
 const CORE = [
   "./",
@@ -12,6 +12,8 @@ const CORE = [
   "./games/catalog.js",
   "./stats.js",
   "./manifest.webmanifest",
+  "./vendor/grandstander-v20-latin.woff2",
+  "./vendor/grandstander-v20-latin-ext.woff2",
 ];
 
 self.addEventListener("install", (e) => {
@@ -49,7 +51,7 @@ self.addEventListener("activate", (e) => {
   );
 });
 
-// Cache-first for versioned/immutable files (vendor, Google Fonts)
+// Cache-first for versioned/immutable files (vendor)
 async function cacheFirst(req) {
   const cached = await caches.match(req);
   if (cached) return cached;
@@ -118,12 +120,6 @@ async function networkFirst(req, isNav, evt) {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
-
-  // Cache Google Fonts gently so they work offline without failing
-  if (url.origin === "https://fonts.googleapis.com" || url.origin === "https://fonts.gstatic.com") {
-    e.respondWith(cacheFirst(e.request).catch(() => new Response("", { status: 504 })));
-    return;
-  }
 
   // NEVER cache cross-origin requests
   if (url.origin !== self.location.origin) return;

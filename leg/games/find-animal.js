@@ -199,7 +199,7 @@
     fly: "Fluen kan gå på hovedet oppe i loftet uden at falde ned!",
     mosquito: "Myggen summer med sine små vinger og kan næsten ikke veje noget."
   };
-  const NEUTER = ["sheep", "bee", "rhino", "deer", "boar", "donkey", "sloth", "squirrel", "hedgehog", "skunk", "lizard"];
+  const NEUTER = ["sheep", "rhino", "deer", "boar", "donkey", "sloth", "squirrel", "hedgehog", "skunk", "lizard"];
   // How an animal hides on the card, and which props fit each side
   const HIDE_SIDES = { "v-top": ["bush", "bush", "box", "cloud"], "v-bottom": ["box", "cloud"], "v-left": ["tree", "bush"], "v-right": ["tree", "bush"] };
   const cap = s => s[0].toUpperCase() + s.slice(1);

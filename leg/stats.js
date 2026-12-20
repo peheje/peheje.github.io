@@ -84,6 +84,10 @@
       font:13px ui-monospace,Menlo,Consolas,monospace;background:#fff;color:var(--ink)}
     .st-msg{min-height:1.2em;margin:8px 0 0;font:700 15px system-ui,sans-serif}
     .st-reset{margin-top:8px;padding:12px 18px;border-radius:14px;background:#fff;box-shadow:0 3px 0 rgba(31,58,95,.18);font:600 15px system-ui,sans-serif;color:#b33}
+    .st-list{margin:0;padding-left:18px;font:500 15px/1.5 system-ui,-apple-system,sans-serif;opacity:.85}
+    .st-list li{margin-bottom:4px}
+    .st-about p{margin:0 0 10px;font:500 15px/1.5 system-ui,-apple-system,sans-serif;opacity:.85}
+    .st-about p:last-child{margin-bottom:0}
   `);
 
   function formatDuration(s) {
@@ -145,12 +149,22 @@
       <div class="st-card"><h3>Spillene</h3>${rows}</div>
       <div class="st-card st-transfer"><h3>Flyt fremskridt til en anden side eller enhed</h3>
         <p>Alt hvad der er låst op (dinoer, akvariet, monstre, tegninger, larven osv.) gemmes kun på denne side i denne browser.
-          Gem det her, og hent det på den nye side (fx peheje.github.io/leg).</p>
+          Gem det her, og hent det på den nye side eller enhed.</p>
         <div class="st-btns"><button class="st-save">📦 Gem som fil</button><button class="st-copy">📋 Kopiér som tekst</button></div>
         <div class="st-btns"><label>📥 Hent fra fil<input type="file" class="st-file" accept=".json,.txt,application/json,text/plain"></label>
           <button class="st-paste">📥 Hent fra indsat tekst</button></div>
         <textarea class="st-text" placeholder="Indsæt teksten her (eller den kopierede tekst vises her)" spellcheck="false"></textarea>
         <p class="st-msg" role="status"></p></div>
+      <div class="st-card"><h3>Seneste nyt</h3>
+        <ul class="st-list">
+          <li><strong>Dino-æg:</strong> Nye illustrerede dinosaurer i stedet for gamle tegninger.</li>
+          <li><strong>Haven:</strong> 21 nye oplæste fakta om blomster og små hjælpere.</li>
+          <li><strong>Find dyret &amp; Vendespil:</strong> 74 nye dyr, flotte 2D-illustrationer og sjove fakta ved fejring.</li>
+          <li><strong>Flere spil:</strong> Skarpere billeder og nye små stemme-detaljer i bl.a. Badekarret, Bilvasken, Snemanden og Dyrlægen.</li>
+        </ul></div>
+      <div class="st-card st-about"><h3>Om &amp; privatliv</h3>
+        <p><strong>Privatliv:</strong> Ingen reklamer, ingen konti og ingen sporing. Alt fremskridt og al statistik gemmes kun lokalt på denne enhed. Skrifttyper og spilfiler hentes lokalt uden eksterne tjenester.</p>
+        <p><strong>Tak &amp; licenser:</strong> Three.js (MIT), Grandstander (SIL OFL 1.1), Noto Emoji (Apache 2.0 / OFL 1.1), dyrelyde fra Freesound (CC0), dansk tale genereret med Røst v3 (OpenRAIL) og Gemini TTS.</p></div>
       <div class="st-btns"><button class="st-update">🔄 Opdater app (tøm cache)</button>
         <button class="st-reset" style="margin-top:0">Nulstil statistik</button></div></div>`;
     document.body.appendChild(el);
