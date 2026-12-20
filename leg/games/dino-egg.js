@@ -2,151 +2,39 @@
 // Tap any dino in the collection to visit the dino valley, where all found dinos roam around. Each dino has its own
 // voice and trick. Find all 8 to unlock bronze eggs, then silver eggs, and finally gold eggs. Collection is saved locally.
 (function () {
-  /* ---------- Drawings (viewBox 0 0 240 200, facing right, standing at y≈192) ---------- */
-  const eye = (x, y, r = 9) => `<g class="dn-eye" style="transform-origin:${x}px ${y}px">
-    <circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke-width="3"/><circle cx="${x + r * .2}" cy="${y}" r="${r * .6}" fill="#1f3a5f" stroke="none"/>
-    <circle cx="${x + r * .42}" cy="${y - r * .3}" r="${r * .26}" fill="#fff" stroke="none"/><circle cx="${x - r * .05}" cy="${y + r * .3}" r="${r * .12}" fill="#fff" stroke="none" opacity=".7"/></g>`;
-  const jaw = (ox, oy, d) => `<g class="dn-jaw" style="transform-origin:${ox}px ${oy}px"><path d="${d}"/></g>`;
-  // Legs with small toes
-  const legs = (xs, y, w, h, fill) => xs.map(x => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w / 2.2}" fill="${fill}"/>
-    <path d="M${x + w * .34} ${y + h - 1} v-6 M${x + w * .66} ${y + h - 1} v-6" fill="none" stroke-width="2.5"/>`).join("");
+  /* ---------- Dinos (AI-generated WebP sprites in images/dino-egg/, facing right, 1:1 square) ---------- */
   // Small deterministic hash (grass tufts and flowers stay in the same spots every time)
   const hash = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
   // Color blending: toward white (lighter) or black (darker)
   const blend = (hex, target, t) => "#" + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + target * t).toString(16).padStart(2, "0")).join("");
-  const lighter = (h, t = .35) => blend(h, 255, t), darker = (h, t = .2) => blend(h, 0, t);
-  const spots = (pts, fill) => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="none" opacity=".55"/>`).join("");
+  const darker = (h, t = .2) => blend(h, 0, t);
 
   const DINOS = [
-    { k: "trex", name: "T-rex", c: "#6cc46b", d: "#2f7a3a", b: "#dff5b5", sound: [85, 1.2, "saw"],
-      art: (c, d, b) => `
-        <path d="M78 112 C50 108 22 96 4 70 C18 104 48 132 84 140 Z"/>
-        ${legs([96], 135, 26, 57, d)}
-        <ellipse cx="112" cy="118" rx="50" ry="38"/>
-        <ellipse cx="126" cy="132" rx="28" ry="20" fill="${b}" stroke="none"/>
-        ${legs([120], 140, 26, 52, c)}
-        <ellipse cx="150" cy="94" rx="22" ry="30"/>
-        <path d="M150 116 q16 2 18 16 l-7 2 q-3 -9 -13 -9 Z"/>
-        ${jaw(150, 88, "M150 88 C176 86 206 84 226 86 C224 102 196 110 160 108 Z")}
-        <path d="M138 90 C132 50 156 30 188 30 C214 30 234 46 234 66 C234 78 228 84 220 84 C200 84 176 86 150 94 Z"/>
-        <path d="M172 86 l4 9 l4 -10 M186 85 l4 9 l4 -10 M200 84 l4 9 l4 -10" fill="#fff" stroke-width="2.5"/>
-        <circle cx="222" cy="52" r="2.5" fill="${d}"/>
-        ${spots([[100, 92, 7], [122, 88, 5], [84, 106, 5]], d)}
-        ${eye(192, 52)}` },
-    { k: "triceratops", name: "Triceratops", c: "#ff9f43", d: "#a8520c", b: "#ffe2b8", sound: [120, .9, "saw"],
-      art: (c, d, b) => `
-        <path d="M60 120 C40 118 18 110 4 96 C20 124 44 140 68 142 Z"/>
-        ${legs([70, 146], 140, 26, 52, d)}
-        <ellipse cx="108" cy="126" rx="62" ry="40"/>
-        <ellipse cx="112" cy="146" rx="40" ry="14" fill="${b}" stroke="none"/>
-        ${legs([92, 162], 146, 25, 46, c)}
-        <path d="M150 64 C146 22 196 6 214 36 C230 64 214 108 182 120 Z" fill="#ffd166"/>
-        ${spots([[180, 34, 5], [198, 48, 5], [168, 52, 4], [204, 74, 4]], d)}
-        ${jaw(198, 112, "M198 112 C214 118 228 114 232 108 C230 122 214 128 200 124 Z")}
-        <path d="M158 100 C158 72 198 62 222 78 C236 88 240 102 232 112 C218 124 180 126 164 118 Z"/>
-        <path d="M186 76 L176 38 L198 72 Z M208 78 L222 42 L218 84 Z" fill="#fff6e0"/>
-        <path d="M226 90 L240 76 L234 100 Z" fill="#fff6e0"/>
-        ${eye(198, 90, 8)}` },
-    { k: "stegosaurus", name: "Stegosaurus", c: "#b57dff", d: "#6a35b8", b: "#eadcff", sound: [140, .9, "saw"],
-      art: (c, d, b) => `
-        ${[[64, 98], [86, 78], [112, 70], [138, 76], [160, 94]].map(([x, y]) => `<path d="M${x - 13} ${y + 16} L${x} ${y - 24} L${x + 13} ${y + 16} Z" fill="#ff8fb1"/>`).join("")}
-        <path d="M4 102 L5 76 L21 113 Z M21 111 L26 83 L38 119 Z" fill="#fff6e0"/>
-        <path d="M64 124 C40 120 18 112 4 98 C18 128 42 142 72 144 Z"/>
-        ${legs([72, 146], 140, 26, 52, d)}
-        <ellipse cx="112" cy="126" rx="62" ry="40"/>
-        <ellipse cx="116" cy="146" rx="40" ry="14" fill="${b}" stroke="none"/>
-        ${legs([94, 164], 146, 25, 46, c)}
-        ${jaw(206, 138, "M206 138 C218 142 228 140 234 136 C232 146 218 150 206 146 Z")}
-        <path d="M166 120 C186 110 200 116 212 114 C228 112 238 122 236 132 C232 142 208 142 192 140 C180 138 172 136 164 134 Z"/>
-        ${spots([[96, 104, 6], [124, 100, 6], [146, 112, 5]], d)}
-        ${eye(216, 122, 7)}` },
-    { k: "brachiosaurus", name: "Brachiosaurus", c: "#4d96ff", d: "#1f5bb8", b: "#cfe4ff", sound: [62, 1.6, "sine"],
-      art: (c, d, b) => `
-        <path d="M60 132 C40 130 18 124 4 112 C18 140 44 152 66 152 Z"/>
-        ${legs([66, 126], 146, 26, 46, d)}
-        <path d="M134 124 C150 84 160 44 170 22 L196 30 C184 54 174 96 168 136 Z"/>
-        <ellipse cx="104" cy="134" rx="58" ry="36"/>
-        <ellipse cx="108" cy="152" rx="36" ry="12" fill="${b}" stroke="none"/>
-        ${legs([86, 146], 146, 25, 46, c)}
-        ${jaw(196, 32, "M196 32 C206 36 216 36 222 32 C220 40 208 44 198 40 Z")}
-        <ellipse cx="196" cy="24" rx="26" ry="15"/>
-        <ellipse cx="188" cy="12" rx="12" ry="8"/>
-        ${spots([[160, 70, 5], [168, 96, 5], [92, 116, 6], [118, 112, 5]], d)}
-        ${eye(202, 20, 6)}` },
-    { k: "ankylosaurus", name: "Ankylosaurus", c: "#d9a85b", d: "#7d5520", b: "#f6e3bd", sound: [105, 1, "saw"],
-      art: (c, d, b) => `
-        <path d="M62 128 L22 118 L20 132 L62 144 Z"/>
-        <ellipse cx="16" cy="125" rx="15" ry="13" fill="${d}"/>
-        ${legs([62, 150], 146, 26, 46, d)}
-        <path d="M44 152 C44 92 186 92 190 152 Z"/>
-        ${[[70, 122], [96, 108], [124, 104], [152, 110], [174, 126], [84, 138], [114, 130], [142, 134]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="${b}"/>`).join("")}
-        <path d="M50 140 l-12 6 l12 4 M182 140 l12 6 l-12 4" fill="#fff6e0"/>
-        ${legs([84, 172], 146, 25, 46, c)}
-        ${jaw(204, 150, "M204 150 C216 154 226 152 230 148 C228 158 216 162 206 158 Z")}
-        <path d="M176 132 C180 118 204 116 222 126 C234 134 234 148 226 152 C214 158 190 156 180 148 Z"/>
-        <path d="M184 124 l-6 -12 l14 6 Z" fill="#fff6e0"/>
-        ${eye(208, 134, 7)}` },
-    { k: "pteranodon", name: "Pteranodon", c: "#ff6b6b", d: "#b73a3a", b: "#ffd3cc", sound: [700, .6, "square"], flyer: true,
-      art: (c, d, b) => `
-        <g class="dn-wing dn-wl" style="transform-origin:116px 104px"><path d="M116 104 C88 62 40 52 4 76 C38 84 76 104 108 124 Z"/></g>
-        <g class="dn-wing dn-wr" style="transform-origin:124px 104px"><path d="M124 104 C152 62 200 52 236 76 C202 84 164 104 132 124 Z"/></g>
-        <ellipse cx="120" cy="116" rx="18" ry="28"/>
-        <ellipse cx="122" cy="122" rx="10" ry="16" fill="${b}" stroke="none"/>
-        <path d="M110 144 l-6 14 M130 144 l6 14" fill="none"/>
-        <path d="M118 74 L80 54 L120 68 Z" fill="${d}"/>
-        ${jaw(140, 86, "M140 86 L196 84 L140 92 Z")}
-        <path d="M108 82 C108 66 128 60 140 70 L200 80 L140 86 C128 94 110 94 108 82 Z"/>
-        ${eye(128, 76, 7)}` },
-    { k: "parasaurolophus", name: "Parasaurolophus", c: "#2ec4b6", d: "#137a71", b: "#c9f5ef", sound: [220, 1.1, "horn"],
-      art: (c, d, b) => `
-        <path d="M78 112 C50 108 22 96 4 70 C18 104 48 132 84 140 Z"/>
-        ${legs([96], 135, 26, 57, d)}
-        <ellipse cx="110" cy="120" rx="50" ry="38"/>
-        <ellipse cx="124" cy="134" rx="28" ry="20" fill="${b}" stroke="none"/>
-        ${legs([118], 140, 26, 52, c)}
-        <ellipse cx="148" cy="94" rx="20" ry="30"/>
-        <path d="M148 118 q14 2 16 14 l-7 2 q-3 -8 -11 -8 Z"/>
-        <path d="M152 64 C130 46 100 32 76 30 C72 38 80 44 88 46 C110 52 132 64 150 80 Z" fill="#ffb84d"/>
-        ${jaw(186, 92, "M186 92 C204 94 222 90 230 86 C228 98 206 104 186 102 Z")}
-        <path d="M140 82 C140 62 164 54 184 58 C204 62 226 72 230 84 C222 94 192 98 162 100 C148 100 140 94 140 82 Z"/>
-        ${spots([[98, 96, 6], [120, 92, 5], [84, 110, 5]], d)}
-        ${eye(176, 72, 8)}` },
-    { k: "spinosaurus", name: "Spinosaurus", c: "#ffc93c", d: "#a3740a", b: "#fff2c4", sound: [95, 1.2, "saw"],
-      art: (c, d, b) => `
-        <path d="M58 112 C64 40 142 26 160 92 Z" fill="#ff7a59"/>
-        <path d="M80 100 L84 60 M104 96 L108 46 M128 94 L132 50 M148 92 L150 70" fill="none" stroke-width="3"/>
-        <path d="M78 112 C50 108 22 96 4 70 C18 104 48 132 84 140 Z"/>
-        ${legs([96], 135, 26, 57, d)}
-        <ellipse cx="112" cy="118" rx="50" ry="38"/>
-        <ellipse cx="126" cy="132" rx="28" ry="20" fill="${b}" stroke="none"/>
-        ${legs([120], 140, 26, 52, c)}
-        <ellipse cx="150" cy="96" rx="20" ry="28"/>
-        <path d="M150 118 q14 2 16 14 l-7 2 q-3 -8 -11 -8 Z"/>
-        ${jaw(160, 96, "M160 96 L230 88 C228 100 200 104 164 106 Z")}
-        <path d="M140 94 C138 70 160 62 180 66 L230 76 C238 80 236 88 228 88 L160 98 Z"/>
-        <path d="M186 90 l3 7 l3 -8 M200 88 l3 7 l3 -8 M214 87 l3 7 l3 -8" fill="#fff" stroke-width="2.5"/>
-        ${eye(172, 76, 8)}` },
+    { k: "trex", name: "T-rex", c: "#6cc46b", d: "#2f7a3a", b: "#dff5b5", sound: [85, 1.2, "saw"] },
+    { k: "triceratops", name: "Triceratops", c: "#ff9f43", d: "#a8520c", b: "#ffe2b8", sound: [120, .9, "saw"] },
+    { k: "stegosaurus", name: "Stegosaurus", c: "#b57dff", d: "#6a35b8", b: "#eadcff", sound: [140, .9, "saw"] },
+    { k: "brachiosaurus", name: "Brachiosaurus", c: "#4d96ff", d: "#1f5bb8", b: "#cfe4ff", sound: [62, 1.6, "sine"] },
+    { k: "ankylosaurus", name: "Ankylosaurus", c: "#d9a85b", d: "#7d5520", b: "#f6e3bd", sound: [105, 1, "saw"] },
+    { k: "pteranodon", name: "Pteranodon", c: "#ff6b6b", d: "#b73a3a", b: "#ffd3cc", sound: [700, .6, "square"], flyer: true },
+    { k: "parasaurolophus", name: "Parasaurolophus", c: "#2ec4b6", d: "#137a71", b: "#c9f5ef", sound: [220, 1.1, "horn"] },
+    { k: "spinosaurus", name: "Spinosaurus", c: "#ffc93c", d: "#a3740a", b: "#fff2c4", sound: [95, 1.2, "saw"] },
   ];
-  // Soft shading gradient per dino (lighter top-left, darker bottom). Metal dinos get a glossy sheen.
-  const svg = (dn, cls = "", metal = 0) => {
-    const id = `dng-${dn.k}-${metal}`;
-    const stop = metal
-      ? `<stop offset="0" stop-color="${lighter(dn.c, .75)}"/><stop offset=".3" stop-color="${dn.c}"/><stop offset=".64" stop-color="${darker(dn.c, .22)}"/><stop offset="1" stop-color="${lighter(dn.c, .3)}"/>`
-      : `<stop offset="0" stop-color="${lighter(dn.c, .42)}"/><stop offset=".45" stop-color="${dn.c}"/><stop offset="1" stop-color="${darker(dn.c, .2)}"/>`;
-    return `<svg class="dn-svg ${cls}" viewBox="0 0 240 200" aria-hidden="true">
-    <defs><linearGradient id="${id}" x1=".2" y1="0" x2=".65" y2="1">${stop}</linearGradient></defs>
-    <g fill="url(#${id})" stroke="${dn.d}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${dn.art(`url(#${id})`, dn.d, dn.b)}</g></svg>`;
-  };
-  // Metal tiers: same art in bronze, silver, or gold, with sparkles. Unlocked in this order.
+  const dinoSrc = dn => `images/dino-egg/${dn.k}.webp`;
+  // Metal tiers: same sprite with CSS metallic filter in bronze, silver, or gold, plus sparkles. Unlocked in this order.
   const METAL = [null,
     { label: "Bronze", key: "bronze", c: "#e39a5c", d: "#7d4317", b: "#fbe0c4", egg: ["#f8d8b8", "#d98a4e"] },
     { label: "Sølv", key: "silver", c: "#d3dbe6", d: "#5f6b7d", b: "#f6f9fc", egg: ["#f0f4f9", "#a9b4c4"] },
     { label: "Guld", key: "gold", c: "#ffd54a", d: "#b07d0a", b: "#fff6c9", egg: ["#fff3b0", "#ffc93c"] },
   ];
-  const sparkle = color => [[30, 40, 9], [205, 20, 11], [120, 8, 7], [228, 150, 8]]
-    .map(([x, y, r], i) => `<path class="dn-sparkle" style="animation-delay:${i * -.4}s;transform-origin:${x}px ${y}px" d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r} Z" fill="#fff" stroke="${color}" stroke-width="1.5"/>`).join("");
+  const sparkles = color => [[14, 18, 9], [86, 12, 11], [52, 6, 7], [90, 74, 8]]
+    .map(([x, y, r], i) => `<svg class="dn-sparkle" style="left:${x}%;top:${y}%;width:${r * 2}px;animation-delay:${i * -.4}s" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0 -10 Q0 0 10 0 Q0 0 0 10 Q0 0 -10 0 Q0 0 0 -10 Z" fill="#fff" stroke="${color}" stroke-width="1.5"/></svg>`).join("");
   // t = 0 (regular), 1 (bronze), 2 (silver), or 3 (gold)
-  const look = (dn, t, cls = "") => { const m = METAL[t]; return m ? svg({ ...dn, c: m.c, d: m.d, b: m.b }, `${cls} dn-metal dn-${m.key}`, t).replace("</svg>", sparkle(m.egg[1]) + "</svg>") : svg(dn, cls); };
+  const sprite = (dn, cls = "", metal = 0) => {
+    const m = metal ? METAL[metal] : null;
+    return `<div class="dn-art${cls ? " " + cls : ""}${m ? ` dn-metal dn-${m.key}` : ""}" aria-hidden="true">
+      <img class="dn-pic" src="${dinoSrc(dn)}" alt="" draggable="false">${m ? sparkles(m.egg[1]) : ""}</div>`;
+  };
+  const look = (dn, t, cls = "") => sprite(dn, cls, t);
 
   // What each dino does in the valley (audio key is dino-trick-<k>)
   const TRICK = {
@@ -232,27 +120,30 @@
     @keyframes dn-draw{to{stroke-dashoffset:0}}
     .dn-shell{position:absolute;width:30%;z-index:3;pointer-events:none;animation:dn-shell 1s ease-out forwards}
     @keyframes dn-shell{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
-    .dn-hero{position:absolute;bottom:0;left:50%;width:120%;transform:translateX(-50%);z-index:3;background:none;padding:0}
-    .dn-hero::after{content:"";position:absolute;left:16%;right:12%;bottom:-2%;height:8%;border-radius:50%;background:rgba(31,58,95,.2);z-index:-1}
-    .dn-hero .dn-svg{animation:dn-pop .6s cubic-bezier(.3,1.7,.5,1) both}
+    .dn-hero{position:absolute;bottom:-1%;left:50%;width:105%;transform:translateX(-50%);z-index:3;background:none;padding:0}
+    .dn-hero::after{content:"";position:absolute;left:16%;right:12%;bottom:1%;height:7%;border-radius:50%;background:rgba(31,58,95,.2);z-index:-1}
+    .dn-hero .dn-art{animation:dn-pop .6s cubic-bezier(.3,1.7,.5,1) both}
     @keyframes dn-pop{from{transform:scale(0) translateY(30%)}}
-    .dn-svg{display:block;width:100%;height:auto;overflow:visible}
+    .dn-art{position:relative;display:block;width:100%;aspect-ratio:1}
+    .dn-pic{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
     .dn-img{display:block;width:1em;height:1em;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
     .dn-bronze{--gl:rgba(226,140,70,.95)}.dn-silver{--gl:rgba(215,228,245,.95)}.dn-gold{--gl:rgba(255,214,74,.95)}
-    .dn-metal{animation:dn-shine 1.6s ease-in-out infinite alternate}
-    @keyframes dn-shine{from{filter:drop-shadow(0 0 3px var(--gl)) brightness(1)}to{filter:drop-shadow(0 0 13px var(--gl)) brightness(1.1)}}
-    .dn-sparkle{transform-box:view-box;animation:dn-sparkle 1.6s ease-in-out infinite}
-    @keyframes dn-sparkle{0%,100%{transform:scale(.2);opacity:0}50%{transform:scale(1.2);opacity:1}}
-    .dn-eye{transform-box:view-box;animation:dn-blink 4s infinite}
-    @keyframes dn-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
-    .dn-jaw{transform-box:view-box;transition:transform .15s}
-    .roar .dn-jaw{transform:rotate(16deg)}
+    .dn-metal.dn-bronze .dn-pic{animation:dn-shine-b 1.6s ease-in-out infinite alternate}
+    .dn-metal.dn-silver .dn-pic{animation:dn-shine-s 1.6s ease-in-out infinite alternate}
+    .dn-metal.dn-gold .dn-pic{animation:dn-shine-g 1.6s ease-in-out infinite alternate}
+    @keyframes dn-shine-b{
+      from{filter:grayscale(1) sepia(1) hue-rotate(-14deg) saturate(2.3) brightness(.92) contrast(1.16) drop-shadow(0 0 3px rgba(226,140,70,.75))}
+      to{filter:grayscale(1) sepia(1) hue-rotate(-14deg) saturate(2.6) brightness(1.06) contrast(1.2) drop-shadow(0 0 11px rgba(226,140,70,.95))}}
+    @keyframes dn-shine-s{
+      from{filter:grayscale(1) brightness(1.12) contrast(1.18) drop-shadow(0 0 3px rgba(190,210,238,.75))}
+      to{filter:grayscale(1) brightness(1.26) contrast(1.26) drop-shadow(0 0 12px rgba(215,232,250,.98))}}
+    @keyframes dn-shine-g{
+      from{filter:grayscale(1) sepia(1) hue-rotate(8deg) saturate(3.0) brightness(1.08) contrast(1.16) drop-shadow(0 0 4px rgba(255,214,74,.8))}
+      to{filter:grayscale(1) sepia(1) hue-rotate(8deg) saturate(3.5) brightness(1.2) contrast(1.22) drop-shadow(0 0 13px rgba(255,214,74,1))}}
+    .dn-sparkle{position:absolute;transform:translate(-50%,-50%) scale(.2);height:auto;pointer-events:none;animation:dn-sparkle 1.6s ease-in-out infinite}
+    @keyframes dn-sparkle{0%,100%{transform:translate(-50%,-50%) scale(.2);opacity:0}50%{transform:translate(-50%,-50%) scale(1.2);opacity:1}}
     .roar{animation:dn-roar .5s ease-in-out 2}
     @keyframes dn-roar{50%{transform:scale(1.06) rotate(-2deg)}}
-    .dn-wing{transform-box:view-box;animation:dn-flap .5s ease-in-out infinite alternate}
-    .dn-wl{animation-name:dn-flapl}.dn-wr{animation-name:dn-flapr}
-    @keyframes dn-flapl{to{transform:rotate(14deg)}}
-    @keyframes dn-flapr{to{transform:rotate(-14deg)}}
     .dn-fly{animation:dn-hover 1.2s ease-in-out infinite alternate}
     @keyframes dn-hover{to{transform:translateY(-8%)}}
 
@@ -262,9 +153,9 @@
       background:rgba(255,253,247,.85);border-radius:24px;box-shadow:0 6px 0 rgba(31,58,95,.18)}
     .dn-slot{position:relative;aspect-ratio:6/5;max-height:12vh;display:grid;place-items:center;background:none;padding:0;border-radius:14px;min-width:0}
     .dn-slot.sil{background:rgba(31,58,95,.06);pointer-events:none}
-    .dn-slot.sil .dn-svg *{fill:rgba(31,58,95,.18);stroke:none}
-    .dn-slot.sil .dn-svg{animation:none;transform:scale(.86)}
-    .dn-slot .dn-svg{max-height:12vh}
+    .dn-slot.sil .dn-pic{filter:brightness(0) saturate(100%) invert(18%) sepia(32%) saturate(1200%) hue-rotate(183deg) opacity(.22);transform:scale(.86)}
+    .dn-slot.sil .dn-art{animation:none}
+    .dn-slot .dn-art{width:auto;height:100%;max-width:100%;max-height:12vh}
     .dn-slot.hop{animation:dn-hop .6s}
     .dn-slot.new{animation:dn-new .7s cubic-bezier(.3,1.7,.5,1)}
     @keyframes dn-hop{40%{transform:translateY(-35%) rotate(-6deg)}}
@@ -307,7 +198,10 @@
     .dv-dino.walk .dv-body{animation:dv-step .45s ease-in-out infinite alternate}
     .dv-dino.run .dv-body{animation:dv-step .16s ease-in-out infinite alternate}
     @keyframes dv-step{from{transform:translateY(0) rotate(-1.5deg)}to{transform:translateY(-4%) rotate(1.5deg)}}
-    @media (prefers-reduced-motion:reduce){.dn-egg.shake,.dn-egg.wob,.dn-egg.roll,.dn-eye,.dn-wing,.dn-fly,.roar,.dn-smoke,.dn-metal,.dn-sparkle,.dv-cloud,.dv-dino .dv-body,.dv.shake{animation:none!important}
+    @media (prefers-reduced-motion:reduce){.dn-egg.shake,.dn-egg.wob,.dn-egg.roll,.dn-fly,.roar,.dn-smoke,.dn-metal .dn-pic,.dn-sparkle,.dv-cloud,.dv-dino .dv-body,.dv.shake{animation:none!important}
+      .dn-metal.dn-bronze .dn-pic{filter:grayscale(1) sepia(1) hue-rotate(-14deg) saturate(2.4) brightness(.98) contrast(1.18) drop-shadow(0 0 6px rgba(226,140,70,.85))}
+      .dn-metal.dn-silver .dn-pic{filter:grayscale(1) brightness(1.18) contrast(1.22) drop-shadow(0 0 7px rgba(200,218,242,.9))}
+      .dn-metal.dn-gold .dn-pic{filter:grayscale(1) sepia(1) hue-rotate(8deg) saturate(3.2) brightness(1.14) contrast(1.18) drop-shadow(0 0 8px rgba(255,214,74,.95))}
       .dv-rays,.dv-glow{animation:none!important}.dv-puff{animation:none!important;opacity:.6}}
     @media (orientation:portrait){.dn-palm.extra{display:none}.dn-palm{left:-12%!important;height:24vh;bottom:36%}
       .dn-volcano{right:-14%;width:50%;bottom:33%}.dn-bg .dv-sun{left:44%;top:22%}.dn-bg .dv-fern.two{display:none}
@@ -418,7 +312,7 @@
   /* ---------- Eggs ---------- */
   function drawValley() {
     q(".dn-valley").innerHTML = DINOS.map(dn => {
-      if (!found.includes(dn.k)) return `<div class="dn-slot sil">${svg(dn)}</div>`;
+      if (!found.includes(dn.k)) return `<div class="dn-slot sil">${sprite(dn)}</div>`;
       return `<button class="dn-slot" data-k="${dn.k}" aria-label="${dn.name}">${look(dn, tierOf(dn.k))}</button>`;
     }).join("");
     root.querySelectorAll(".dn-slot[data-k]").forEach(b => b.onclick = () => {
@@ -500,7 +394,7 @@
       const name = q(".dn-name"); name.textContent = (m ? m.label + "-" : "") + dn.name;
       name.classList.remove("pulse"); void name.offsetWidth; name.classList.add("pulse");
       later(() => {
-        const s = hero.querySelector(".dn-svg"); s.classList.add("roar"); voice(dn.k);
+        const s = hero.querySelector(".dn-art"); s.classList.add("roar"); voice(dn.k);
         later(() => s.classList.remove("roar"), 1000);
         // fly to the collection once the name and a random hatchling quirk are spoken — or after a safety delay
         const quirk = QUIRKS[Math.random() * QUIRKS.length | 0];
@@ -720,7 +614,7 @@
   }
 
   function place(w) {
-    const h = w.s * 200 / 240;
+    const h = w.s;
     w.el.style.transform = `translate(${w.x}px,${w.y - h}px)`;
     w.el.querySelector(".dv-flip").style.transform = `scaleX(${w.dir})`;
   }
@@ -833,7 +727,7 @@
   Game.register({
     id: "dino-egg", name: "Dino-æg", icon: "🦖", color: "#ffd6a5",
     start(r) {
-      preloadUrls(Object.values(ICONS).map(ic => ic.src));
+      preloadUrls([...Object.values(ICONS).map(ic => ic.src), ...DINOS.map(dinoSrc)]);
       Game.preload(["dino-tap", "dino-something", "dino-hatching", "dino-new", "dino-all", "dino-trick-hint", "dino-gold", "dino-gold-egg", "dino-all-gold",
         "dino-bronze", "dino-bronze-egg", "dino-all-bronze", "dino-silver", "dino-silver-egg", "dino-all-silver",
         ...QUIRKS.map(q => q.key),
@@ -888,5 +782,5 @@
     stop() { alive = false; timers.forEach(clearTimeout); cancelAnimationFrame(raf); raf = 0; removeEventListener("resize", measure); valley = null; walkers = []; }
   });
 
-  Game.DINOS = DINOS; Game.dinoSvg = svg; // used by the test gallery
+  Game.DINOS = DINOS; Game.dinoSvg = sprite; // used by the test gallery
 })();
