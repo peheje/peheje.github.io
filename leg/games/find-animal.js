@@ -460,25 +460,24 @@
     Game.sfx.fanfare();
     Game.burstAt(p.querySelector(".fa-hero"), ["⭐", "🎉", "✨", "🌟", "💛"]);
 
-    let over = false, autoTid = 0;
-    const arm = ms => { clearTimeout(autoTid); autoTid = setTimeout(() => alive && end(), ms); timers.push(autoTid); };
+    let over = false;
     const end = () => {
       if (over) return;
-      over = true; clearTimeout(autoTid); Game.stopTalking();
+      over = true; Game.stopTalking();
       p.classList.add("out");
       later(() => { p.remove(); round(); }, 250);
     };
     const sayFact = () => {
       if (!fact) return;
-      Game.say(fact, () => arm(4500), factKey(hero.id));
+      Game.say(fact, null, factKey(hero.id));
     };
 
     const heroBtn = p.querySelector(".fa-hero");
-    heroBtn.onclick = () => { hop(heroBtn); Game.sfx.click(); Game.burstAt(heroBtn); arm(9000); sayFact(); };
+    heroBtn.onclick = () => { hop(heroBtn); Game.sfx.click(); Game.burstAt(heroBtn); sayFact(); };
     p.querySelectorAll(".fa-mini").forEach(b => {
       const a = others[+b.dataset.i];
       b.onclick = () => {
-        hop(b); Game.sfx.click(); arm(9000);
+        hop(b); Game.sfx.click();
         const text = `Det er ${NEUTER.includes(a.id) ? "et" : "en"} ${a.name}!`;
         const keys = RECORDED.has(a.id) ? (a.id === "bear" ? [`is-${a.id}`] : [`is-${a.id}`, `animal-${a.id}`]) : null;
         Game.say(text, null, keys);
@@ -486,9 +485,8 @@
     });
     p.querySelector(".fa-next").onclick = () => { Game.sfx.click(); end(); };
 
-    arm(22000); // safety fallback so the celebration always advances
     const openKeys = FLASH_FACTS.has(hero.id) ? [`praise-${pi}`, `flash-fact-${hero.id}`] : null;
-    Game.say(fact ? `${praise} ${fact}` : praise, () => arm(4500), openKeys);
+    Game.say(fact ? `${praise} ${fact}` : praise, null, openKeys);
   }
 
   function layout() {
