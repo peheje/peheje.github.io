@@ -98,13 +98,13 @@
     { emoji: "🪰", id: "fly", def: "fluen", name: "flue" },
     { emoji: "🦟", id: "mosquito", def: "myggen", name: "myg" }
   ];
-  // Animals with pre-recorded find-*/yes-*/is-* mp3 files (others fall back straight to Danish TTS without 404s)
-  const RECORDED = new Set(["cow", "cat", "dog", "pig", "duck", "sheep", "horse", "lion", "frog",
-    "owl", "hen", "mouse", "elephant", "monkey", "fish", "bee", "bear", "snake"]);
+  // The 17 animals that also have real animal-*.mp3 recordings
+  const HAS_SOUND = new Set(["cow", "cat", "dog", "pig", "duck", "sheep", "horse", "lion", "frog",
+    "owl", "hen", "mouse", "elephant", "monkey", "fish", "bee", "snake"]);
   const PRAISE = ["Super!", "Flot klaret!", "Sejt!", "Du er god til det!", "Wow!"];
   // 8 animals already have pre-recorded Røst v3 facts in audio/flash-fact-<id>.mp3 (from Lommelygten)
   const FLASH_FACTS = new Set(["cat", "sheep", "hen", "owl", "frog", "hedgehog", "sloth", "tiger"]);
-  // Short toddler-friendly Danish fun facts (fact-<id> in audio-tools/build_audio.py; TTS fallback until generated)
+  // Short toddler-friendly Danish fun facts (fact-<id> / flash-fact-<id>, all pre-recorded with Røst v3)
   const FACTS = {
     cow: "Koen har fire maver og giver os dejlig mælk.",
     cat: "Katten bruger sine knurhår til at mærke sig frem i mørket.",
@@ -361,7 +361,7 @@
   const later = (fn, ms) => timers.push(setTimeout(() => alive && fn(), ms));
   const q = sel => root.querySelector(sel);
   // Don't interrupt while "Ja! ..." is speaking: a new say would cancel the callback and the next round wouldn't start
-  const ask = () => target && !busy && Game.say(`Find ${target.def}!`, null, RECORDED.has(target.id) ? `find-${target.id}` : null);
+  const ask = () => target && !busy && Game.say(`Find ${target.def}!`, null, `find-${target.id}`);
 
   function drawStars() {
     const on = score % 5 === 0 && score > 0 && busy ? 5 : score % 5;
@@ -409,7 +409,7 @@
     });
     layout();
     preloadNext();
-    if (hideRound && !warned) { warned = true; Game.say(`Nu gemmer dyrene sig! Find ${target.def}!`, null, RECORDED.has(target.id) ? ["find-hiding", `find-${target.id}`] : null); }
+    if (hideRound && !warned) { warned = true; Game.say(`Nu gemmer dyrene sig! Find ${target.def}!`, null, ["find-hiding", `find-${target.id}`]); }
     else ask();
   }
 
@@ -423,17 +423,16 @@
       const yesText = target.id === "bear" || !target.sound
         ? `Ja! Det er ${NEUTER.includes(target.id) ? "et" : "en"} ${target.name}!`
         : `Ja! ${cap(target.def)} siger ${target.sound}!`;
-      Game.say(yesText, () => later(() => score % 5 === 0 ? celebrate() : round(), 700), RECORDED.has(target.id) ? Game.yesAnimal(target.id) : null);
+      Game.say(yesText, () => later(() => score % 5 === 0 ? celebrate() : round(), 700), Game.yesAnimal(target.id));
     } else {
       btn.classList.remove("wrong"); void btn.offsetWidth; btn.classList.add("wrong"); Game.sfx.wrong();
-      const wrongKeys = (a.id === "unicorn" || RECORDED.has(a.id)) && RECORDED.has(target.id) ? [`is-${a.id}`, `find-${target.id}`] : null;
-      Game.say(`Det er ${NEUTER.includes(a.id) ? "et" : "en"} ${a.name}. Find ${target.def}!`, null, wrongKeys);
+      Game.say(`Det er ${NEUTER.includes(a.id) ? "et" : "en"} ${a.name}. Find ${target.def}!`, null, [`is-${a.id}`, `find-${target.id}`]);
     }
   }
 
   const imgHtml = a => `<img src="images/find-animal/${a.id}.svg" alt="" draggable="false">`;
   const hop = el => { el.classList.remove("hop"); void el.offsetWidth; el.classList.add("hop"); };
-  const factKey = id => FLASH_FACTS.has(id) ? `flash-fact-${id}` : null;
+  const factKey = id => FLASH_FACTS.has(id) ? `flash-fact-${id}` : `fact-${id}`;
 
   function celebrate() {
     if (!alive) return;
@@ -479,13 +478,13 @@
       b.onclick = () => {
         hop(b); Game.sfx.click();
         const text = `Det er ${NEUTER.includes(a.id) ? "et" : "en"} ${a.name}!`;
-        const keys = RECORDED.has(a.id) ? (a.id === "bear" ? [`is-${a.id}`] : [`is-${a.id}`, `animal-${a.id}`]) : null;
+        const keys = HAS_SOUND.has(a.id) ? [`is-${a.id}`, `animal-${a.id}`] : [`is-${a.id}`];
         Game.say(text, null, keys);
       };
     });
     p.querySelector(".fa-next").onclick = () => { Game.sfx.click(); end(); };
 
-    const openKeys = FLASH_FACTS.has(hero.id) ? [`praise-${pi}`, `flash-fact-${hero.id}`] : null;
+    const openKeys = fact ? [`praise-${pi}`, factKey(hero.id)] : [`praise-${pi}`];
     Game.say(fact ? `${praise} ${fact}` : praise, null, openKeys);
   }
 
@@ -508,8 +507,8 @@
   Game.register({
     id: "find-animal", name: "Find dyret", icon: "🐄", color: "var(--meadow-deep)",
     start(r) {
-      Game.preload(["find-hiding", ...PRAISE.map((_, i) => `praise-${i}`), ...ANIMALS.filter(a => RECORDED.has(a.id)).flatMap(a => ["find-", "is-"].map(p => p + a.id).concat(Game.yesAnimal(a.id)))]);
-      ANIMALS.filter(a => RECORDED.has(a.id)).forEach(a => { const im = new Image(); im.src = `images/find-animal/${a.id}.svg`; });
+      Game.preload(["find-hiding", ...PRAISE.map((_, i) => `praise-${i}`), ...ANIMALS.filter(a => HAS_SOUND.has(a.id)).flatMap(a => ["find-", "is-"].map(p => p + a.id).concat(Game.yesAnimal(a.id)))]);
+      ANIMALS.filter(a => HAS_SOUND.has(a.id)).forEach(a => { const im = new Image(); im.src = `images/find-animal/${a.id}.svg`; });
       root = r; score = 0; target = null; busy = false; last = []; alive = true; timers = []; rounds = 0; warned = false; hideTest = ""; queued = null; streak = [];
       // Deep links for testing (index.html?game=find-animal&deep=...): "three" / "four" = 3 or 4 animals,
       // "hide" = animals hiding, "hide-bush" / "hide-box" / "hide-cloud" / "hide-tree" = only that prop, "party" = celebration screen

@@ -188,7 +188,13 @@
           const ks = await caches.keys();
           await Promise.all(ks.map(k => caches.delete(k)));
         }
-        await Promise.all(["./", "shared.js", "games/catalog.js", "stats.js"].map(u => fetch(u, { cache: "reload" })));
+        const ver = window.LK_VERSION ? "?v=" + encodeURIComponent(window.LK_VERSION) : "";
+        const gameFiles = [...new Set(Game.games.flatMap(g => g.files || ["games/" + g.id + ".js"]))];
+        const coreUrls = ["./", "./index.html", "sw.js", "shared.js" + ver, "games/catalog.js" + ver, "stats.js" + ver];
+        await Promise.allSettled([
+          ...coreUrls.map(u => fetch(u, { cache: "reload" })),
+          ...gameFiles.map(u => fetch(ver && !u.includes("?") ? u + ver : u, { cache: "reload" })),
+        ]);
       } catch (e) {}
       location.replace(location.pathname + "?v=" + Date.now());
     };

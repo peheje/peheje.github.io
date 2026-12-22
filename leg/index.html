@@ -85,8 +85,9 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <div class="stage" id="stage" hidden></div>
 <button class="home" id="home" hidden aria-label="Tilbage til menuen">🏠</button>
 
-<script src="shared.js"></script>
-<script src="games/catalog.js"></script>
+<script>window.LK_VERSION="7e0126b";</script>
+<script src="shared.js?v=7e0126b"></script>
+<script src="games/catalog.js?v=7e0126b"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id);
@@ -168,11 +169,11 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
   }catch(e){}
   // Service Worker for offline use (fails silently on file:// or if unsupported)
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
+    navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {});
   }
 })();
 </script>
 <!-- Adult statistics panel: hold the menu heading for 1.5s -->
-<script src="stats.js"></script>
+<script src="stats.js?v=7e0126b"></script>
 
 </body></html>

@@ -35,8 +35,9 @@
       const game = typeof g === "string" ? this.games.find(x => x.id === g) : g;
       if (!game) return Promise.reject(new Error("Unknown game"));
       if (game._loaded && typeof game.start === "function") return Promise.resolve(game);
+      const ver = window.LK_VERSION ? "?v=" + encodeURIComponent(window.LK_VERSION) : "";
       const files = game.files || ["games/" + game.id + ".js"];
-      return files.reduce((p, src) => p.then(() => loadScript(src)), Promise.resolve()).then(() => {
+      return files.reduce((p, src) => p.then(() => loadScript(ver && !src.includes("?") ? src + ver : src)), Promise.resolve()).then(() => {
         if (typeof game.start !== "function") throw new Error("Game did not register itself: " + game.id);
         return game;
       });

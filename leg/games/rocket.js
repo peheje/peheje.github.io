@@ -64,8 +64,10 @@
     @keyframes rk-bob{50%{transform:translateY(-8px) rotate(4deg)}}
     @keyframes rk-hop{30%{transform:translateY(-40px) scale(1.15) rotate(-8deg)}}
     .rk-count{position:absolute;top:calc(2vh + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:3;
-      background:rgba(255,255,255,.92);border-radius:999px;padding:.15em .8em;font-weight:800;font-size:clamp(26px,5vh,48px);
-      font-variant-numeric:tabular-nums;pointer-events:none;box-shadow:0 5px 0 rgba(0,0,0,.25);white-space:nowrap}
+      background:rgba(255,255,255,.92);border-radius:999px;padding:.15em .8em .28em;font-weight:800;font-size:clamp(26px,5vh,48px);
+      font-variant-numeric:tabular-nums;pointer-events:none;box-shadow:0 5px 0 rgba(0,0,0,.25);white-space:nowrap;overflow:hidden}
+    .rk-prog{position:absolute;left:0;right:0;bottom:0;height:.14em;background:rgba(0,0,0,.1)}
+    .rk-prog>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#5cc46b);transition:width .25s ease-out}
     @media (prefers-reduced-motion:reduce){.rk-go::before,.rk-alien,.rk-big.pulse,.rk-arm{animation:none}}
   `);
 
@@ -161,11 +163,10 @@
     // Single combined cloud path with flat bottom and soft inner shadow so nothing shows through when fading
     c.save();
     const p = new Path2D();
-    p.moveTo(x - s * .72, y + s * .24);
-    p.arc(x - s * .46, y + s * .06, s * .28, Math.PI * .5, Math.PI * 1.45);
-    p.arc(x - s * .14, y - s * .12, s * .34, Math.PI * 1.05, Math.PI * 1.88);
-    p.arc(x + s * .26, y - s * .06, s * .3, Math.PI * 1.15, Math.PI * 1.95);
-    p.arc(x + s * .52, y + s * .08, s * .24, Math.PI * 1.35, Math.PI * .5);
+    p.arc(x - s * .46, y + s * .04, s * .28, Math.PI * .5, Math.PI * 1.502);
+    p.arc(x - s * .14, y - s * .12, s * .34, Math.PI * 1.115, Math.PI * 1.789);
+    p.arc(x + s * .26, y - s * .06, s * .3, Math.PI * 1.355, Math.PI * 1.893);
+    p.arc(x + s * .52, y + s * .08, s * .24, Math.PI * 1.531, Math.PI * .5);
     p.closePath();
     c.fillStyle = "#ffffff"; c.fill(p);
     c.clip(p);
@@ -531,8 +532,8 @@
       const targets = items.filter(isTarget).length;
       if (spawnT <= 0 && count + targets < goal + 2) {
         const astro = mission === "astronaut";
-        spawnT = astro ? 1.5 + Math.random() * .6 : .9 + Math.random() * .5;
-        const near = Math.random() < .45; // some head straight toward the rocket
+        spawnT = astro ? 1.8 + Math.random() * .7 : 1.3 + Math.random() * .6;
+        const near = Math.random() < .25; // some head straight toward the rocket
         const x = near ? clamp(rocket.x + (Math.random() - .5) * W * .15, W * .1, W * .9) : W * (.1 + Math.random() * .8);
         const it = { kind: astro ? "astro" : "star", x, y: -50, r: Math.min(W, H) * .055, rot: 0, col: "#ffd23f", k: null };
         if (mission === "color") {
@@ -545,7 +546,7 @@
     items.forEach(it => {
       it.y += speed * dt; it.rot += dt * 1.5;
       const dx = rocket.x - it.x, dy = rocket.y - it.y;
-      if (isTarget(it) && Math.abs(dx) < h * .9 && Math.abs(dy) < h * .9) { it.x += dx * dt * 5; it.y += dy * dt * 3; } // gentle magnet
+      if (isTarget(it) && Math.abs(dx) < h * .6 && Math.abs(dy) < h * .6) { it.x += dx * dt * 5; it.y += dy * dt * 3; } // gentle magnet
       if (Math.hypot(dx, dy) < h * .45) { it.got = true; collect(it); }
     });
     items = items.filter(it => !it.got && it.y < H + 60);
@@ -553,7 +554,12 @@
   const isTarget = it => mission !== "color" || it.k === color.k;
 
   function updateHazards(dt, h) {
-    if (finishing) return;
+    if (finishing) {
+      // Let any active rainbow rings scroll cleanly off screen instead of freezing during the fanfare
+      rings.forEach(r => { r.y += H * .3 * dt; });
+      rings = rings.filter(r => r.y < H + 80);
+      return;
+    }
     // Meteors from the second flight onward
     if (trip > 0) {
       meteorT -= dt;
@@ -591,7 +597,8 @@
 
   function counter() {
     const icon = mission === "astronaut" ? "🧑‍🚀" : mission === "color" ? `<span style="color:${color.col}">★</span>` : "⭐";
-    q(".rk-count").innerHTML = `${icon} ${count} / ${goal}`;
+    const pct = Math.min(100, Math.round(count / goal * 100));
+    q(".rk-count").innerHTML = `${icon} ${count} / ${goal}<span class="rk-prog"><i style="width:${pct}%"></i></span>`;
   }
 
   function collect(it) {
@@ -663,7 +670,7 @@
 
   function startFly() {
     mission = MISSIONS[trip % MISSIONS.length];
-    goal = mission === "stars" ? 10 : 5;
+    goal = 10;
     color = COLORS[Math.random() * COLORS.length | 0];
     phase = "fly"; count = 0; finishing = false; spawnT = 1.2; items = []; meteors = []; rings = [];
     meteorT = 3; ringT = 4; turbo = 0;

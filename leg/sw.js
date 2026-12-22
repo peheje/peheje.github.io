@@ -2,27 +2,36 @@
 // Relative paths make it work both on localhost (/) and GitHub Pages (/leg/).
 // When publishing, scripts/publish-github-pages.mjs automatically stamps CACHE with the git hash
 // so updated audio, images, and games roll out automatically on iPads.
-const CACHE = "legekassen-a643623";
+const CACHE = "legekassen-7e0126b";
+const VER = "7e0126b";
 const NET_TIMEOUT_MS = 2000;
+const vurl = (p) => (VER && /\.js$/.test(p) ? `${p}?v=${encodeURIComponent(VER)}` : p);
 const CORE = [
   "./",
   "./index.html",
   "./favicon.ico",
-  "./shared.js",
-  "./games/catalog.js",
-  "./stats.js",
+  vurl("./shared.js"),
+  vurl("./games/catalog.js"),
+  vurl("./stats.js"),
   "./manifest.webmanifest",
   "./vendor/grandstander-v20-latin.woff2",
   "./vendor/grandstander-v20-latin-ext.woff2",
 ];
 
+// Fetch bypassing the browser's HTTP cache (revalidates via ETag / 304) so stale max-age=600
+// responses are never copied into CacheStorage on iPad Safari.
+const freshAdd = async (cache, url) => {
+  const res = await fetch(url, { cache: "no-cache" });
+  if (res && res.status === 200) await cache.put(url, res);
+};
+
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await cache.addAll(CORE);
+    await Promise.all(CORE.map((u) => freshAdd(cache, u)));
     // Pre-cache all games/*.js and menu tiles from games/catalog.js so a single online visit is enough for offline play
     try {
-      const cat = await cache.match("./games/catalog.js");
+      const cat = await cache.match(vurl("./games/catalog.js"), { ignoreSearch: true });
       if (cat) {
         const text = await cat.text();
         const m = text.match(/^Game\.catalog\((\[[\s\S]*\])\);/m);
@@ -31,11 +40,11 @@ self.addEventListener("install", (e) => {
           const files = new Set();
           const tiles = [];
           for (const g of list) {
-            for (const f of (g.files || ["games/" + g.id + ".js"])) files.add("./" + f);
+            for (const f of (g.files || ["games/" + g.id + ".js"])) files.add(vurl("./" + f));
             tiles.push("./images/menu/" + g.id + ".webp");
           }
-          await Promise.allSettled([...files].map((u) => cache.add(u).catch(() => {})));
-          await Promise.allSettled(tiles.map((u) => cache.add(u).catch(() => {})));
+          await Promise.allSettled([...files].map((u) => freshAdd(cache, u).catch(() => {})));
+          await Promise.allSettled(tiles.map((u) => freshAdd(cache, u).catch(() => {})));
         }
       }
     } catch (err) {}
@@ -85,7 +94,7 @@ async function staleWhileRevalidate(req, evt) {
 // fresh when online, but never hangs on slow/flaky Wi-Fi.
 async function networkFirst(req, isNav, evt) {
   const cached = await caches.match(req, { ignoreSearch: isNav });
-  const netP = fetch(req).then(async (res) => {
+  const netP = fetch(req, { cache: "no-cache" }).then(async (res) => {
     if (res && res.status === 200) {
       const cache = await caches.open(CACHE);
       await cache.put(req, res.clone()).catch(() => {});

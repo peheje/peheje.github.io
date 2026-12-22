@@ -327,11 +327,10 @@
   function drawCloud(x, y, s) {
     ctx.save();
     const p = new Path2D();
-    p.moveTo(x - s * .72, y + s * .24);
-    p.arc(x - s * .46, y + s * .06, s * .28, Math.PI * .5, Math.PI * 1.45);
-    p.arc(x - s * .14, y - s * .12, s * .34, Math.PI * 1.05, Math.PI * 1.88);
-    p.arc(x + s * .26, y - s * .06, s * .3, Math.PI * 1.15, Math.PI * 1.95);
-    p.arc(x + s * .52, y + s * .08, s * .24, Math.PI * 1.35, Math.PI * .5);
+    p.arc(x - s * .46, y + s * .04, s * .28, Math.PI * .5, Math.PI * 1.502);
+    p.arc(x - s * .14, y - s * .12, s * .34, Math.PI * 1.115, Math.PI * 1.789);
+    p.arc(x + s * .26, y - s * .06, s * .3, Math.PI * 1.355, Math.PI * 1.893);
+    p.arc(x + s * .52, y + s * .08, s * .24, Math.PI * 1.531, Math.PI * .5);
     p.closePath();
     ctx.fillStyle = "#ffffff"; ctx.fill(p);
     ctx.clip(p);
