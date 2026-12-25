@@ -528,7 +528,7 @@
     .sm-pet[data-pet="dog"] .sm-motion { animation-delay: -1.4s; }
     .sm-pet.eager .sm-motion { animation: sm-eager 0.85s ease-in-out infinite; }
 
-    .sm-img {
+    .sm-pet .sm-img {
       width: 100%; height: 100%; object-fit: contain; pointer-events: none;
       transition: filter 0.45s ease;
       filter: drop-shadow(0 6px 10px rgba(74,46,27,0.14));
@@ -719,6 +719,7 @@
     @keyframes sm-zigs-vib { 0% { transform: translate(-2px,-1px) scale(0.98); } 100% { transform: translate(2px,1px) scale(1.03); } }
 
     .sm-fly { position: absolute; pointer-events: none; z-index: 14; animation: sm-fly-out 0.95s cubic-bezier(0.2,0.85,0.3,1) forwards; }
+    .sm-steam svg, .sm-sweat svg, .sm-svg-riser svg, .sm-fly svg { display: block; width: 100%; height: 100%; }
     @keyframes sm-fly-out { 0% { transform: translate(-50%,-50%) scale(0.35) rotate(0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15) rotate(var(--rot)); opacity: 0; } }
 
     .sm-dust { position: absolute; bottom: -2px; width: 68px; height: 44px; pointer-events: none; z-index: 13; }

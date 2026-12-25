@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg id="a" data-name="Butterfly" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 128">
+<svg id="a" data-name="Butterfly" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="128" height="128" viewBox="0 0 128 128">
   <defs>
     <radialGradient id="b" cx="63.18" cy="75.64" fx="63.18" fy="75.64" r="28.69" gradientUnits="userSpaceOnUse">
       <stop offset=".51" stop-color="#4bdaff"/>
