@@ -107,9 +107,10 @@
       padding: 8px 14px; box-shadow: 0 4px 12px rgba(74,46,27,0.12);
       font-size: 20px; line-height: 1;
     }
-    .sm-star { display: inline-flex; align-items: center; justify-content: center; opacity: 0.24; transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s; }
+    .sm-star { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; opacity: 0.24; transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s; }
     .sm-star.on { opacity: 1; transform: scale(1.14); }
-    .sm-img { display: block; width: 1em; height: 1em; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+    .sm-img { display: block; width: 1em; height: 1em; flex: none; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+    .sm-star .sm-img { width: 100%; height: 100%; }
     .sm-inline-img { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; }
 
     .sm-pill {
@@ -730,6 +731,7 @@
     @media (max-width: 720px) {
       .sm-top { padding-left: 78px; gap: 6px; flex-wrap: wrap; }
       .sm-stars { font-size: 14px; padding: 6px 9px; gap: 3px; }
+      .sm-star { width: 15px; height: 15px; }
       .sm-pill { min-width: 44px; min-height: 44px; padding: 0 11px; font-size: 13px; white-space: nowrap; }
       .sm-lab, .sm-mixer {
         justify-content: space-between;

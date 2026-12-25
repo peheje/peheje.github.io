@@ -114,13 +114,13 @@
       padding: 8px 13px; box-shadow: 0 4px 12px rgba(74,46,27,0.12);
       font-size: 19px; line-height: 1;
     }
-    .ic-star { display: inline-flex; align-items: center; justify-content: center; opacity: 0.24; transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s; }
+    .ic-star { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; opacity: 0.24; transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s; }
     .ic-star.on { opacity: 1; transform: scale(1.14); }
     .ic-svg {
-      display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em;
+      display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex: none;
       object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none;
     }
-    .ic-star .ic-svg { width: 1.05em; height: 1.05em; vertical-align: 0; }
+    .ic-star .ic-svg { display: block; width: 100%; height: 100%; vertical-align: 0; }
     .ic-pill .ic-svg { width: 1.25em; height: 1.25em; vertical-align: 0; flex-shrink: 0; }
     .ic-rinse .ic-svg { width: 1.1em; height: 1.1em; vertical-align: 0; }
     .ic-new-ice .ic-svg { width: 1.3em; height: 1.3em; vertical-align: 0; flex-shrink: 0; }
@@ -722,12 +722,14 @@
     @keyframes ic-zigs-vib { 0% { transform: translate(-2px,-1px) scale(0.98); } 100% { transform: translate(2px,1px) scale(1.03); } }
 
     .ic-fly { position: absolute; pointer-events: none; z-index: 14; animation: ic-fly-out 0.95s cubic-bezier(0.2,0.85,0.3,1) forwards; }
+    .ic-mustache svg, .ic-steam svg, .ic-sweat svg, .ic-svg-riser svg, .ic-fly svg { display: block; width: 100%; height: 100%; }
     @keyframes ic-fly-out { 0% { transform: translate(-50%,-50%) scale(0.35) rotate(0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15) rotate(var(--rot)); opacity: 0; } }
 
     /* Phone portrait: 2 shelves with 4 tubs each */
     @media (max-width: 720px) {
       .ic-top { padding-left: 70px; gap: 5px; flex-wrap: wrap; }
       .ic-stars { font-size: 14px; padding: 6px 9px; gap: 2px; }
+      .ic-star { width: 15px; height: 15px; }
       .ic-pill { min-height: 44px; padding: 0 11px; font-size: 13px; }
       .ic-shop, .ic-decor {
         justify-content: space-between;
