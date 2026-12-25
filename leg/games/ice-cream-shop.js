@@ -93,7 +93,7 @@
   ];
 
   Game.css("css-ice-cream-shop", `
-    .ic {
+    .ic-root {
       position: fixed; inset: 0; overflow: hidden;
       color: #4a2e1b; font-family: var(--display, system-ui, sans-serif);
       user-select: none; -webkit-user-select: none;
@@ -2077,7 +2077,7 @@
       saved = loadSaved();
 
       r.innerHTML = `
-        <div class="ic">
+        <div class="ic-root">
           <div class="ic-top">
             <div class="ic-stars" aria-label="Hemmelige is-blandinger"></div>
             <button class="ic-pill ic-btn-back" type="button" hidden aria-label="Tilbage til disken">${imgTag(EMOJI_SVG["🍦"], "🍦")} Disk</button>
@@ -2136,7 +2136,7 @@
           </div>
         </div>
       `;
-      root = r.querySelector(".ic");
+      root = r.querySelector(".ic-root");
       bindImgFallback(root);
       alignShelf();
       renderStars();
