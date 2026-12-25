@@ -30,5 +30,6 @@ Game.catalog([
   { "id": "flower-garden", "name": "Haven", "icon": "🌷", "color": "#d9f2cc" },
   { "id": "soda-maker", "name": "Sodavand", "icon": "🥤", "color": "#ffe4b5" },
   { "id": "ice-cream-shop", "name": "Isboden", "icon": "🍦", "color": "#ffd6ec" },
-  { "id": "unicorn-stable", "name": "Enhjørning", "icon": "🦄", "color": "#f5d0fe" }
+  { "id": "unicorn-stable", "name": "Enhjørning", "icon": "🦄", "color": "#f5d0fe" },
+  { "id": "excavator", "name": "Gravemaskinen", "icon": "🚜", "color": "#ffe08a", "files": ["games/excavator-sim.js", "games/excavator.js"] }
 ]);
