@@ -115,13 +115,13 @@
     chest:       { type: "chest",       name: "Skattekiste",     voiceKey: "exc-found-chest",       r: 25, value: 3, glow: "#ffd43b" }
   };
 
-  // 5 Upgrade levels — 1 per biome layer!
+  // 5 Upgrade levels — 1 per biome layer (paced ~1 trip -> 2 trips -> 3 trips -> 4 trips!)
   const UPGRADES = [
     { level: 1, need: 0,  name: "Start-bor",   drillPower: 1.25, digSpeed: 122, airSpeed: 215, lightR: 255, cargoCap: 5,  canSmashBoulder: false },
-    { level: 2, need: 4,  name: "Ler-bor",     drillPower: 1.75, digSpeed: 148, airSpeed: 235, lightR: 300, cargoCap: 7,  canSmashBoulder: false },
-    { level: 3, need: 10, name: "Turbo-bor",   drillPower: 2.45, digSpeed: 176, airSpeed: 255, lightR: 350, cargoCap: 9,  canSmashBoulder: false },
-    { level: 4, need: 18, name: "Diamant-bor", drillPower: 3.35, digSpeed: 208, airSpeed: 280, lightR: 410, cargoCap: 11, canSmashBoulder: true  },
-    { level: 5, need: 28, name: "Guld-graver", drillPower: 4.5,  digSpeed: 245, airSpeed: 310, lightR: 480, cargoCap: 12, canSmashBoulder: true  }
+    { level: 2, need: 5,  name: "Ler-bor",     drillPower: 1.75, digSpeed: 148, airSpeed: 235, lightR: 300, cargoCap: 7,  canSmashBoulder: false },
+    { level: 3, need: 18, name: "Turbo-bor",   drillPower: 2.45, digSpeed: 176, airSpeed: 255, lightR: 350, cargoCap: 9,  canSmashBoulder: false },
+    { level: 4, need: 42, name: "Diamant-bor", drillPower: 3.35, digSpeed: 208, airSpeed: 280, lightR: 410, cargoCap: 11, canSmashBoulder: true  },
+    { level: 5, need: 76, name: "Guld-graver", drillPower: 4.5,  digSpeed: 245, airSpeed: 310, lightR: 480, cargoCap: 12, canSmashBoulder: true  }
   ];
 
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -657,49 +657,15 @@
         });
       }
 
-      // 1d. Secret Room #1: Hidden Underground Mini-Train Tunnel!
+      // 1d. Secret Room #1: Glowing Musical Mushroom Grotto in Layer 2 (Ler & Rør, y: 900..1180)!
+      const mushSide = rng() < 0.5 ? -1 : 1;
       {
-        const sx = clamp(WORLD_W * 0.5 + (rng() < 0.5 ? -260 : 260) + (rng() - 0.5) * 120, 340, WORLD_W - 340);
-        const sy = 1220 + rng() * 380;
-        const rx = 215, ry = 44;
-        const sub = { id: nextId++, x: sx, y: sy, rx, ry, kind: "subway", discovered: false, color: "#fbbf24" };
-        caverns.push(sub);
-        critters.push({
-          id: nextId++, kind: "train",
-          x: sx - 80, y: sy + ry * 0.42,
-          minX: sx - rx * 0.72, maxX: sx + rx * 0.72,
-          vx: 62, vy: 0, phase: 0, r: 22, color: "#ef4444"
-        });
-      }
-
-      // 1e. Secret Room #2: Ancient Stone Treasure Vault (with guardian boulders on top!)
-      {
-        const vx = clamp(WORLD_W * 0.5 + (rng() < 0.5 ? 280 : -280) + (rng() - 0.5) * 140, 260, WORLD_W - 260);
-        const vy = 1780 + rng() * 580;
-        const rx = 105, ry = 62;
-        const vault = { id: nextId++, x: vx, y: vy, rx, ry, kind: "vault", discovered: false, color: "#ffd43b" };
-        caverns.push(vault);
-        // Guardian boulders along the vault roof (Lv.3 diamond drill can bust straight through, or dig around!)
-        [-55, 0, 55].forEach(ox => {
-          const br = 26;
-          boulders.push({
-            id: nextId++,
-            x: vx + ox, y: vy - ry - 18, r: br,
-            hp: 1.0, maxHp: 1.0, broken: false,
-            verts: makeBoulderVerts(br, rng),
-            shade: rng()
-          });
-        });
-      }
-
-      // 1e-2. Secret Room #3: Glowing Musical Mushroom Grotto!
-      {
-        let mx = WORLD_W * 0.5 + (rng() - 0.5) * 520;
-        let my = 1020 + rng() * 680;
-        for (let tries = 0; tries < 20; tries++) {
-          const tx = 240 + rng() * (WORLD_W - 480);
-          const ty = 980 + rng() * 760;
-          if (!caverns.some(c => Math.hypot(c.x - tx, c.y - ty) < c.rx + 150)) { mx = tx; my = ty; break; }
+        let mx = clamp(WORLD_W * 0.5 + mushSide * (360 + rng() * 260), 260, WORLD_W - 260);
+        let my = 920 + rng() * 240;
+        for (let tries = 0; tries < 25; tries++) {
+          if (!caverns.some(c => Math.hypot(c.x - mx, c.y - my) < c.rx + 185)) break;
+          mx = clamp(WORLD_W * 0.5 + mushSide * (280 + rng() * 380), 260, WORLD_W - 260);
+          my = 900 + rng() * 270;
         }
         const rx = 108, ry = 58;
         const grotto = { id: nextId++, x: mx, y: my, rx, ry, kind: "mushroom", discovered: false, color: "#f472b6" };
@@ -718,6 +684,43 @@
             phase: m * 1.1
           });
         }
+      }
+
+      // 1e. Secret Room #2: Hidden Underground Mini-Train Tunnel in Layer 3 (Fossil-laget, opposite side!)
+      {
+        const trainSide = -mushSide;
+        const sx = clamp(WORLD_W * 0.5 + trainSide * (280 + rng() * 260), 340, WORLD_W - 340);
+        const sy = 1660 + rng() * 260;
+        const rx = 215, ry = 44;
+        const sub = { id: nextId++, x: sx, y: sy, rx, ry, kind: "subway", discovered: false, color: "#fbbf24" };
+        caverns.push(sub);
+        critters.push({
+          id: nextId++, kind: "train",
+          x: sx - 80, y: sy + ry * 0.42,
+          minX: sx - rx * 0.72, maxX: sx + rx * 0.72,
+          vx: 62, vy: 0, phase: 0, r: 22, color: "#ef4444"
+        });
+      }
+
+      // 1e-2. Secret Room #3: Ancient Stone Treasure Vault in Layer 4 (Krystal-hulerne, opposite side from train!)
+      {
+        const vaultSide = mushSide;
+        const vx = clamp(WORLD_W * 0.5 + vaultSide * (320 + rng() * 280), 260, WORLD_W - 260);
+        const vy = 2440 + rng() * 340;
+        const rx = 105, ry = 62;
+        const vault = { id: nextId++, x: vx, y: vy, rx, ry, kind: "vault", discovered: false, color: "#ffd43b" };
+        caverns.push(vault);
+        // Guardian boulders along the vault roof (Lv.4 diamond drill can bust straight through, or dig around!)
+        [-55, 0, 55].forEach(ox => {
+          const br = 26;
+          boulders.push({
+            id: nextId++,
+            x: vx + ox, y: vy - ry - 18, r: br,
+            hp: 1.0, maxHp: 1.0, broken: false,
+            verts: makeBoulderVerts(br, rng),
+            shade: rng()
+          });
+        });
       }
 
       // 1f. Grand Golden Treasure Chamber at the bottom (Skattekammeret)
@@ -825,9 +828,9 @@
       }
 
       placeItems(["carrot", "acorn", "marble", "horseshoe", "truffle", "coin"], 10, 85, 565, 1);
-      placeItems(["pot", "key", "pocketwatch", "ring", "coin"], 11, 635, 1285, 0);
-      placeItems(["dinotooth", "trilobite", "ammonite", "egg", "skull", "amber"], 11, 1355, 2125, 0);
-      placeItems(["geode", "emerald", "ruby", "diamond", "goldnugget"], 9, 2200, 3025, 0);
+      placeItems(["pot", "key", "pocketwatch", "ring", "coin"], 13, 635, 1285, 0);
+      placeItems(["dinotooth", "trilobite", "ammonite", "egg", "skull", "amber"], 14, 1355, 2125, 0);
+      placeItems(["geode", "emerald", "ruby", "diamond", "goldnugget"], 13, 2200, 3025, 0);
 
       // Put a guaranteed treasure inside each crystal cavern & secret room!
       caverns.forEach(cv => {

@@ -139,6 +139,7 @@
   let accumDt = 0;
   let lastVoiceAt = 0;
   let seenCounts = new Map();
+  let explainedThisSession = new Set();
   let discoveredCollection = new Set();
   let upgradeSparks = [];
   let shedPulse = 0;
@@ -1368,19 +1369,22 @@
 
       const dist = Math.hypot(d.x - it.x, d.y - it.y);
       const cellMat = sim.getCellMat(it.x, it.y);
-      const exposed = cellMat === sim.MAT.EMPTY || dist < 82;
+      const isCarvedOpen = cellMat === sim.MAT.EMPTY;
+      // Smoothly fade the item sprite in as you approach (0 at 128px -> 1 at 52px, or 1 if dug open)
+      const revealAlpha = isCarvedOpen ? 1 : Math.max(0, Math.min(1, (128 - dist) / 76));
 
-      if (exposed) {
+      if (revealAlpha > 0.02) {
         c.save();
-        const bob = reducedMotion ? 0 : Math.sin(animTime * 3.5 + it.bobPhase) * 3;
+        const bob = reducedMotion ? 0 : Math.sin(animTime * 3.5 + it.bobPhase) * 3 * revealAlpha;
         c.translate(it.x, it.y + bob);
 
-        // Warm halo
+        // Warm halo fades in with the item
         c.fillStyle = it.glow;
-        c.globalAlpha = it.mega ? 0.42 : 0.28;
+        c.globalAlpha = (it.mega ? 0.42 : 0.28) * revealAlpha;
         c.beginPath(); c.arc(0, 0, it.r * 1.45, 0, Math.PI * 2); c.fill();
-        c.globalAlpha = 1;
 
+        // Item sprite smoothly fades in so it never suddenly pops!
+        c.globalAlpha = revealAlpha;
         const spr = sprites[it.type];
         if (spr) {
           const sz = it.r * 2.35;
@@ -1390,17 +1394,18 @@
           c.beginPath(); c.arc(0, 0, it.r * 0.8, 0, Math.PI * 2); c.fill();
         }
         c.restore();
-      } else if (dist < senseR || it.pingTimer > 0) {
-        // Sparkle-sense or sonar-ping glint through the earth!
+      }
+
+      if (revealAlpha < 0.85 && (dist < senseR || it.pingTimer > 0)) {
+        // Sparkle-sense or sonar-ping glint fades out as the sprite itself emerges!
         const pingBoost = it.pingTimer > 0 ? Math.min(1, it.pingTimer / 0.8) : 0;
         const proximity = Math.max(pingBoost, Math.max(0, 1 - dist / senseR));
         const pulse = 0.45 + Math.sin(animTime * 6 + it.bobPhase) * 0.55;
         c.save();
         c.translate(it.x, it.y);
-        c.globalAlpha = proximity * pulse * 0.9;
+        c.globalAlpha = proximity * pulse * 0.9 * (1 - revealAlpha * 0.85);
         c.fillStyle = pingBoost > 0.1 ? "#67e8f9" : it.glow;
         const sr = 7 + proximity * 10;
-        // 4-point star sparkle
         c.beginPath();
         c.moveTo(0, -sr); c.quadraticCurveTo(0, 0, sr, 0);
         c.quadraticCurveTo(0, 0, 0, sr); c.quadraticCurveTo(0, 0, -sr, 0);
@@ -1956,6 +1961,7 @@
       try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
       discoveredCollection.clear();
       seenCounts.clear();
+      explainedThisSession.clear();
       sim.generateWorld(null, false);
       updateCamera(true);
       showBanner("Nulstillet!", null);
@@ -1988,6 +1994,7 @@
       animTime = 0;
       lastVoiceAt = 0;
       seenCounts = new Map();
+      explainedThisSession = new Set();
       reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
       clouds = [
@@ -2027,43 +2034,48 @@
         },
         onItemCollect(it) {
           discoveredCollection.add(it.type);
-          const isRare = it.mega || it.type === "chest" || it.type === "skull" || it.type === "egg" || it.type === "crown" || it.type === "diamond" || it.type === "chalice";
-          const announce = isRare || shouldAnnounce(it.type, 4);
+          const alreadyExplained = explainedThisSession.has(it.type);
+          const now = performance.now();
+          const voiceFree = !Game.isTalking() && (now - lastVoiceAt >= 1200);
 
-          if (announce) {
+          // Explain each item ONCE per session when the voice is free!
+          // If 3 items are found at once, item 1 speaks & is marked played; items 2 & 3 stay
+          // unplayed so they still get explained the next time you find them this session!
+          if (!alreadyExplained && (voiceFree || it.mega)) {
+            explainedThisSession.add(it.type);
             Game.sfx.right();
             const sp = worldToScreen(it.x, it.y);
             Game.burst(sp.x, sp.y, it.mega ? ["🎉", "👑", "✨", "⭐"] : ["✨", "⭐"]);
             showBanner(it.name + "!", it.type);
             const fallback = {
-              carrot: "Se! En stor gulerod nede i jorden!",
-              acorn: "Et fint gyldent agern!",
-              marble: "Ej! En skinnende glaskugle!",
-              horseshoe: "En heldig hestesko!",
-              truffle: "Se! En sjælden trøffel under jorden!",
-              coin: "Ej! En skinnende guldmønt!",
-              pot: "En gammel lerkrukke!",
-              key: "Hvad mon denne gamle nøgle passer til?",
-              pocketwatch: "Tik tak! Et gammelt lommeur!",
-              ring: "Ej! En funklende guldring!",
-              amber: "En glimtende ravsten!",
-              dinotooth: "Hold da op! En kæmpe dinotand!",
-              trilobite: "Et ældgammelt trilobit-fossil!",
-              ammonite: "Et gammelt fossil!",
-              egg: "Se! Et hemmeligt dino-æg!",
-              skull: "Hold da op! Et stort dinosaurkranium!",
-              geode: "Se! En krystalsten med lilla glimt!",
-              emerald: "En grøn, funklende smaragd!",
-              ruby: "En rød, glimtende rubin!",
-              diamond: "Hurra! En ægte diamant!",
-              goldnugget: "Ej! En tung guldklump!",
-              chalice: "Et kongeligt guldbæger!",
-              crown: "Hurra! En rigtig kongekrone!",
-              chest: "Hurra! En rigtig skattekiste!"
+              carrot: "Se, en stor gulerod! Gulerødder vokser nede i jorden og smager dejligt knasende!",
+              acorn: "Et lille agern! Det falder ned fra store egetræer, og egern elsker at spise dem!",
+              marble: "Ej, en glaskugle! Det er en lille skinnende kugle af glas, man kan trille og lege med!",
+              horseshoe: "En hestesko! Heste har sko af jern under hovene, så de ikke får ondt i fødderne!",
+              truffle: "En trøffel! Det er en helt særlig svamp, der vokser nede under jorden!",
+              coin: "Ej, en guldmønt! En skinnende mønt fra en rigtig skat!",
+              pot: "En gammel lerkrukke! For lang tid siden brugte man krukker af ler til vand og mad!",
+              key: "En gammel nøgle! Nøgler bruger man til at låse hemmelige døre og skattekister op!",
+              pocketwatch: "Tik tak, et lommeur! Det er et lille ur, man havde i lommen for at se hvad klokken var!",
+              ring: "Ej, en guldring med en rød sten! Den kan man have på fingeren, så den glimter!",
+              amber: "En ravsten! Rav er gammel størknet harpiks fra træer, som lyser gyldent!",
+              dinotooth: "Hold da op, en dinotand! En kæmpe tand fra en dinosaur, der levede for millioner af år siden!",
+              trilobite: "En trilobit! Det var et lille havdyr med skjold, der levede længe før dinosaurerne!",
+              ammonite: "Et fossil! En snegleskal af sten, der har ligget gemt i jorden i millioner af år!",
+              egg: "Se, et dino-æg! Små dinosaur-unger kom ud af æg, ligesom fugle og skildpadder!",
+              skull: "Hold da op, et dinosaurkranium! Det er knoglerne fra en stor dinosaurs hoved!",
+              geode: "En krystalsten! Udenpå ligner den en almindelig sten, men indeni gemmer den lilla krystaller!",
+              emerald: "En smaragd! Det er en sjælden, funklende grøn ædelsten dybt nede i jorden!",
+              ruby: "En rubin! Det er en dybrød og meget sjælden ædelsten!",
+              diamond: "Hurra, en diamant! Det er den hårdeste og mest skinnende ædelsten i hele verden!",
+              goldnugget: "Ej, en guldklump! Et tungt stykke ægte guld direkte fra fjeldet!",
+              chalice: "Et guldbæger! En fin gylden kop, som konger og dronninger drak af i gamle dage!",
+              crown: "Hurra, en kongekrone! En gylden krone med ædelsten til en rigtig konge eller dronning!",
+              chest: "Hurra, en skattekiste! En hel kiste fyldt med hemmelige guldskatte!"
             }[it.type] || "Ej! Du fandt en skat!";
-            speak(fallback, it.voiceKey, it.mega);
+            speak(fallback, it.voiceKey, true);
           } else {
-            // Subtle, crisp clink on repeat finds — no banner or voice interruption!
+            // Already explained this session (or another voice is currently speaking) -> crisp clink!
             playClink(2);
           }
           saveProgress();
