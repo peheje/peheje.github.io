@@ -839,19 +839,21 @@
         }
       }
 
-      // Professor Grævling standing beside the Museum Board (tap him for Quest 3!)
-      const bx = sim.SURFACE_BADGER_X;
-      const bBob = reducedMotion ? 0 : Math.sin(animTime * 3.2) * 2.5;
-      const bSpr = sprites.badger;
-      if (bSpr) {
-        c.drawImage(bSpr, bx - 30, -58 + bBob, 60, 60);
-      }
-      // Speech bubble above Professor Badger
-      if (sim.quests.badger.state !== "done") {
-        drawSpeechBubble(c, bx, -76 + bBob, "dinotooth", sim.quests.badger.state === "seeking");
-      } else {
-        c.font = "20px sans-serif"; c.textAlign = "center";
-        c.fillText("⭐", bx, -64 + bBob);
+      // Professor Grævling appears on the surface once Lv.3 (Fossil-laget) is unlocked!
+      if (sim.digger.level >= 3) {
+        const bx = sim.SURFACE_BADGER_X;
+        const bBob = reducedMotion ? 0 : Math.sin(animTime * 3.2) * 2.5;
+        const bSpr = sprites.badger;
+        if (bSpr) {
+          c.drawImage(bSpr, bx - 30, -58 + bBob, 60, 60);
+        }
+        // Speech bubble above Professor Badger
+        if (sim.quests.badger.state !== "done") {
+          drawSpeechBubble(c, bx, -76 + bBob, "dinotooth", sim.quests.badger.state === "seeking");
+        } else {
+          c.font = "20px sans-serif"; c.textAlign = "center";
+          c.fillText("⭐", bx, -64 + bBob);
+        }
       }
 
       // Wooden Upgrade Workshop Shed (left of entrance)
@@ -1910,8 +1912,8 @@
       return;
     }
 
-    // Tap directly on Professor Grævling -> start/remind fossil quest!
-    if (w.y < 10 && w.y > -75 && Math.abs(w.x - sim.SURFACE_BADGER_X) < 42) {
+    // Tap directly on Professor Grævling (visible from Lv.3+) -> start/remind fossil quest!
+    if (sim.digger.level >= 3 && w.y < 10 && w.y > -75 && Math.abs(w.x - sim.SURFACE_BADGER_X) < 42) {
       sim.talkToBadger();
       return;
     }

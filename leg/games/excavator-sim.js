@@ -1061,17 +1061,18 @@
         digger.rumbleX = 0;
         digger.rumbleY = 0;
 
-        // Complete Professor Badger's surface dino-fossil quest when arriving at surface with a fossil!
-        if (quests.badger.state !== "done" && quests.badger.hasFossil) {
-          quests.badger.state = "done";
-          digger.totalDelivered += 4;
-          truck.pileCount += 2;
-          checkUpgrade();
-          if (cb.onQuestEvent) cb.onQuestEvent("badger-done");
-        }
-        // Start Professor Badger's quest automatically if driving near him on the surface!
-        if (quests.badger.state === "idle" && Math.abs(digger.x - SURFACE_BADGER_X) < 75) {
-          talkToBadger();
+        // Professor Grævling appears on the surface once Lv.3 (Fossil-laget) is unlocked!
+        if (digger.level >= 3) {
+          if (quests.badger.state !== "done" && quests.badger.hasFossil) {
+            quests.badger.state = "done";
+            digger.totalDelivered += 4;
+            truck.pileCount += 2;
+            checkUpgrade();
+            if (cb.onQuestEvent) cb.onQuestEvent("badger-done");
+          }
+          if (quests.badger.state === "idle" && Math.abs(digger.x - SURFACE_BADGER_X) < 75) {
+            talkToBadger();
+          }
         }
 
         // Unload cargo to surface dump truck!
