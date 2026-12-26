@@ -1,101 +1,128 @@
-// Physics & simulation engine for Gravemaskinen (excavator).
-// Hybrid 2D falling-sand cellular automaton + ballistic grain transfer +
-// 2-bone damped IK hydraulics + spring suspension + rigid-body boulders/treasures + dump truck.
+// Procedural underground world & digging simulation for Gravemaskinen (I Dig It style).
+// Exposes window.ExcavatorSim.
 (function () {
   "use strict";
 
-  const W = 340;
-  const H = 192;
-  const SURFACE_Y = 96;
-  const BEDROCK_Y = 182;
-  const LEFT_PAD_END = 58;
-  const TRUCK_LEDGE_X = 248;
+  const WORLD_W = 2200;
+  const WORLD_H = 3600;     // 0 = surface, 3600 = 150 m deep (24 px = 1 m)
+  const PX_PER_METER = 24;
+  const CHUNK_SIZE = 256;   // World pixels per chunk
+  const CELL = 4;           // Logical grid cell size in world pixels
+  const GRID_N = CHUNK_SIZE / CELL; // 64x64 cells per chunk
+  const CHUNKS_X = Math.ceil(WORLD_W / CHUNK_SIZE);
+  const CHUNKS_Y = Math.ceil(WORLD_H / CHUNK_SIZE);
 
-  // Material IDs
+  // Cell material IDs
   const MAT = {
     EMPTY: 0,
-    SAND: 1,
-    WET_SAND: 2,
-    DIRT: 3,
-    GRAVEL: 4,
-    CLAY: 5,
-    WATER: 6,
-    BEDROCK: 7,
-    GRASS: 8
+    TOPSOIL: 1,
+    CLAY: 2,
+    SANDSTONE: 3,
+    CRYSTAL_ROCK: 4,
+    BASALT: 5,
+    BOULDER: 6,
+    BEDROCK: 7
   };
 
-  // Base RGB colors for each material (with per-grain shade variation applied when rendering)
-  const MAT_RGB = {
-    [MAT.SAND]:     [238, 198, 114],
-    [MAT.WET_SAND]: [184, 141, 74],
-    [MAT.DIRT]:     [148, 97, 58],
-    [MAT.GRAVEL]:   [146, 150, 156],
-    [MAT.CLAY]:     [192, 116, 76],
-    [MAT.WATER]:    [76, 178, 238],
-    [MAT.BEDROCK]:  [96, 102, 114],
-    [MAT.GRASS]:    [108, 178, 78]
-  };
-
-  // Digging resistance & weight per material
-  const MAT_DRAG = [0, 0.42, 0.72, 0.65, 1.15, 0.92, 0.12, 99, 0.55];
-  const MAT_MASS = [0, 0.95, 1.25, 1.0, 1.45, 1.3, 0.75, 99, 0.85];
-
-  const SITES = [
+  const BIOMES = [
     {
-      id: "construction",
-      name: "Byggeplads",
-      voiceKey: "exc-site-construction",
-      skyTop: "#7ec8f2",
-      skyBot: "#dff3ff",
-      hillFar: "#b9dfa9",
-      hillNear: "#92c97e",
-      treasures: [
-        { type: "duck",  r: 5.5, mass: 0.35, voiceKey: "exc-found-duck",  name: "Gummiand" },
-        { type: "coin",  r: 4.8, mass: 0.45, voiceKey: "exc-found-coin",  name: "Guldmønt" },
-        { type: "mole",  r: 6.2, mass: 0.5,  voiceKey: "exc-found-mole",  name: "Muldvarp" },
-        { type: "gear",  r: 5.6, mass: 0.7,  voiceKey: "exc-found-gear",  name: "Tandhjul" }
-      ]
+      id: "garden",
+      name: "Haven",
+      voiceKey: "exc-biome-garden",
+      minY: 0, maxY: 600,
+      mat: MAT.TOPSOIL,
+      hardness: 1.0,
+      soilA: "#8b5a34", soilB: "#734625", strata: "#5c361b",
+      backA: "#452917", backB: "#382012",
+      particleColors: ["#8b5a34", "#a97142", "#684023", "#6cb24e"]
     },
     {
-      id: "beach",
-      name: "Stranden",
-      voiceKey: "exc-site-beach",
-      skyTop: "#64b8f0",
-      skyBot: "#fff4d6",
-      hillFar: "#8bd0e8",
-      hillNear: "#f2d694",
-      treasures: [
-        { type: "chest",    r: 6.5, mass: 0.95, voiceKey: "exc-found-chest",    name: "Skattekiste" },
-        { type: "shell",    r: 5.5, mass: 0.4,  voiceKey: "exc-found-shell",    name: "Musling" },
-        { type: "starfish", r: 5.5, mass: 0.35, voiceKey: "exc-found-starfish", name: "Søstjerne" },
-        { type: "bottle",   r: 5.2, mass: 0.4,  voiceKey: "exc-found-bottle",   name: "Flaskepost" }
-      ]
+      id: "clay",
+      name: "Ler & Rør",
+      voiceKey: "exc-biome-clay",
+      minY: 600, maxY: 1320,
+      mat: MAT.CLAY,
+      hardness: 1.55,
+      soilA: "#b86b43", soilB: "#9e5432", strata: "#cf8558",
+      backA: "#5c3220", backB: "#472517",
+      particleColors: ["#b86b43", "#cf8558", "#8d492a", "#d9a066"]
     },
     {
-      id: "dino",
-      name: "Dino-udgravning",
-      voiceKey: "exc-site-dino",
-      skyTop: "#89c4e8",
-      skyBot: "#f7e3c6",
-      hillFar: "#d6a97a",
-      hillNear: "#c28f5f",
-      treasures: [
-        { type: "skull",    r: 6.8, mass: 0.9,  voiceKey: "exc-found-skull",    name: "Dinokranium" },
-        { type: "ammonite", r: 5.8, mass: 0.7,  voiceKey: "exc-found-ammonite", name: "Fossil" },
-        { type: "egg",      r: 5.8, mass: 0.65, voiceKey: "exc-found-egg",      name: "Dino-æg" },
-        { type: "amber",    r: 5.2, mass: 0.5,  voiceKey: "exc-found-amber",    name: "Rav" }
-      ]
+      id: "fossil",
+      name: "Fossil-laget",
+      voiceKey: "exc-biome-fossil",
+      minY: 1320, maxY: 2160,
+      mat: MAT.SANDSTONE,
+      hardness: 2.25,
+      soilA: "#9b8568", soilB: "#826e54", strata: "#b59d7b",
+      backA: "#4d4234", backB: "#3d3328",
+      particleColors: ["#b59d7b", "#8c775c", "#c8b393", "#6e5d48"]
+    },
+    {
+      id: "crystal",
+      name: "Krystal-hulerne",
+      voiceKey: "exc-biome-crystal",
+      minY: 2160, maxY: 3060,
+      mat: MAT.CRYSTAL_ROCK,
+      hardness: 2.9,
+      soilA: "#4a4e78", soilB: "#3a3d61", strata: "#62689c",
+      backA: "#22243b", backB: "#191b2e",
+      particleColors: ["#62689c", "#4a4e78", "#7bf1a8", "#64dfdf"]
+    },
+    {
+      id: "chamber",
+      name: "Skattekammeret",
+      voiceKey: "exc-biome-chamber",
+      minY: 3060, maxY: WORLD_H,
+      mat: MAT.BASALT,
+      hardness: 3.4,
+      soilA: "#3d354b", soilB: "#2d2638", strata: "#d4a038",
+      backA: "#1d1826", backB: "#15111c",
+      particleColors: ["#514663", "#f4c430", "#ff9f1c", "#3d354b"]
     }
   ];
 
-  // Fast deterministic-ish PRNG for texture & CA jitter
-  let rngState = 0x9e3779b9;
-  function rand() {
-    rngState ^= rngState << 13;
-    rngState ^= rngState >>> 17;
-    rngState ^= rngState << 5;
-    return ((rngState >>> 0) / 4294967296);
-  }
+  // Authentic underground treasure catalog (24 unique items in images/excavator/*.webp)
+  const TREASURES = {
+    // Layer 1: Haven
+    carrot:      { type: "carrot",      name: "Gulerod",         voiceKey: "exc-found-carrot",      r: 20, value: 1, glow: "#fb923c" },
+    acorn:       { type: "acorn",       name: "Guld-agern",      voiceKey: "exc-found-acorn",       r: 19, value: 1, glow: "#f59e0b" },
+    marble:      { type: "marble",      name: "Glaskugle",       voiceKey: "exc-found-marble",      r: 18, value: 1, glow: "#60a5fa" },
+    horseshoe:   { type: "horseshoe",   name: "Hestesko",        voiceKey: "exc-found-horseshoe",   r: 20, value: 1, glow: "#cbd5e1" },
+    truffle:     { type: "truffle",     name: "Trøffel",         voiceKey: "exc-found-truffle",     r: 19, value: 1, glow: "#d6b896" },
+    coin:        { type: "coin",        name: "Guldmønt",        voiceKey: "exc-found-coin",        r: 18, value: 1, glow: "#ffe066" },
+    // Layer 2: Ler & Rør
+    pot:         { type: "pot",         name: "Lerkrukke",       voiceKey: "exc-found-pot",         r: 21, value: 1, glow: "#f4a261" },
+    key:         { type: "key",         name: "Gammel nøgle",    voiceKey: "exc-found-key",         r: 20, value: 1, glow: "#fde047" },
+    pocketwatch: { type: "pocketwatch", name: "Lommeur",         voiceKey: "exc-found-pocketwatch", r: 21, value: 2, glow: "#fcd34d" },
+    ring:        { type: "ring",        name: "Guldring",        voiceKey: "exc-found-ring",        r: 19, value: 2, glow: "#fb7185" },
+    // Layer 3: Fossil-laget
+    amber:       { type: "amber",       name: "Rav",             voiceKey: "exc-found-amber",       r: 19, value: 2, glow: "#ffb703" },
+    dinotooth:   { type: "dinotooth",   name: "Dinotand",        voiceKey: "exc-found-dinotooth",   r: 21, value: 2, glow: "#fde68a" },
+    trilobite:   { type: "trilobite",   name: "Trilobit",        voiceKey: "exc-found-trilobite",   r: 22, value: 2, glow: "#d6ccc2" },
+    ammonite:    { type: "ammonite",    name: "Fossil",          voiceKey: "exc-found-ammonite",    r: 22, value: 2, glow: "#e9c46a" },
+    egg:         { type: "egg",         name: "Dino-æg",         voiceKey: "exc-found-egg",         r: 22, value: 2, glow: "#a7f3d0" },
+    skull:       { type: "skull",       name: "Dinokranium",     voiceKey: "exc-found-skull",       r: 24, value: 3, glow: "#fde68a" },
+    // Layer 4: Krystal-hulerne
+    geode:       { type: "geode",       name: "Krystalsten",     voiceKey: "exc-found-geode",       r: 22, value: 2, glow: "#c084fc" },
+    emerald:     { type: "emerald",     name: "Smaragd",         voiceKey: "exc-found-emerald",     r: 21, value: 3, glow: "#34d399" },
+    ruby:        { type: "ruby",        name: "Rubin",           voiceKey: "exc-found-ruby",        r: 21, value: 3, glow: "#f43f5e" },
+    diamond:     { type: "diamond",     name: "Diamant",         voiceKey: "exc-found-diamond",     r: 22, value: 3, glow: "#67e8f9" },
+    // Layer 5: Skattekammeret
+    goldnugget:  { type: "goldnugget",  name: "Guldklump",       voiceKey: "exc-found-goldnugget",  r: 22, value: 3, glow: "#facc15" },
+    chalice:     { type: "chalice",     name: "Guldbæger",       voiceKey: "exc-found-chalice",     r: 23, value: 3, glow: "#fbbf24" },
+    crown:       { type: "crown",       name: "Kongekrone",      voiceKey: "exc-found-crown",       r: 25, value: 4, glow: "#ffd43b" },
+    chest:       { type: "chest",       name: "Skattekiste",     voiceKey: "exc-found-chest",       r: 25, value: 3, glow: "#ffd43b" }
+  };
+
+  // 5 Upgrade levels — 1 per biome layer!
+  const UPGRADES = [
+    { level: 1, need: 0,  name: "Start-bor",   drillPower: 1.25, digSpeed: 122, airSpeed: 215, lightR: 255, cargoCap: 5,  canSmashBoulder: false },
+    { level: 2, need: 4,  name: "Ler-bor",     drillPower: 1.75, digSpeed: 148, airSpeed: 235, lightR: 300, cargoCap: 7,  canSmashBoulder: false },
+    { level: 3, need: 10, name: "Turbo-bor",   drillPower: 2.45, digSpeed: 176, airSpeed: 255, lightR: 350, cargoCap: 9,  canSmashBoulder: false },
+    { level: 4, need: 18, name: "Diamant-bor", drillPower: 3.35, digSpeed: 208, airSpeed: 280, lightR: 410, cargoCap: 11, canSmashBoulder: true  },
+    { level: 5, need: 28, name: "Guld-graver", drillPower: 4.5,  digSpeed: 245, airSpeed: 310, lightR: 480, cargoCap: 12, canSmashBoulder: true  }
+  ];
 
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -105,1631 +132,1555 @@
     return a;
   }
 
-  // Little-endian RGBA -> Uint32 ABGR helper (checks endianness once)
-  const IS_LE = new Uint8Array(new Uint32Array([0x11223344]).buffer)[0] === 0x44;
-  function packRGBA(r, g, b, a) {
-    if (IS_LE) return ((a & 255) << 24) | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255);
-    return ((r & 255) << 24) | ((g & 255) << 16) | ((b & 255) << 8) | (a & 255);
+  // Mulberry32 deterministic PRNG
+  function makeRng(seed) {
+    let s = seed >>> 0;
+    return function () {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
   }
 
-  // Precompute 256-entry color lookup table per material for ultra-fast pixel writes
-  const COLOR_LUT = {};
-  for (const key of Object.keys(MAT_RGB)) {
-    const id = Number(key);
-    const [br, bg, bb] = MAT_RGB[id];
-    const lut = new Uint32Array(256);
-    for (let s = 0; s < 256; s++) {
-      const d = (s - 128) * (id === MAT.GRAVEL ? 0.34 : id === MAT.WATER ? 0.16 : 0.22);
-      const r = clamp(Math.round(br + d), 0, 255);
-      const g = clamp(Math.round(bg + d), 0, 255);
-      const b = clamp(Math.round(bb + d), 0, 255);
-      const a = id === MAT.WATER ? 205 : 255;
-      lut[s] = packRGBA(r, g, b, a);
+  function hash2(x, y, seed) {
+    let h = (x * 374761393 + y * 668265263 + seed * 1442695041) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+
+  function valueNoise2D(x, y, seed) {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    const fx = x - ix, fy = y - iy;
+    const ux = fx * fx * (3 - 2 * fx);
+    const uy = fy * fy * (3 - 2 * fy);
+    const a = hash2(ix, iy, seed);
+    const b = hash2(ix + 1, iy, seed);
+    const c = hash2(ix, iy + 1, seed);
+    const d = hash2(ix + 1, iy + 1, seed);
+    return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
+  }
+
+  function getBiomeIndexAtY(y) {
+    for (let i = 0; i < BIOMES.length; i++) {
+      if (y < BIOMES[i].maxY) return i;
     }
-    COLOR_LUT[id] = lut;
+    return BIOMES.length - 1;
+  }
+
+  function getBiomeAtY(y) {
+    return BIOMES[getBiomeIndexAtY(y)];
   }
 
   function createSim(callbacks) {
     const cb = callbacks || {};
-    const grid = new Uint8Array(W * H);
-    const shade = new Uint8Array(W * H);
-    const stamp = new Uint8Array(W * H);
-    const initialSurfY = new Uint16Array(W);
-    let stepTick = 1;
-    let siteIndex = 0;
+    let seed = ((Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0) || 1337;
+    let rng = makeRng(seed);
 
-    // Free-flying ballistic particles (pool for zero GC churn)
-    const MAX_PARTICLES = 950;
-    const pActive = new Uint8Array(MAX_PARTICLES);
-    const px = new Float32Array(MAX_PARTICLES);
-    const py = new Float32Array(MAX_PARTICLES);
-    const pvx = new Float32Array(MAX_PARTICLES);
-    const pvy = new Float32Array(MAX_PARTICLES);
-    const pMat = new Uint8Array(MAX_PARTICLES);
-    const pShade = new Uint8Array(MAX_PARTICLES);
-    const pAge = new Float32Array(MAX_PARTICLES);
-    let pCursor = 0;
-    let activeParticleCount = 0;
+    // Sparse chunk map: key = cy * CHUNKS_X + cx
+    const chunks = new Map();
 
-    // Decorative puffs (dust, water splash, exhaust)
-    const puffs = [];
+    // World procedural entities
+    let caverns = [];     // { id, x, y, rx, ry, kind: "mole"|"crystal"|"chamber"|"water"|"vault"|"subway"|"mushroom", discovered, color, pingTimer }
+    let boulders = [];    // { id, x, y, r, hp, maxHp, broken, verts, shade }
+    let items = [];       // { id, type, name, voiceKey, r, value, glow, x, y, collected, mega, pingTimer }
+    let critters = [];    // { id, kind: "worm"|"mole"|"firefly"|"geyser"|"fish"|"train"|"mushroom", ... }
+    let crystals = [];    // { x, y, ang, size, color, chimed }
+    let pipes = [];       // { x, y, len, vert } decorative pipes in clay biome
+    let particles = [];   // { x, y, vx, vy, r, color, life, maxLife, kind }
+    let flyingItems = []; // { type, x, y, sx, sy, tx, ty, t, dur, value }
+    let collectPops = []; // { type, x, y, glow, mega, r, age, dur } visual pop so you ALWAYS see what you found!
+    let sonarWaves = [];  // { x, y, r, maxR, age, dur }
 
-    // Excavator state
-    const exc = {
-      x: 72,
-      y: SURFACE_Y,
+    // Surface basecamp landmarks
+    const SURFACE_TRUCK_X = WORLD_W * 0.5 + 165;
+    const SURFACE_SHED_X = WORLD_W * 0.5 - 175;
+    const SURFACE_BADGER_X = WORLD_W * 0.5 - 92;
+    const SURFACE_MUSEUM_X = WORLD_W * 0.5 - 322;
+    const SURFACE_SHAFT_X = WORLD_W * 0.5;
+
+    // 3 Heartwarming Quests!
+    const quests = {
+      mole:   { state: "idle", momX: 0, momY: 0, dadX: 0, dadY: 0 }, // idle -> carrying -> done
+      fish:   { state: "idle", poolId: 0, poolX: 0, poolY: 0, ringId: 0 }, // idle -> seeking -> returning -> done
+      badger: { state: "idle", hasFossil: false } // idle -> seeking -> done
+    };
+    const FOSSIL_TYPES = new Set(["dinotooth", "trilobite", "ammonite", "egg", "skull"]);
+
+    // Digger state
+    const digger = {
+      x: SURFACE_SHAFT_X,
+      y: -18,
       vx: 0,
-      driveInput: 0,      // -1, 0, +1
-      suspY: 0,
-      suspVy: 0,
-      pitch: 0,
-      pitchV: 0,
-      trackPhase: 0,
-      // Arm geometry
-      boomPivotOx: 11,
-      boomPivotOy: -14,
-      L1: 50,             // boom length
-      L2: 44,             // stick length
-      boomAngle: -0.78,
-      boomVel: 0,
-      stickAngle: 1.55,   // relative to boom
-      stickVel: 0,
-      bucketAngle: 0.35,  // world angle of bucket (0 = flat/level holding, >0.8 = tipping down/forward, <-0.5 = curled up)
-      bucketVel: 0,
-      // Computed joint positions in world space
-      pivotX: 83, pivotY: 82,
-      elbowX: 115, elbowY: 50,
-      wristX: 142, wristY: 78,
-      tipX: 152, tipY: 86,
-      prevTipX: 152, prevTipY: 86,
-      tipVx: 0, tipVy: 0,
-      // Controls
-      targetX: 148,
-      targetY: 84,
-      dragging: false,
-      dumpHeld: false,
-      autoDumpTimer: 0,
-      // Bucket contents
-      grains: [],         // array of { mat, shade }
-      maxGrains: 145,
-      loadRatio: 0,
-      loadMass: 0,
-      digResistance: 0,
-      scrapeIntensity: 0,
-      hydraulicSpeed: 0,
-      clunkCooldown: 0,
-      bigScoopSpoken: false,
-      vibeX: 0,
-      vibeY: 0
+      vy: 0,
+      angle: Math.PI * 0.5, // Facing down ready to dig!
+      drillSpin: 0,
+      treadPhase: 0,
+      digging: false,
+      hittingRock: false,
+      hardnessUnder: 0,
+      inCavern: false,
+      inWater: false,
+      winching: false,
+      level: 1,
+      totalDelivered: 0,
+      maxDepthMeters: 0,
+      cargo: [],            // array of { type, value, name }
+      fullNotified: false,
+      unloadTimer: 0,
+      celebrateTimer: 0,
+      rumbleX: 0,
+      rumbleY: 0
     };
 
-    // Dump truck state (parked on right platform x>=248, facing LEFT toward excavator;
-    // cab at x=250..274, open tipper bed at x=274..314, tailgate & dump chute at x=314..340)
-    const BED_W = 40;
-    const BED_H = 22;
+    // Dump truck at surface basecamp
     const truck = {
-      x: 298,
-      y: SURFACE_Y,
-      baseX: 298,
-      // Bed pivot at back-right of bed (310, 82) so clockwise +tipAngle lifts front of bed and dumps right
-      bedPivotOx: 12,
-      bedPivotOy: -14,
-      bedW: BED_W,
-      bedH: BED_H,
-      bedGrid: new Uint8Array(BED_W * BED_H),
-      bedShade: new Uint8Array(BED_W * BED_H),
-      grainCount: 0,
-      capacity: 420,
-      loadRatio: 0,
-      suspY: 0,
-      suspVy: 0,
-      tilt: 0,
-      tiltV: 0,
+      x: SURFACE_TRUCK_X,
+      y: 0,
+      bounceY: 0,
+      bounceVy: 0,
+      pileCount: 0,
       tipping: false,
-      tipPhase: "idle", // "idle" | "raising" | "holding" | "lowering"
       tipAngle: 0,
-      tipTimer: 0,
-      fullSpoken: false,
-      loadsDumped: 0,
-      honkTimer: 0,
-      gateAngle: 0
+      tipTimer: 0
     };
 
-    // Rigid bodies (boulders + buried treasures)
-    let bodies = [];
-    let nextBodyId = 1;
+    // Steering input
+    const input = {
+      active: false,
+      targetX: SURFACE_SHAFT_X,
+      targetY: 80,
+      keyX: 0,
+      keyY: 0
+    };
 
-    // Watering / raincloud state
-    let rainActive = false;
-    let rainTimer = 0;
-    let rainX = 148;
+    let worldTime = 0;
+    let visitedBiomes = new Set([0]);
+    let clankCooldown = 0;
+    let particleSoundLevel = 0;
+    let crystalChimeCooldown = 0;
+    let chamberReached = false;
 
-    // Telemetry / activity counters for audio & feedback
-    let movedGrainsThisTick = 0;
-    let fallingGrainsThisTick = 0;
-    let waterSplashThisTick = 0;
-    let siteTime = 0;
-
-    function idx(x, y) { return y * W + x; }
-    function inBounds(x, y) { return x >= 0 && x < W && y >= 0 && y < H; }
-
-    function setCell(x, y, mat, sh) {
-      if (x < 0 || x >= W || y < 0 || y >= H) return;
-      const i = y * W + x;
-      grid[i] = mat;
-      shade[i] = sh !== undefined ? sh : ((rand() * 256) | 0);
+    function getUpgrade() {
+      return UPGRADES[clamp(digger.level - 1, 0, UPGRADES.length - 1)];
     }
 
-    function spawnPuff(x, y, vx, vy, r, color, life) {
-      if (puffs.length > 90) puffs.shift();
-      puffs.push({ x, y, vx, vy, r, color, life, maxLife: life });
+    function getNextUpgrade() {
+      return digger.level < UPGRADES.length ? UPGRADES[digger.level] : null;
     }
 
-    function spawnParticle(x, y, vx, vy, mat, sh) {
-      for (let tries = 0; tries < MAX_PARTICLES; tries++) {
-        const i = pCursor;
-        pCursor = (pCursor + 1) % MAX_PARTICLES;
-        if (!pActive[i]) {
-          pActive[i] = 1;
-          px[i] = x;
-          py[i] = y;
-          pvx[i] = vx;
-          pvy[i] = vy;
-          pMat[i] = mat;
-          pShade[i] = sh !== undefined ? sh : ((rand() * 256) | 0);
-          pAge[i] = 0;
-          activeParticleCount++;
-          return;
-        }
-      }
-      // Overwrite oldest slot if full
-      const i = pCursor;
-      pCursor = (pCursor + 1) % MAX_PARTICLES;
-      px[i] = x; py[i] = y; pvx[i] = vx; pvy[i] = vy;
-      pMat[i] = mat; pShade[i] = sh !== undefined ? sh : 128; pAge[i] = 0;
+    function chunkKey(cx, cy) {
+      return cy * CHUNKS_X + cx;
     }
 
-    // Generate terrain & buried items for the selected site
-    function buildSite(index, announce) {
-      siteIndex = ((index % SITES.length) + SITES.length) % SITES.length;
-      const site = SITES[siteIndex];
-      grid.fill(MAT.EMPTY);
-      shade.fill(128);
-      stamp.fill(0);
-      pActive.fill(0);
-      activeParticleCount = 0;
-      puffs.length = 0;
-      exc.grains.length = 0;
-      exc.bigScoopSpoken = false;
-      truck.bedGrid.fill(MAT.EMPTY);
-      truck.bedShade.fill(128);
-      truck.grainCount = 0;
-      truck.loadRatio = 0;
-      truck.tipping = false;
-      truck.tipPhase = "idle";
-      truck.tipAngle = 0;
-      truck.gateAngle = 0;
-      truck.fullSpoken = false;
-      bodies = [];
-      rainActive = false;
-      siteTime = 0;
-
-      // Build bedrock floor, underground side walls, and firm ledges on far-left & truck platform
-      for (let x = 0; x < W; x++) {
-        let surf = SURFACE_Y;
-        if (x > LEFT_PAD_END + 8 && x < TRUCK_LEDGE_X - 8) {
-          const t = (x - (LEFT_PAD_END + 8)) / ((TRUCK_LEDGE_X - 8) - (LEFT_PAD_END + 8));
-          surf = SURFACE_Y - Math.round(Math.sin(t * Math.PI * 2.3) * 6 + Math.sin(t * Math.PI) * 3);
-        }
-        initialSurfY[x] = surf;
+    function isInsideCavern(wx, wy) {
+      for (let i = 0; i < caverns.length; i++) {
+        const cv = caverns[i];
+        const dx = (wx - cv.x) / cv.rx;
+        const dy = (wy - cv.y) / cv.ry;
+        if (dx * dx + dy * dy < 1.0) return cv;
       }
-
-      for (let y = 0; y < H; y++) {
-        for (let x = 0; x < W; x++) {
-          const i = y * W + x;
-          // Bedrock floor (wavy top) & underground side walls ONLY below surface (keep sky clear!)
-          const rockTop = BEDROCK_Y + Math.round(Math.sin(x * 0.08) * 2.5 + Math.cos(x * 0.19) * 1.5);
-          if (y >= rockTop || (y >= SURFACE_Y && (x <= 1 || x >= W - 2))) {
-            grid[i] = MAT.BEDROCK;
-            shade[i] = (80 + rand() * 110) | 0;
-            continue;
-          }
-          // Right platform roadbed under dump truck (x >= TRUCK_LEDGE_X, y >= SURFACE_Y)
-          if (x >= TRUCK_LEDGE_X && y >= SURFACE_Y) {
-            grid[i] = MAT.BEDROCK;
-            shade[i] = (y < SURFACE_Y + 4) ? ((150 + rand() * 40) | 0) : ((90 + rand() * 80) | 0);
-            continue;
-          }
-          // Left firm start pad (x <= LEFT_PAD_END, y >= SURFACE_Y + 6) so excavator always has a solid home ramp
-          if (x <= LEFT_PAD_END && y >= SURFACE_Y + 6) {
-            grid[i] = MAT.BEDROCK;
-            shade[i] = (95 + rand() * 75) | 0;
-            continue;
-          }
-
-          const surf = initialSurfY[x];
-          if (y < surf) continue;
-
-          const depth = y - surf;
-          const n = Math.sin(x * 0.06 + y * 0.04) * 5 + Math.cos(x * 0.13 - y * 0.09) * 3;
-
-          if (site.id === "construction") {
-            if (depth < 3 && x > 1 && x < TRUCK_LEDGE_X - 2) {
-              grid[i] = MAT.GRASS;
-            } else if (depth + n < 24) {
-              grid[i] = MAT.DIRT;
-            } else if (depth + n < 52) {
-              grid[i] = (rand() < 0.78) ? MAT.SAND : MAT.DIRT;
-            } else if (depth + n < 72) {
-              grid[i] = (rand() < 0.65) ? MAT.GRAVEL : MAT.CLAY;
-            } else {
-              grid[i] = MAT.GRAVEL;
-            }
-          } else if (site.id === "beach") {
-            if (depth + n < 34) {
-              grid[i] = MAT.SAND;
-            } else if (depth + n < 60) {
-              grid[i] = (rand() < 0.85) ? MAT.WET_SAND : MAT.SAND;
-            } else {
-              grid[i] = (rand() < 0.6) ? MAT.GRAVEL : MAT.WET_SAND;
-            }
-          } else {
-            // Dino excavation
-            if (depth + n < 18) {
-              grid[i] = MAT.SAND;
-            } else if (depth + n < 46) {
-              grid[i] = MAT.CLAY;
-            } else if (depth + n < 68) {
-              grid[i] = (rand() < 0.65) ? MAT.DIRT : MAT.GRAVEL;
-            } else {
-              grid[i] = MAT.GRAVEL;
-            }
-          }
-          shade[i] = (30 + rand() * 195) | 0;
-        }
-      }
-
-      // Add a small natural water puddle pocket on the beach site!
-      if (site.id === "beach") {
-        for (let y = SURFACE_Y - 1; y < SURFACE_Y + 12; y++) {
-          for (let x = 180; x < 214; x++) {
-            const dx = (x - 197) / 17;
-            const dy = (y - (SURFACE_Y + 2)) / 10;
-            if (dx * dx + dy * dy < 1) {
-              grid[idx(x, y)] = (y >= SURFACE_Y + 3) ? MAT.WATER : MAT.EMPTY;
-              shade[idx(x, y)] = (90 + rand() * 90) | 0;
-            }
-          }
-        }
-        // Lower initialSurfY over the puddle so the sky shows cleanly above the water!
-        for (let x = 180; x < 214; x++) {
-          initialSurfY[x] = Math.max(initialSurfY[x], SURFACE_Y + 3);
-        }
-      }
-
-      // Place buried treasures spaced nicely in the dig pit (x = 96 .. 232, y = 114 .. 166)
-      const tCount = site.treasures.length;
-      for (let i = 0; i < tCount; i++) {
-        const tmpl = site.treasures[i];
-        const slotW = (232 - 96) / tCount;
-        const bx = 102 + i * slotW + rand() * (slotW - 14);
-        const by = 118 + (i % 2) * 20 + rand() * 18;
-        bodies.push({
-          id: nextBodyId++,
-          kind: "treasure",
-          type: tmpl.type,
-          name: tmpl.name,
-          voiceKey: tmpl.voiceKey,
-          x: bx, y: by,
-          vx: 0, vy: 0,
-          r: tmpl.r,
-          angle: (rand() - 0.5) * 0.4,
-          av: 0,
-          mass: tmpl.mass,
-          buried: true,
-          sleeping: false,
-          sleepTimer: 0,
-          discovered: false,
-          inBucket: false,
-          inTruck: false,
-          truckOx: 0, truckOy: 0,
-          waveTimer: 0
-        });
-      }
-
-      // Place 4 heavy physical boulders in the dig pit
-      const boulderXs = [108, 146, 186, 224];
-      for (let i = 0; i < boulderXs.length; i++) {
-        const r = 5.4 + rand() * 2.2;
-        const bx = boulderXs[i] + (rand() - 0.5) * 10;
-        const by = 110 + (i % 2) * 24 + rand() * 16;
-        const verts = [];
-        const nVerts = 7;
-        for (let v = 0; v < nVerts; v++) {
-          const a = (v / nVerts) * Math.PI * 2;
-          verts.push({ a, d: r * (0.82 + rand() * 0.28) });
-        }
-        bodies.push({
-          id: nextBodyId++,
-          kind: "boulder",
-          type: "boulder",
-          name: "Sten",
-          voiceKey: "exc-found-boulder",
-          x: bx, y: by,
-          vx: 0, vy: 0,
-          r,
-          verts,
-          angle: rand() * Math.PI * 2,
-          av: 0,
-          mass: 0.65 + (r - 5) * 0.25,
-          buried: true,
-          sleeping: false,
-          sleepTimer: 0,
-          discovered: false,
-          inBucket: false,
-          inTruck: false,
-          truckOx: 0, truckOy: 0
-        });
-      }
-
-      // Reset excavator position neatly on left ledge
-      exc.x = 84;
-      exc.y = sampleGroundY(exc.x);
-      exc.vx = 0;
-      exc.suspY = 0;
-      exc.suspVy = 0;
-      exc.pitch = 0;
-      exc.pitchV = 0;
-      exc.boomAngle = -0.82;
-      exc.boomVel = 0;
-      exc.stickAngle = 1.62;
-      exc.stickVel = 0;
-      exc.bucketAngle = 0.2;
-      exc.bucketVel = 0;
-      exc.targetX = exc.x + 68;
-      exc.targetY = SURFACE_Y - 14;
-      updateExcavatorKinematics();
-      exc.prevTipX = exc.tipX;
-      exc.prevTipY = exc.tipY;
-
-      if (announce && cb.onSiteChange) cb.onSiteChange(site);
+      return null;
     }
 
-    // Pour a playful fresh mound of sand from the sky without resetting treasures
-    function dropFreshSand() {
-      const site = SITES[siteIndex];
-      const mat = site.id === "beach" ? MAT.SAND : (site.id === "dino" ? MAT.CLAY : MAT.SAND);
-      for (let i = 0; i < 260; i++) {
-        const sx = 118 + rand() * 96;
-        const sy = 10 + rand() * 24;
-        spawnParticle(sx, sy, (rand() - 0.5) * 18, 12 + rand() * 20, rand() < 0.25 ? MAT.GRAVEL : mat, (40 + rand() * 180) | 0);
-      }
-    }
+    function getChunk(cx, cy) {
+      if (cx < 0 || cx >= CHUNKS_X || cy < 0 || cy >= CHUNKS_Y) return null;
+      const key = chunkKey(cx, cy);
+      let ch = chunks.get(key);
+      if (ch) return ch;
 
-    // Sample solid terrain surface height at x (for excavator track support)
-    function sampleGroundY(x) {
-      const ix = clamp(Math.round(x), 4, W - 5);
-      for (let y = 52; y < BEDROCK_Y; y++) {
-        const m = grid[idx(ix, y)];
-        if (m !== MAT.EMPTY && m !== MAT.WATER) {
-          return y;
-        }
-      }
-      return BEDROCK_Y;
-    }
+      // Lazily generate logical grid for this chunk
+      const grid = new Uint8Array(GRID_N * GRID_N);
+      const baseWx = cx * CHUNK_SIZE;
+      const baseWy = cy * CHUNK_SIZE;
 
-    // Check if cell is solid (blocks sand/bodies)
-    function isSolid(x, y) {
-      if (x < 0 || x >= W || y >= H) return true;
-      if (y < 0) return false;
-      const m = grid[idx(x, y)];
-      return m !== MAT.EMPTY && m !== MAT.WATER;
-    }
-
-    // Step the 2D falling-sand cellular automaton (1 tick)
-    function stepSandCA() {
-      stepTick = (stepTick + 1) & 255;
-      if (stepTick === 0) stepTick = 1;
-      movedGrainsThisTick = 0;
-      fallingGrainsThisTick = 0;
-
-      const flipDir = (stepTick & 1) === 0;
-
-      for (let y = H - 2; y >= 1; y--) {
-        const xStart = flipDir ? 1 : W - 2;
-        const xEnd = flipDir ? W - 1 : 0;
-        const xStep = flipDir ? 1 : -1;
-
-        for (let x = xStart; x !== xEnd; x += xStep) {
-          const i = y * W + x;
-          const m = grid[i];
-          if (m === MAT.EMPTY || m === MAT.BEDROCK || stamp[i] === stepTick) continue;
-
-          // Grass stays anchored unless nothing is underneath it
-          if (m === MAT.GRASS) {
-            const below = grid[i + W];
-            if (below === MAT.EMPTY || below === MAT.WATER) {
-              grid[i] = MAT.DIRT; // uprooted grass becomes dirt and falls
-            } else {
-              continue;
-            }
-          }
-
-          const curM = grid[i];
-          const curS = shade[i];
-
-          // WATER behavior
-          if (curM === MAT.WATER) {
-            const bi = i + W;
-            const bm = grid[bi];
-            if (bm === MAT.EMPTY) {
-              grid[bi] = MAT.WATER; shade[bi] = curS; stamp[bi] = stepTick;
-              grid[i] = MAT.EMPTY;
-              movedGrainsThisTick++; fallingGrainsThisTick++;
-              continue;
-            }
-            // Wet dry sand below on contact (small probability so puddles persist)
-            if (bm === MAT.SAND && rand() < 0.045) {
-              grid[bi] = MAT.WET_SAND;
-              if (rand() < 0.35) {
-                grid[i] = MAT.EMPTY; // soaked into sand
-                continue;
-              }
-            }
-            // Diagonal flow
-            const d1 = rand() < 0.5 ? -1 : 1;
-            const d2 = -d1;
-            if (x + d1 > 0 && x + d1 < W - 1 && grid[bi + d1] === MAT.EMPTY) {
-              grid[bi + d1] = MAT.WATER; shade[bi + d1] = curS; stamp[bi + d1] = stepTick;
-              grid[i] = MAT.EMPTY;
-              movedGrainsThisTick++;
-              continue;
-            }
-            if (x + d2 > 0 && x + d2 < W - 1 && grid[bi + d2] === MAT.EMPTY) {
-              grid[bi + d2] = MAT.WATER; shade[bi + d2] = curS; stamp[bi + d2] = stepTick;
-              grid[i] = MAT.EMPTY;
-              movedGrainsThisTick++;
-              continue;
-            }
-            // Horizontal dispersion (up to 4 cells)
-            let flowed = false;
-            for (let dist = 1; dist <= 4; dist++) {
-              const nx = x + d1 * dist;
-              if (nx <= 1 || nx >= W - 2) break;
-              const ni = y * W + nx;
-              if (grid[ni] === MAT.EMPTY) {
-                grid[ni] = MAT.WATER; shade[ni] = curS; stamp[ni] = stepTick;
-                grid[i] = MAT.EMPTY;
-                movedGrainsThisTick++;
-                flowed = true;
-                break;
-              } else if (grid[ni] !== MAT.WATER) {
-                if (grid[ni] === MAT.SAND && rand() < 0.025) grid[ni] = MAT.WET_SAND;
-                break;
-              }
-            }
-            if (!flowed) {
-              for (let dist = 1; dist <= 4; dist++) {
-                const nx = x + d2 * dist;
-                if (nx <= 1 || nx >= W - 2) break;
-                const ni = y * W + nx;
-                if (grid[ni] === MAT.EMPTY) {
-                  grid[ni] = MAT.WATER; shade[ni] = curS; stamp[ni] = stepTick;
-                  grid[i] = MAT.EMPTY;
-                  movedGrainsThisTick++;
-                  break;
-                } else if (grid[ni] !== MAT.WATER) {
-                  break;
-                }
-              }
-            }
-            continue;
-          }
-
-          // GRANULAR SOLIDS: SAND, WET_SAND, DIRT, GRAVEL, CLAY
-          const bi = i + W;
-          const bm = grid[bi];
-
-          // Direct fall into empty space or sink through water
-          if (bm === MAT.EMPTY) {
-            grid[bi] = curM; shade[bi] = curS; stamp[bi] = stepTick;
-            grid[i] = MAT.EMPTY;
-            movedGrainsThisTick++; fallingGrainsThisTick++;
-            continue;
-          }
-          if (bm === MAT.WATER) {
-            // Sink through water (gravel fast, sand medium)
-            const sinkProb = curM === MAT.GRAVEL ? 0.85 : 0.45;
-            if (rand() < sinkProb) {
-              const ws = shade[bi];
-              grid[bi] = (curM === MAT.SAND) ? MAT.WET_SAND : curM;
-              shade[bi] = curS; stamp[bi] = stepTick;
-              grid[i] = MAT.WATER; shade[i] = ws; stamp[i] = stepTick;
-              movedGrainsThisTick++;
-              continue;
-            }
-          }
-
-          // Angle of repose / diagonal slide probability per material
-          let slideProb = 0.88;
-          let extraSpread = false;
-          if (curM === MAT.SAND) { slideProb = 0.9; extraSpread = true; }
-          else if (curM === MAT.GRAVEL) { slideProb = 0.94; extraSpread = true; }
-          else if (curM === MAT.DIRT) { slideProb = 0.52; }
-          else if (curM === MAT.WET_SAND) { slideProb = 0.34; }
-          else if (curM === MAT.CLAY) { slideProb = 0.22; }
-
-          if (rand() < slideProb) {
-            const d1 = rand() < 0.5 ? -1 : 1;
-            const d2 = -d1;
-            // For steeper cohesion (clay/wet sand/dirt), require 2 empty spaces vertically or steep cliff
-            const steepCheck = (curM === MAT.CLAY || curM === MAT.WET_SAND)
-              ? (y + 2 < H && grid[bi + W + d1] === MAT.EMPTY)
-              : true;
-
-            if (x + d1 > 1 && x + d1 < W - 2 && steepCheck && (grid[bi + d1] === MAT.EMPTY || grid[bi + d1] === MAT.WATER)) {
-              const swapM = grid[bi + d1];
-              const swapS = shade[bi + d1];
-              grid[bi + d1] = (swapM === MAT.WATER && curM === MAT.SAND) ? MAT.WET_SAND : curM;
-              shade[bi + d1] = curS; stamp[bi + d1] = stepTick;
-              grid[i] = swapM; shade[i] = swapS;
-              movedGrainsThisTick++;
-              continue;
-            }
-            const steepCheck2 = (curM === MAT.CLAY || curM === MAT.WET_SAND)
-              ? (y + 2 < H && grid[bi + W + d2] === MAT.EMPTY)
-              : true;
-            if (x + d2 > 1 && x + d2 < W - 2 && steepCheck2 && (grid[bi + d2] === MAT.EMPTY || grid[bi + d2] === MAT.WATER)) {
-              const swapM = grid[bi + d2];
-              const swapS = shade[bi + d2];
-              grid[bi + d2] = (swapM === MAT.WATER && curM === MAT.SAND) ? MAT.WET_SAND : curM;
-              shade[bi + d2] = curS; stamp[bi + d2] = stepTick;
-              grid[i] = swapM; shade[i] = swapS;
-              movedGrainsThisTick++;
-              continue;
-            }
-            // Extra gentle 2-cell roll for dry sand & gravel to get realistic ~35 deg slopes
-            if (extraSpread && rand() < (curM === MAT.GRAVEL ? 0.42 : 0.28)) {
-              const nx = x + d1 * 2;
-              if (nx > 1 && nx < W - 2 && grid[i + d1] === MAT.EMPTY && grid[bi + d1 * 2] === MAT.EMPTY) {
-                grid[bi + d1 * 2] = curM; shade[bi + d1 * 2] = curS; stamp[bi + d1 * 2] = stepTick;
-                grid[i] = MAT.EMPTY;
-                movedGrainsThisTick++;
-                continue;
-              }
-            }
-          }
-        }
-      }
-    }
-
-    // Step the dump truck's internal 40x22 falling-sand bed!
-    function stepTruckBedCA() {
-      const bg = truck.bedGrid;
-      const bs = truck.bedShade;
-      const flip = (stepTick & 1) === 0;
-      for (let y = BED_H - 2; y >= 0; y--) {
-        const xs = flip ? 0 : BED_W - 1;
-        const xe = flip ? BED_W : -1;
-        const st = flip ? 1 : -1;
-        for (let x = xs; x !== xe; x += st) {
-          const i = y * BED_W + x;
-          const m = bg[i];
-          if (m === MAT.EMPTY) continue;
-          const bi = i + BED_W;
-          if (bg[bi] === MAT.EMPTY) {
-            bg[bi] = m; bs[bi] = bs[i];
-            bg[i] = MAT.EMPTY;
-            continue;
-          }
-          const d = rand() < 0.5 ? -1 : 1;
-          if (x + d >= 0 && x + d < BED_W && bg[bi + d] === MAT.EMPTY) {
-            bg[bi + d] = m; bs[bi + d] = bs[i];
-            bg[i] = MAT.EMPTY;
-          } else if (x - d >= 0 && x - d < BED_W && bg[bi - d] === MAT.EMPTY) {
-            bg[bi - d] = m; bs[bi - d] = bs[i];
-            bg[i] = MAT.EMPTY;
-          }
-        }
-      }
-    }
-
-    // Helper: convert world point to dump truck bed local grid coords
-    function worldToTruckBed(wx, wy) {
-      const pivX = truck.x + truck.bedPivotOx;
-      const pivY = truck.y + truck.suspY + truck.bedPivotOy;
-      const dx = wx - pivX;
-      const dy = wy - pivY;
-      const c = Math.cos(-(truck.tipAngle + truck.tilt));
-      const s = Math.sin(-(truck.tipAngle + truck.tilt));
-      const lx = dx * c - dy * s;
-      const ly = dx * s + dy * c;
-      // Bed spans local x in [-BED_W + 4, 4], local y in [-BED_H, 0]
-      const gx = Math.floor(lx + (BED_W - 4));
-      const gy = Math.floor(ly + BED_H);
-      return { gx, gy, lx, ly };
-    }
-
-    function truckBedToWorld(gx, gy) {
-      const pivX = truck.x + truck.bedPivotOx;
-      const pivY = truck.y + truck.suspY + truck.bedPivotOy;
-      const lx = gx - (BED_W - 4) + 0.5;
-      const ly = gy - BED_H + 0.5;
-      const ang = truck.tipAngle + truck.tilt;
-      const c = Math.cos(ang);
-      const s = Math.sin(ang);
-      return {
-        x: pivX + lx * c - ly * s,
-        y: pivY + lx * s + ly * c
-      };
-    }
-
-    // Deposit a grain into the dump truck bed
-    function depositInTruckBed(gx, gy, mat, sh) {
-      if (mat === MAT.WATER) return false;
-      const cx = clamp(gx, 1, BED_W - 2);
-      // Drop into column from top available slot
-      for (let y = Math.min(BED_H - 1, Math.max(0, gy)); y >= 0; y--) {
-        const i = y * BED_W + cx;
-        if (truck.bedGrid[i] === MAT.EMPTY) {
-          truck.bedGrid[i] = mat;
-          truck.bedShade[i] = sh;
-          truck.grainCount++;
-          truck.suspVy += 0.35 * MAT_MASS[mat];
-          truck.tiltV += (cx - BED_W * 0.5) * 0.00045;
-          return true;
-        }
-      }
-      // Try neighboring columns if this one is heaped to the rim
-      for (let off = 1; off <= 4; off++) {
-        for (const dir of [-1, 1]) {
-          const nx = cx + dir * off;
-          if (nx < 1 || nx > BED_W - 2) continue;
-          for (let y = BED_H - 1; y >= 0; y--) {
-            const i = y * BED_W + nx;
-            if (truck.bedGrid[i] === MAT.EMPTY) {
-              truck.bedGrid[i] = mat;
-              truck.bedShade[i] = sh;
-              truck.grainCount++;
-              truck.suspVy += 0.3 * MAT_MASS[mat];
-              return true;
-            }
-          }
-        }
-      }
-      return false;
-    }
-
-    // Deposit a ballistic particle back into the main world grid
-    function depositInGrid(wx, wy, mat, sh) {
-      let ix = clamp(Math.round(wx), 2, W - 3);
-      let iy = clamp(Math.round(wy), 2, H - 2);
-      if (grid[idx(ix, iy)] === MAT.EMPTY) {
-        setCell(ix, iy, mat, sh);
-        return true;
-      }
-      // Spiral search upward/outward for nearest empty cell
-      for (let rad = 1; rad <= 5; rad++) {
-        for (let dy = -rad; dy <= 1; dy++) {
-          for (let dx = -rad; dx <= rad; dx++) {
-            const nx = ix + dx, ny = iy + dy;
-            if (nx > 1 && nx < W - 2 && ny > 2 && ny < H - 1 && grid[idx(nx, ny)] === MAT.EMPTY) {
-              setCell(nx, ny, mat, sh);
-              return true;
-            }
-          }
-        }
-      }
-      return false;
-    }
-
-    // Step ballistic particles
-    function stepParticles(dt) {
-      const GRAV = 185;
-      waterSplashThisTick = 0;
-
-      for (let i = 0; i < MAX_PARTICLES; i++) {
-        if (!pActive[i]) continue;
-        pAge[i] += dt;
-        pvy[i] += GRAV * dt;
-        pvx[i] *= (1 - 0.35 * dt);
-        pvy[i] *= (1 - 0.12 * dt);
-
-        const nx = px[i] + pvx[i] * dt;
-        const ny = py[i] + pvy[i] * dt;
-
-        // Off-screen right chute (dumped from truck!)
-        if (nx > W + 8 || ny > H + 8 || nx < -8 || pAge[i] > 5) {
-          pActive[i] = 0;
-          activeParticleCount--;
-          continue;
-        }
-
-        // Check capture into dump truck bed when truck is not tipping
-        if (!truck.tipping && pvy[i] > 0 && nx > truck.x - 30 && nx < truck.x + 20 && ny > truck.y - 46 && ny < truck.y - 8) {
-          const local = worldToTruckBed(nx, ny);
-          if (local.gx >= -1 && local.gx <= BED_W && local.gy >= -5 && local.gy < BED_H) {
-            if (depositInTruckBed(clamp(local.gx, 1, BED_W - 2), Math.max(0, local.gy), pMat[i], pShade[i])) {
-              pActive[i] = 0;
-              activeParticleCount--;
-              continue;
-            }
-          }
-        }
-
-        // Check collision with world sand grid
-        const gx = Math.round(nx);
-        const gy = Math.round(ny);
-        if (gx >= 2 && gx < W - 2 && gy >= 2 && gy < H - 1) {
-          const hit = grid[idx(gx, gy)];
-          if (hit !== MAT.EMPTY) {
-            if (hit === MAT.WATER && pMat[i] !== MAT.WATER) {
-              waterSplashThisTick++;
-              // Slow down and sink into water
-              depositInGrid(px[i], py[i], pMat[i] === MAT.SAND ? MAT.WET_SAND : pMat[i], pShade[i]);
-              pActive[i] = 0;
-              activeParticleCount--;
-              continue;
-            }
-            if (pMat[i] === MAT.WATER && hit === MAT.WATER) {
-              depositInGrid(px[i], py[i], MAT.WATER, pShade[i]);
-              pActive[i] = 0;
-              activeParticleCount--;
-              continue;
-            }
-            // Gravel bounces slightly if moving fast
-            if (pMat[i] === MAT.GRAVEL && Math.abs(pvy[i]) > 55 && pAge[i] < 0.8) {
-              pvy[i] = -pvy[i] * 0.25;
-              pvx[i] = pvx[i] * 0.45 + (rand() - 0.5) * 18;
-              px[i] = px[i];
-              py[i] = py[i] - 1;
-              continue;
-            }
-            // Deposit back into sand CA!
-            depositInGrid(px[i], py[i], pMat[i], pShade[i]);
-            pActive[i] = 0;
-            activeParticleCount--;
-            continue;
-          }
-        }
-
-        px[i] = nx;
-        py[i] = ny;
-      }
-    }
-
-    // Forward kinematics of excavator arm
-    function updateExcavatorKinematics() {
-      const c = Math.cos(exc.pitch);
-      const s = Math.sin(exc.pitch);
-      const baseY = exc.y + exc.suspY;
-      exc.pivotX = exc.x + exc.boomPivotOx * c - exc.boomPivotOy * s;
-      exc.pivotY = baseY + exc.boomPivotOx * s + exc.boomPivotOy * c;
-
-      const worldBoom = exc.boomAngle + exc.pitch;
-      exc.elbowX = exc.pivotX + Math.cos(worldBoom) * exc.L1;
-      exc.elbowY = exc.pivotY + Math.sin(worldBoom) * exc.L1;
-
-      const worldStick = worldBoom + exc.stickAngle;
-      exc.wristX = exc.elbowX + Math.cos(worldStick) * exc.L2;
-      exc.wristY = exc.elbowY + Math.sin(worldStick) * exc.L2;
-
-      // Bucket tip (teeth) offset from wrist
-      const tipDist = 11.5;
-      const tipAng = exc.bucketAngle + 0.35;
-      exc.tipX = exc.wristX + Math.cos(tipAng) * tipDist;
-      exc.tipY = exc.wristY + Math.sin(tipAng) * tipDist;
-    }
-
-    // 2-bone analytical IK for boom & stick
-    function solveArmIK(tx, ty) {
-      // Aim wrist slightly behind target so the bucket teeth reach the finger!
-      const dx0 = tx - exc.pivotX;
-      const dy0 = ty - exc.pivotY;
-      const d0 = Math.hypot(dx0, dy0) || 1;
-      const maxReach = exc.L1 + exc.L2 - 1.5;
-      const minReach = Math.abs(exc.L1 - exc.L2) + 8;
-      const d = clamp(d0, minReach, maxReach);
-      const ux = dx0 / d0;
-      const uy = dy0 / d0;
-
-      // Keep target in front/overhead of excavator (prevent arm folding back through cab)
-      const relX = ux * d;
-      const relY = uy * d;
-      const clampedX = Math.max(-6, relX);
-      const cd = clamp(Math.hypot(clampedX, relY), minReach, maxReach);
-      const baseAng = Math.atan2(relY, clampedX);
-
-      // Law of cosines (elbow-up configuration: boom bends upward, stick bends down)
-      const cosBoomOff = clamp((exc.L1 * exc.L1 + cd * cd - exc.L2 * exc.L2) / (2 * exc.L1 * cd), -1, 1);
-      const boomOff = Math.acos(cosBoomOff);
-      const worldBoom = baseAng - boomOff;
-
-      const cosStick = clamp((exc.L1 * exc.L1 + exc.L2 * exc.L2 - cd * cd) / (2 * exc.L1 * exc.L2), -1, 1);
-      const stickRel = Math.PI - Math.acos(cosStick);
-
-      // Convert to chassis-relative with realistic hydraulic joint limits
-      const targetBoom = clamp(worldBoom - exc.pitch, -1.75, 0.35);
-      const targetStick = clamp(stickRel, 0.45, 2.55);
-      return { targetBoom, targetStick };
-    }
-
-    // Step excavator driving, suspension, hydraulics, scooping & dumping
-    function stepExcavator(dt) {
-      if (exc.clunkCooldown > 0) exc.clunkCooldown -= dt;
-
-      // 1. Track driving with momentum & bulldozing
-      const maxSpeed = 38;
-      const accel = 115;
-      const friction = 130;
-      const prevVx = exc.vx;
-
-      if (exc.driveInput !== 0) {
-        exc.vx = clamp(exc.vx + exc.driveInput * accel * dt, -maxSpeed, maxSpeed);
-      } else {
-        if (Math.abs(exc.vx) <= friction * dt) exc.vx = 0;
-        else exc.vx -= Math.sign(exc.vx) * friction * dt;
-      }
-
-      const nextX = clamp(exc.x + exc.vx * dt, 30, 220);
-      if (nextX !== exc.x + exc.vx * dt) {
-        // Gentle bumper bounce at pit boundaries or near dump truck
-        exc.vx = -exc.vx * 0.25;
-      }
-      const movedX = nextX - exc.x;
-      exc.x = nextX;
-      exc.trackPhase += movedX * 0.42;
-
-      // Keep drag target moving smoothly with excavator when driving without dragging
-      if (!exc.dragging) {
-        exc.targetX = clamp(exc.targetX + movedX, 30, W - 8);
-      }
-
-      // Bulldoze loose sand right in front/rear of tracks so treads glide smoothly over piles
-      if (Math.abs(exc.vx) > 3) {
-        const dir = Math.sign(exc.vx);
-        const frontX = Math.round(exc.x + dir * 20);
-        const baseGround = Math.round(exc.y);
-        for (let y = baseGround - 12; y < baseGround - 2; y++) {
-          for (let dx = -2; dx <= 2; dx++) {
-            const sx = frontX + dx;
-            if (sx > 2 && sx < W - 2 && y > 4 && y < H - 2) {
-              const m = grid[idx(sx, y)];
-              if (m !== MAT.EMPTY && m !== MAT.BEDROCK && m !== MAT.WATER) {
-                const sh = shade[idx(sx, y)];
-                grid[idx(sx, y)] = MAT.EMPTY;
-                spawnParticle(sx, y - 1, dir * (16 + rand() * 18), -18 - rand() * 20, m === MAT.GRASS ? MAT.DIRT : m, sh);
-              }
-            }
-          }
-        }
-        if (rand() < 0.35) {
-          spawnPuff(exc.x - dir * 16, exc.y - 2, -dir * (6 + rand() * 8), -6 - rand() * 8, 2.5 + rand() * 2, "rgba(180,155,120,0.45)", 0.45);
-        }
-      }
-
-      // 2. Terrain height & slope under left and right treads
-      const gRear = clamp(sampleGroundY(exc.x - 14), SURFACE_Y - 16, SURFACE_Y + 26);
-      const gFront = clamp(sampleGroundY(exc.x + 14), SURFACE_Y - 16, SURFACE_Y + 26);
-      const targetGroundY = (gRear + gFront) * 0.5;
-      const targetSlope = clamp(Math.atan2(gFront - gRear, 28), -0.24, 0.24);
-
-      // Smoothly settle chassis vertical base toward terrain
-      const dyGround = targetGroundY - exc.y;
-      exc.y += clamp(dyGround, -35 * dt, 45 * dt);
-
-      // 3. Calculate current bucket load weight (grains + boulders/treasures)
-      let massSum = 0;
-      for (let i = 0; i < exc.grains.length; i++) {
-        massSum += MAT_MASS[exc.grains[i].mat];
-      }
-      for (let i = 0; i < bodies.length; i++) {
-        if (bodies[i].inBucket) massSum += bodies[i].mass * 55;
-      }
-      exc.loadMass = clamp(massSum / 140, 0, 1.85);
-      exc.loadRatio = clamp(exc.grains.length / exc.maxGrains + (bodies.some(b => b.inBucket) ? 0.35 : 0), 0, 1);
-
-      // 4. Solve 2-bone IK + damped hydraulic spring physics
-      const { targetBoom, targetStick } = solveArmIK(exc.targetX, exc.targetY);
-
-      // Inertia increases with bucket load & digging resistance!
-      const inertia = 1 + exc.loadMass * 0.72 + exc.digResistance * 1.1;
-      const stiff = 68 / inertia;
-      const damp = 12.5 / Math.sqrt(inertia);
-
-      const boomErr = wrapAngle(targetBoom - exc.boomAngle);
-      const stickErr = wrapAngle(targetStick - exc.stickAngle);
-      const boomAcc = clamp(boomErr * stiff - exc.boomVel * damp, -22, 22);
-      const stickAcc = clamp(stickErr * (stiff * 1.15) - exc.stickVel * damp, -26, 26);
-
-      exc.boomVel = clamp(exc.boomVel + boomAcc * dt, -3.6 / Math.sqrt(inertia), 3.6 / Math.sqrt(inertia));
-      exc.stickVel = clamp(exc.stickVel + stickAcc * dt, -4.4 / Math.sqrt(inertia), 4.4 / Math.sqrt(inertia));
-
-      exc.boomAngle = clamp(exc.boomAngle + exc.boomVel * dt, -1.78, 0.42);
-      exc.stickAngle = clamp(exc.stickAngle + exc.stickVel * dt, 0.42, 2.58);
-      exc.hydraulicSpeed = Math.abs(exc.boomVel) + Math.abs(exc.stickVel);
-
-      // 5. Smart bucket angle + manual dump override
-      const overTruck = (
-        !truck.tipping &&
-        exc.wristX > truck.x - 26 && exc.wristX < truck.x + 18 &&
-        exc.wristY > truck.y - 72 && exc.wristY < truck.y - 16
+      // Pre-filter caverns and boulders intersecting this chunk
+      const localCaverns = caverns.filter(cv =>
+        cv.x + cv.rx + 12 >= baseWx && cv.x - cv.rx - 12 <= baseWx + CHUNK_SIZE &&
+        cv.y + cv.ry + 12 >= baseWy && cv.y - cv.ry - 12 <= baseWy + CHUNK_SIZE
       );
-      if (overTruck && exc.loadRatio > 0.04) {
-        exc.autoDumpTimer += dt;
-      } else {
-        exc.autoDumpTimer = Math.max(0, exc.autoDumpTimer - dt * 3);
+      const localBoulders = boulders.filter(b =>
+        !b.broken &&
+        b.x + b.r + 6 >= baseWx && b.x - b.r - 6 <= baseWx + CHUNK_SIZE &&
+        b.y + b.r + 6 >= baseWy && b.y - b.r - 6 <= baseWy + CHUNK_SIZE
+      );
+
+      for (let gy = 0; gy < GRID_N; gy++) {
+        const wy = baseWy + gy * CELL + CELL * 0.5;
+        const warp = (valueNoise2D(baseWx * 0.008, wy * 0.008, seed) - 0.5) * 48;
+        const biome = getBiomeAtY(wy + warp);
+        const rowOff = gy * GRID_N;
+
+        for (let gx = 0; gx < GRID_N; gx++) {
+          const wx = baseWx + gx * CELL + CELL * 0.5;
+
+          // World borders / bedrock floor
+          if (wx < 22 || wx > WORLD_W - 22 || wy > WORLD_H - 36) {
+            grid[rowOff + gx] = MAT.BEDROCK;
+            continue;
+          }
+
+          // Starting entrance shaft right under basecamp so the child sees an inviting dip
+          const dxShaft = wx - SURFACE_SHAFT_X;
+          if (wy < 42 && dxShaft * dxShaft + (wy * 1.1) * (wy * 1.1) < 38 * 38) {
+            grid[rowOff + gx] = MAT.EMPTY;
+            continue;
+          }
+
+          // Check open caverns
+          let carved = false;
+          for (let c = 0; c < localCaverns.length; c++) {
+            const cv = localCaverns[c];
+            const n = (valueNoise2D(wx * 0.025, wy * 0.025, seed + cv.id * 17) - 0.5) * 0.28;
+            const dx = (wx - cv.x) / cv.rx;
+            const dy = (wy - cv.y) / cv.ry;
+            if (dx * dx + dy * dy < 1.0 + n) {
+              carved = true;
+              break;
+            }
+          }
+          if (carved) {
+            grid[rowOff + gx] = MAT.EMPTY;
+            continue;
+          }
+
+          // Check boulders
+          let mat = biome.mat;
+          for (let b = 0; b < localBoulders.length; b++) {
+            const bl = localBoulders[b];
+            const dx = wx - bl.x, dy = wy - bl.y;
+            if (dx * dx + dy * dy < bl.r * bl.r) {
+              mat = MAT.BOULDER;
+              break;
+            }
+          }
+
+          grid[rowOff + gx] = mat;
+        }
       }
 
-      let targetBucketAng;
-      if (exc.dumpHeld || exc.autoDumpTimer > 0.24) {
-        // Tip bucket forward/down to pour!
-        targetBucketAng = 1.65;
-      } else if (exc.dragging && exc.tipVy > 8 && exc.wristY > SURFACE_Y - 12) {
-        // Moving down into sand -> angle teeth down to bite!
-        targetBucketAng = 0.72;
-      } else if (exc.dragging && exc.tipVx < -8 && exc.wristY > SURFACE_Y - 10) {
-        // Pulling back toward excavator -> curl bucket to scoop!
-        targetBucketAng = -0.35;
-      } else if (exc.loadRatio > 0.05) {
-        // Carrying a load -> keep level/slightly curled up so sand rides nicely
-        targetBucketAng = -0.18;
-      } else {
-        // Neutral ready-to-dig posture
-        targetBucketAng = 0.28;
-      }
-
-      const bErr = wrapAngle(targetBucketAng - exc.bucketAngle);
-      const bStiff = exc.dumpHeld ? 95 : 58;
-      exc.bucketVel += (bErr * bStiff - exc.bucketVel * 11) * dt;
-      exc.bucketAngle = clamp(exc.bucketAngle + exc.bucketVel * dt, -0.75, 1.9);
-
-      // 6. Chassis suspension & counterweight pitch from arm lever + load + drive accel!
-      const driveAcc = (exc.vx - prevVx) / Math.max(dt, 0.001);
-      const leverArm = (exc.wristX - exc.x) / 70; // ~0.3 to 1.35
-      const loadTorque = leverArm * (0.045 + exc.loadMass * 0.145);
-      const accelTorque = -driveAcc * 0.00055 - boomAcc * 0.0045;
-      const desiredPitch = clamp(targetSlope + loadTorque + accelTorque, -0.22, 0.25);
-
-      exc.pitchV += ((desiredPitch - exc.pitch) * 42 - exc.pitchV * 7.5) * dt;
-      exc.pitch = clamp(exc.pitch + exc.pitchV * dt, -0.25, 0.28);
-
-      // Vertical spring suspension bounce
-      const loadSquat = exc.loadMass * 1.8;
-      exc.suspVy += ((loadSquat - exc.suspY) * 65 - exc.suspVy * 8.5) * dt;
-      exc.suspY = clamp(exc.suspY + exc.suspVy * dt, -4.5, 4.5);
-
-      // 7. Recompute forward kinematics & bucket tip velocity
-      exc.prevTipX = exc.tipX;
-      exc.prevTipY = exc.tipY;
-      updateExcavatorKinematics();
-      exc.tipVx = (exc.tipX - exc.prevTipX) / Math.max(dt, 0.001);
-      exc.tipVy = (exc.tipY - exc.prevTipY) / Math.max(dt, 0.001);
-
-      // 8. Bucket <-> Sand interaction (carve, scoop, bulldoze, spill/dump!)
-      interactBucketWithSand(dt);
-
-      // Subtle engine/digging vibration (renderer checks reducedMotion)
-      const vibeMag = Math.min(1.4, exc.scrapeIntensity * 1.1);
-      exc.vibeX = (rand() - 0.5) * vibeMag;
-      exc.vibeY = (rand() - 0.5) * vibeMag;
+      ch = {
+        cx, cy,
+        wx: baseWx, wy: baseWy,
+        grid,
+        carves: [],     // Pending smooth carve stamps { x, y, r } for renderer
+        canvas: null,   // Owned by renderer
+        needsBuild: true
+      };
+      chunks.set(key, ch);
+      return ch;
     }
 
-    function interactBucketWithSand(dt) {
-      const tipSpeed = Math.hypot(exc.tipVx, exc.tipVy);
-      const isTipping = exc.bucketAngle > 0.92;
-      const bucketCx = (exc.wristX + exc.tipX) * 0.5;
-      const bucketCy = (exc.wristY + exc.tipY) * 0.5 + 2;
-      const scoopRadius = 9.5;
+    function getCellMat(wx, wy) {
+      if (wy < 0) return MAT.EMPTY;
+      if (wx < 0 || wx >= WORLD_W || wy >= WORLD_H) return MAT.BEDROCK;
+      const cx = Math.floor(wx / CHUNK_SIZE);
+      const cy = Math.floor(wy / CHUNK_SIZE);
+      const ch = getChunk(cx, cy);
+      if (!ch) return MAT.BEDROCK;
+      const gx = clamp(Math.floor((wx - ch.wx) / CELL), 0, GRID_N - 1);
+      const gy = clamp(Math.floor((wy - ch.wy) / CELL), 0, GRID_N - 1);
+      return ch.grid[gy * GRID_N + gx];
+    }
 
-      let carvedCount = 0;
-      let dragAccum = 0;
+    // Carve a smooth circle in world space across any overlapping chunks
+    function carveCircle(wx, wy, r, drillLevel) {
+      if (wy + r < 0) return { carved: 0, hardnessSum: 0, hitRock: false, hitBedrock: false, lockedLevel: 0 };
+
+      const minCx = clamp(Math.floor((wx - r) / CHUNK_SIZE), 0, CHUNKS_X - 1);
+      const maxCx = clamp(Math.floor((wx + r) / CHUNK_SIZE), 0, CHUNKS_X - 1);
+      const minCy = clamp(Math.floor(Math.max(0, wy - r) / CHUNK_SIZE), 0, CHUNKS_Y - 1);
+      const maxCy = clamp(Math.floor((wy + r) / CHUNK_SIZE), 0, CHUNKS_Y - 1);
+
+      const canSmashBoulder = drillLevel >= 4;
+      let carved = 0;
+      let hardnessSum = 0;
+      let hitRock = false;
       let hitBedrock = false;
+      let lockedLevel = 0;
+      const r2 = r * r;
 
-      // Carve / scoop cells inside bucket sweep volume (always when moving or pushing into sand)
-      const minX = clamp(Math.floor(bucketCx - scoopRadius), 2, W - 3);
-      const maxX = clamp(Math.ceil(bucketCx + scoopRadius), 2, W - 3);
-      const minY = clamp(Math.floor(bucketCy - scoopRadius), 2, H - 2);
-      const maxY = clamp(Math.ceil(bucketCy + scoopRadius), 2, H - 2);
+      for (let cy = minCy; cy <= maxCy; cy++) {
+        for (let cx = minCx; cx <= maxCx; cx++) {
+          const ch = getChunk(cx, cy);
+          if (!ch) continue;
 
-      for (let y = minY; y <= maxY; y++) {
-        for (let x = minX; x <= maxX; x++) {
-          const dx = x - bucketCx;
-          const dy = y - bucketCy;
-          if (dx * dx + dy * dy > scoopRadius * scoopRadius) continue;
+          const lx0 = clamp(Math.floor((wx - r - ch.wx) / CELL), 0, GRID_N - 1);
+          const lx1 = clamp(Math.ceil((wx + r - ch.wx) / CELL), 0, GRID_N - 1);
+          const ly0 = clamp(Math.floor((wy - r - ch.wy) / CELL), 0, GRID_N - 1);
+          const ly1 = clamp(Math.ceil((wy + r - ch.wy) / CELL), 0, GRID_N - 1);
 
-          const i = idx(x, y);
-          const m = grid[i];
-          if (m === MAT.EMPTY) continue;
-          if (m === MAT.BEDROCK) {
-            hitBedrock = true;
-            continue;
-          }
+          let chunkCarved = false;
+          for (let gy = ly0; gy <= ly1; gy++) {
+            const cyw = ch.wy + gy * CELL + CELL * 0.5;
+            const dy = cyw - wy;
+            const rowOff = gy * GRID_N;
+            for (let gx = lx0; gx <= lx1; gx++) {
+              const cxw = ch.wx + gx * CELL + CELL * 0.5;
+              const dx = cxw - wx;
+              if (dx * dx + dy * dy > r2) continue;
 
-          const sh = shade[i];
-          const storedMat = (m === MAT.GRASS) ? MAT.DIRT : m;
-          grid[i] = MAT.EMPTY;
-          carvedCount++;
-          dragAccum += MAT_DRAG[m];
-
-          // Water splashes excitedly!
-          if (m === MAT.WATER) {
-            waterSplashThisTick++;
-            if (rand() < 0.65) {
-              spawnParticle(x, y - 1, exc.tipVx * 0.45 + (rand() - 0.5) * 32, exc.tipVy * 0.4 - 14 - rand() * 24, MAT.WATER, sh);
-            } else if (!isTipping && exc.grains.length < exc.maxGrains) {
-              exc.grains.push({ mat: MAT.WATER, shade: sh });
-            }
-            continue;
-          }
-
-          // Scoop into bucket if not tipping and space remains, otherwise displace with momentum!
-          if (!isTipping && exc.grains.length < exc.maxGrains && rand() < 0.86) {
-            exc.grains.push({ mat: storedMat, shade: sh });
-          } else {
-            // Displaced / bulldozed grains fly off with bucket momentum
-            const flingX = exc.tipVx * 0.55 + (rand() - 0.5) * 28;
-            const flingY = Math.min(-8, exc.tipVy * 0.45 - 12 - rand() * 22);
-            spawnParticle(x, y - 1, flingX, flingY, storedMat, sh);
-          }
-        }
-      }
-
-      if (hitBedrock && tipSpeed > 18 && exc.clunkCooldown <= 0) {
-        exc.clunkCooldown = 0.35;
-        exc.boomVel *= -0.35;
-        exc.stickVel *= -0.35;
-        exc.suspVy += 5;
-        if (cb.onClunk) cb.onClunk(0.7);
-      }
-
-      // Smooth resistance & scrape feedback
-      const targetRes = clamp(dragAccum / 24, 0, 1.5);
-      exc.digResistance = lerp(exc.digResistance, targetRes, Math.min(1, dt * 14));
-      exc.scrapeIntensity = lerp(exc.scrapeIntensity, clamp(carvedCount / 14, 0, 1.2), Math.min(1, dt * 16));
-
-      if (carvedCount > 5 && rand() < 0.45) {
-        spawnPuff(exc.tipX, exc.tipY, exc.tipVx * 0.2 + (rand() - 0.5) * 14, -10 - rand() * 14, 2.5 + rand() * 2.5, "rgba(190,155,105,0.4)", 0.45);
-      }
-
-      // Big scoop celebration trigger (once per big load!)
-      if (exc.grains.length > 95 && !exc.bigScoopSpoken && exc.wristY < SURFACE_Y - 12) {
-        exc.bigScoopSpoken = true;
-        if (cb.onBigScoop) cb.onBigScoop();
-      }
-      if (exc.grains.length < 18) {
-        exc.bigScoopSpoken = false;
-      }
-
-      // Pouring / spilling from bucket based on tilt angle!
-      // Allowed capacity drops smoothly from maxGrains (at angle <= 0.45) to 0 (at angle >= 1.25)
-      const spillT = clamp((exc.bucketAngle - 0.45) / 0.8, 0, 1);
-      const allowed = Math.round(exc.maxGrains * (1 - spillT));
-      const excess = exc.grains.length - allowed;
-
-      if (excess > 0) {
-        // Pour rate scales with how far open the bucket is
-        const pourPerTick = Math.min(excess, Math.max(2, Math.ceil((2 + spillT * 11) * (dt * 60))));
-        // Release held rigid bodies when tilted open!
-        if (spillT > 0.45) {
-          for (let i = 0; i < bodies.length; i++) {
-            const b = bodies[i];
-            if (b.inBucket) {
-              b.inBucket = false;
-              b.x = exc.tipX;
-              b.y = exc.tipY + 2;
-              b.vx = exc.tipVx * 0.65 + Math.cos(exc.bucketAngle) * 12;
-              b.vy = exc.tipVy * 0.55 + 8;
-              b.av = (rand() - 0.5) * 5;
-            }
-          }
-        }
-
-        for (let k = 0; k < pourPerTick; k++) {
-          const g = exc.grains.pop();
-          if (!g) break;
-          // Pour from bucket lip with REAL bucket momentum!
-          const lipX = exc.tipX + (rand() - 0.5) * 4.5;
-          const lipY = exc.tipY + (rand() - 0.5) * 3.5;
-          const vx = exc.tipVx * 0.62 + (rand() - 0.5) * 16 + Math.cos(exc.bucketAngle) * 8;
-          const vy = exc.tipVy * 0.52 + 6 + rand() * 14;
-          spawnParticle(lipX, lipY, vx, vy, g.mat, g.shade);
-        }
-      }
-    }
-
-    // Sample the sand surface height at column x, starting from startY downward
-    function findSurfaceBelow(x, startY) {
-      const ix = clamp(Math.round(x), 2, W - 3);
-      const y0 = clamp(Math.round(startY), 2, BEDROCK_Y);
-      // If startY itself is inside solid sand, scan slightly upward to find the local top surface
-      if (isSolid(ix, y0)) {
-        for (let y = y0; y >= Math.max(2, y0 - 10); y--) {
-          if (!isSolid(ix, y)) return y + 1;
-        }
-        return y0;
-      }
-      for (let y = y0; y <= BEDROCK_Y; y++) {
-        if (isSolid(ix, y)) return y;
-      }
-      return BEDROCK_Y;
-    }
-
-    // Measure ground floor & slope right beneath a rigid body
-    function sampleBodyFloor(b) {
-      const span = b.r * 0.55;
-      const startY = b.y + b.r * 0.25;
-      const yL = findSurfaceBelow(b.x - span, startY);
-      const yC = findSurfaceBelow(b.x, startY);
-      const yR = findSurfaceBelow(b.x + span, startY);
-      // Use the median/firmest support height so a single stray grain doesn't jitter the body
-      const sorted = [yL, yC, yR].sort((a, c) => a - c);
-      const floorY = (sorted[0] + sorted[1]) * 0.5;
-      const slope = (yR - yL) / Math.max(2, span * 2);
-      return { floorY, slope, yL, yC, yR };
-    }
-
-    // Step rigid bodies (boulders & buried treasures) — calm floor-clamped settling (zero jitter/bouncing!)
-    function stepBodies(dt) {
-      const bucketCx = (exc.wristX + exc.tipX) * 0.5;
-      const bucketCy = (exc.wristY + exc.tipY) * 0.5 + 2;
-      const canScoopBody = exc.bucketAngle < 0.85;
-
-      for (let i = 0; i < bodies.length; i++) {
-        const b = bodies[i];
-
-        // Mole happy wiggle when discovered
-        if (b.type === "mole" && b.discovered) {
-          b.waveTimer += dt;
-        }
-
-        // Riding inside excavator bucket
-        if (b.inBucket) {
-          b.sleeping = false;
-          b.sleepTimer = 0;
-          b.x = lerp(b.x, bucketCx, Math.min(1, dt * 24));
-          b.y = lerp(b.y, bucketCy - 1, Math.min(1, dt * 24));
-          b.vx = exc.tipVx;
-          b.vy = exc.tipVy;
-          b.angle = lerp(b.angle, exc.bucketAngle * 0.5, Math.min(1, dt * 12));
-          continue;
-        }
-
-        // Riding inside dump truck bed
-        if (b.inTruck) {
-          b.sleeping = false;
-          b.sleepTimer = 0;
-          if (truck.tipping && truck.tipAngle > 0.35) {
-            b.inTruck = false;
-            const wp = truckBedToWorld(b.truckOx, b.truckOy);
-            b.x = wp.x;
-            b.y = wp.y;
-            b.vx = 38 + rand() * 20;
-            b.vy = -6 + rand() * 14;
-            b.av = 4 + rand() * 4;
-          } else {
-            const wp = truckBedToWorld(b.truckOx, b.truckOy);
-            b.x = wp.x;
-            b.y = wp.y;
-            b.angle = truck.tipAngle + truck.tilt;
-          }
-          continue;
-        }
-
-        const distBucket = Math.hypot(b.x - bucketCx, b.y - bucketCy);
-
-        // Embedded underground check
-        if (b.buried) {
-          let coverCount = 0;
-          const sampleR = b.r + 2;
-          for (let a = 0; a < 8; a++) {
-            const ang = (a / 8) * Math.PI * 2;
-            if (isSolid(Math.round(b.x + Math.cos(ang) * sampleR), Math.round(b.y + Math.sin(ang) * sampleR))) coverCount++;
-          }
-          let topCover = 0;
-          for (let dx = -Math.round(b.r); dx <= Math.round(b.r); dx += 2) {
-            if (isSolid(Math.round(b.x + dx), Math.round(b.y - b.r - 1))) topCover++;
-          }
-          if (topCover <= 1 || coverCount <= 4 || distBucket < b.r + 9) {
-            b.buried = false;
-            b.sleeping = false;
-            b.sleepTimer = 0;
-            b.vx = 0;
-            b.vy = -8;
-            // Gently clear sand overlapping the body itself so it unsticks cleanly without catapulting!
-            const cr = Math.ceil(b.r);
-            for (let dy = -cr; dy <= Math.floor(b.r * 0.5); dy++) {
-              for (let dx = -cr; dx <= cr; dx++) {
-                if (dx * dx + dy * dy <= b.r * b.r) {
-                  const gx = Math.round(b.x + dx), gy = Math.round(b.y + dy);
-                  if (gx > 1 && gx < W - 2 && gy > 1 && gy < H - 1 && grid[idx(gx, gy)] !== MAT.BEDROCK) {
-                    grid[idx(gx, gy)] = MAT.EMPTY;
-                  }
-                }
+              const m = ch.grid[rowOff + gx];
+              if (m === MAT.EMPTY) continue;
+              if (m === MAT.BEDROCK) {
+                hitBedrock = true;
+                continue;
               }
-            }
-            if (!b.discovered) {
-              b.discovered = true;
-              if (b.kind === "treasure" && cb.onTreasureFound) {
-                cb.onTreasureFound(b);
-              } else if (b.kind === "boulder" && cb.onClunk) {
-                cb.onClunk(0.55);
+              if (m === MAT.CLAY && drillLevel < 2) {
+                hitRock = true; lockedLevel = Math.max(lockedLevel, 2); continue;
               }
-            }
-          } else {
-            continue;
-          }
-        }
+              if (m === MAT.SANDSTONE && drillLevel < 3) {
+                hitRock = true; lockedLevel = Math.max(lockedLevel, 3); continue;
+              }
+              if (m === MAT.CRYSTAL_ROCK && drillLevel < 4) {
+                hitRock = true; lockedLevel = Math.max(lockedLevel, 4); continue;
+              }
+              if (m === MAT.BASALT && drillLevel < 5) {
+                hitRock = true; lockedLevel = Math.max(lockedLevel, 5); continue;
+              }
+              if (m === MAT.BOULDER && !canSmashBoulder) {
+                hitRock = true;
+                continue;
+              }
 
-        // Bucket scooping / nudging wakes sleeping bodies immediately
-        if (distBucket < b.r + 9.5) {
-          b.sleeping = false;
-          b.sleepTimer = 0;
-          const alreadyHolding = bodies.filter(x => x.inBucket).length;
-          if (canScoopBody && alreadyHolding < 2 && distBucket < b.r + 7.2 && exc.bucketAngle < 0.72) {
-            b.inBucket = true;
-            exc.suspVy += b.mass * 4;
-            if (cb.onClunk) cb.onClunk(0.5);
-            continue;
-          } else if (distBucket > 0.1) {
-            const nx = (b.x - bucketCx) / distBucket;
-            const ny = (b.y - bucketCy) / distBucket;
-            const push = 12 / Math.max(0.55, b.mass);
-            b.vx = clamp(lerp(b.vx, exc.tipVx * 0.38 + nx * push, 0.35), -58, 58);
-            b.vy = clamp(lerp(b.vy, exc.tipVy * 0.32 + ny * push - 3, 0.35), -52, 72);
-            b.av = clamp(b.av + (rand() - 0.5) * 1.5, -4, 4);
-            if (exc.clunkCooldown <= 0) {
-              exc.clunkCooldown = 0.32;
-              if (cb.onClunk) cb.onClunk(0.6);
+              ch.grid[rowOff + gx] = MAT.EMPTY;
+              carved++;
+              chunkCarved = true;
+              hardnessSum += (m === MAT.BOULDER) ? 3.2 : (
+                m === MAT.TOPSOIL ? 1.0 :
+                m === MAT.CLAY ? 1.55 :
+                m === MAT.SANDSTONE ? 2.25 :
+                m === MAT.CRYSTAL_ROCK ? 2.9 : 3.4
+              );
             }
           }
-        }
 
-        // Sleeping bodies stay 100% rock-steady unless sand directly underneath drops >= 2 cells!
-        if (b.sleeping) {
-          if (b.type === "mole") b.angle = lerp(b.angle, 0, Math.min(1, dt * 8));
-          const { floorY } = sampleBodyFloor(b);
-          if (floorY < (b.restFloorY || floorY) + 2.0) {
-            continue;
+          if (chunkCarved) {
+            ch.carves.push({ x: wx - ch.wx, y: wy - ch.wy, r: r + 1.5 });
           }
-          b.sleeping = false;
-          b.sleepTimer = 0;
-        }
-
-        // Check landing inside dump truck bed!
-        if (!truck.tipping && b.vy > -5 && b.x > truck.x - 28 && b.x < truck.x + 18 && b.y > truck.y - 44 && b.y < truck.y - 8) {
-          const loc = worldToTruckBed(b.x, b.y);
-          if (loc.gx >= 2 && loc.gx < BED_W - 2 && loc.gy >= -3 && loc.gy < BED_H) {
-            b.inTruck = true;
-            b.truckOx = clamp(loc.gx, 5, BED_W - 6);
-            b.truckOy = clamp(BED_H - 6 - (truck.loadRatio * 10), 4, BED_H - 5);
-            truck.suspVy += b.mass * 12;
-            truck.tiltV += (b.truckOx - BED_W * 0.5) * 0.008;
-            truck.grainCount = Math.min(truck.capacity + 40, truck.grainCount + Math.round(b.mass * 45));
-            if (cb.onClunk) cb.onClunk(0.9);
-            continue;
-          }
-        }
-
-        // Gravity & air drag
-        b.vy += 175 * dt;
-        b.vx *= (1 - 1.8 * dt);
-        b.av *= (1 - 4.0 * dt);
-
-        // Horizontal movement with clean side-wall stop (no wall bouncing!)
-        const nextX = b.x + b.vx * dt;
-        if (Math.abs(b.vx) > 0.2) {
-          const sideX = Math.round(nextX + Math.sign(b.vx) * b.r);
-          if (isSolid(sideX, Math.round(b.y)) && isSolid(sideX, Math.round(b.y - b.r * 0.35))) {
-            b.vx = 0;
-          } else {
-            b.x = nextX;
-          }
-        }
-        b.y += b.vy * dt;
-        b.angle += b.av * dt;
-
-        // World boundary clamps
-        if (b.x > W + 14 || b.y > H + 14) {
-          if (b.kind === "boulder") {
-            b.x = -100; b.y = -100; b.vx = 0; b.vy = 0; b.sleeping = true;
-          } else {
-            b.x = 165; b.y = 40; b.vx = -10; b.vy = 0;
-          }
-          continue;
-        }
-        if (b.x < b.r + 3) { b.x = b.r + 3; b.vx = 0; }
-
-        // Clean floor-clamped landing on sand (NEVER catapults upward!)
-        const { floorY, slope } = sampleBodyFloor(b);
-        const targetY = floorY - b.r + 0.6; // nestle 0.6 cell naturally into soft sand!
-        const onGround = b.y >= targetY - 0.5;
-
-        if (b.y >= targetY) {
-          if (b.vy > 68) {
-            if (cb.onClunk) cb.onClunk(clamp(b.vy / 150, 0.25, 0.7));
-            b.y = targetY;
-            b.vy = -b.vy * 0.14; // Single small damped thud only on big drops
-          } else {
-            b.y = targetY;
-            b.vy = 0; // Completely inelastic settling — ZERO micro-bouncing!
-          }
-
-          // Only slide on genuinely steep slopes (> ~38 deg); otherwise dig into sand and stop!
-          if (Math.abs(slope) > 0.78) {
-            b.vx += Math.sign(slope) * 45 * dt;
-            b.vx *= 0.92;
-            b.av = lerp(b.av, b.vx / Math.max(3, b.r), 0.25);
-          } else {
-            b.vx *= 0.72;
-            b.av *= 0.68;
-            if (Math.abs(b.vx) < 2.5) b.vx = 0;
-            if (Math.abs(b.av) < 0.3) b.av = 0;
-          }
-          // Mole happily rights itself when resting on sand
-          if (b.type === "mole") b.angle = lerp(b.angle, 0, Math.min(1, dt * 8));
-        }
-
-        // Fast, rock-solid sleep once resting on sand!
-        if (onGround && Math.abs(b.vx) < 2.2 && Math.abs(b.vy) < 2.2) {
-          b.sleepTimer += dt;
-          if (b.sleepTimer > 0.12) {
-            b.vx = 0; b.vy = 0; b.av = 0;
-            b.y = targetY;
-            b.restFloorY = floorY;
-            b.sleeping = true;
-          }
-        } else {
-          b.sleepTimer = 0;
         }
       }
 
-      // Soft horizontal separation between awake bodies (never pushes upward into bouncing!)
-      for (let i = 0; i < bodies.length; i++) {
-        const a = bodies[i];
-        if (a.buried || a.inBucket || a.inTruck || a.x < -20) continue;
-        for (let j = i + 1; j < bodies.length; j++) {
-          const b = bodies[j];
-          if (b.buried || b.inBucket || b.inTruck || b.x < -20) continue;
-          if (a.sleeping && b.sleeping) continue;
-          const dx = b.x - a.x, dy = b.y - a.y;
-          const minD = a.r + b.r;
-          const d2 = dx * dx + dy * dy;
-          if (d2 > 0.01 && d2 < minD * minD) {
-            const d = Math.sqrt(d2);
-            const nx = dx / d;
-            const sep = (minD - d) * 0.28;
-            if (!a.sleeping) a.x -= nx * sep;
-            if (!b.sleeping) b.x += nx * sep;
-          }
+      return { carved, hardnessSum, hitRock, hitBedrock, lockedLevel };
+    }
+
+    function spawnParticle(x, y, vx, vy, r, color, life, kind) {
+      if (particles.length > 260) particles.shift();
+      particles.push({ x, y, vx, vy, r, color, life, maxLife: life, kind: kind || "dirt" });
+    }
+
+    function makeBoulderVerts(r, localRng) {
+      const n = 9;
+      const verts = [];
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const d = r * (0.82 + localRng() * 0.24);
+        verts.push({ a, d });
+      }
+      return verts;
+    }
+
+    // Procedurally generate a fresh underground world!
+    function generateWorld(newSeed, keepUpgrades) {
+      seed = newSeed || (((Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0) || 4242);
+      rng = makeRng(seed);
+      chunks.clear();
+      caverns = [];
+      boulders = [];
+      items = [];
+      critters = [];
+      crystals = [];
+      pipes = [];
+      particles = [];
+      flyingItems = [];
+      collectPops = [];
+      sonarWaves = [];
+      visitedBiomes = new Set([0]);
+      chamberReached = false;
+      quests.mole.state = "idle";
+      quests.fish.state = "idle";
+      quests.fish.ringId = 0;
+      quests.badger.state = "idle";
+      quests.badger.hasFossil = false;
+
+      if (!keepUpgrades) {
+        digger.level = 1;
+        digger.totalDelivered = 0;
+        digger.maxDepthMeters = 0;
+        truck.pileCount = 0;
+      }
+
+      digger.x = SURFACE_SHAFT_X;
+      digger.y = -18;
+      digger.vx = 0;
+      digger.vy = 0;
+      digger.angle = Math.PI * 0.5;
+      digger.winching = false;
+      digger.cargo = [];
+      digger.fullNotified = false;
+      digger.unloadTimer = 0;
+
+      let nextId = 1;
+
+      // 1. Generate Caverns
+      // 1a. Unique Cozy Animal Burrows (fewer duplicates, each friend feels special!)
+      // Quest 1a: Mor Muldvarp burrow in Haven (reachable on Lv.1!)
+      {
+        const mx = clamp(SURFACE_SHAFT_X + (rng() < 0.5 ? -240 : 240) + (rng() - 0.5) * 90, 260, WORLD_W - 260);
+        const my = 310 + rng() * 140;
+        caverns.push({ id: nextId++, x: mx, y: my, rx: 64, ry: 40, kind: "mom-mole", discovered: false, color: "#f87171" });
+        quests.mole.momX = mx; quests.mole.momY = my;
+        critters.push({
+          id: nextId++, kind: "mom-mole",
+          x: mx, y: my + 8, vx: 0, vy: 0,
+          phase: 0, awake: false, greeted: false, r: 28, hidden: false
+        });
+      }
+      // Quest 1b: Far Muldvarp burrow in Ler & Rør (reachable on Lv.2!)
+      {
+        const dx = clamp(SURFACE_SHAFT_X + (quests.mole.momX < SURFACE_SHAFT_X ? 280 : -280) + (rng() - 0.5) * 140, 260, WORLD_W - 260);
+        const dy = 860 + rng() * 260;
+        caverns.push({ id: nextId++, x: dx, y: dy, rx: 68, ry: 42, kind: "dad-mole", discovered: false, color: "#fbbf24" });
+        quests.mole.dadX = dx; quests.mole.dadY = dy;
+        critters.push({
+          id: nextId++, kind: "dad-mole",
+          x: dx, y: dy + 8, vx: 0, vy: 0,
+          phase: 1.5, awake: false, greeted: false, r: 28
+        });
+      }
+      // 1 Cozy Field Mouse burrow in Haven
+      {
+        let cx = 280 + rng() * (WORLD_W - 560);
+        const cy = 360 + rng() * 150;
+        for (let t = 0; t < 20; t++) {
+          if (Math.abs(cx - SURFACE_SHAFT_X) > 150 && !caverns.some(c => Math.hypot(c.x - cx, c.y - cy) < c.rx + 150)) break;
+          cx = 280 + rng() * (WORLD_W - 560);
         }
+        caverns.push({ id: nextId++, x: cx, y: cy, rx: 56, ry: 36, kind: "mouse", discovered: false, color: "#fde68a" });
+        critters.push({
+          id: nextId++, kind: "mouse",
+          x: cx, y: cy + 8, vx: 0, vy: 0,
+          phase: rng() * 6, awake: false, greeted: false, r: 24
+        });
+      }
+      // 1 Cozy Hedgehog burrow in Fossil-laget
+      {
+        let cx = 280 + rng() * (WORLD_W - 560);
+        const cy = 1520 + rng() * 300;
+        for (let t = 0; t < 20; t++) {
+          if (!caverns.some(c => Math.hypot(c.x - cx, c.y - cy) < c.rx + 150)) break;
+          cx = 280 + rng() * (WORLD_W - 560);
+        }
+        caverns.push({ id: nextId++, x: cx, y: cy, rx: 58, ry: 38, kind: "hedgehog", discovered: false, color: "#d6b896" });
+        critters.push({
+          id: nextId++, kind: "hedgehog",
+          x: cx, y: cy + 8, vx: 0, vy: 0,
+          phase: rng() * 6, awake: false, greeted: false, r: 24
+        });
+      }
+
+      // 1b. Crystal Caverns in Krystal-hulerne (y: 2220..2980)
+      const crystalPalette = ["#64dfdf", "#ff70a6", "#7bf1a8", "#b388ff", "#ffd166"];
+      for (let i = 0; i < 5; i++) {
+        const cx = 260 + rng() * (WORLD_W - 520);
+        const cy = 2270 + i * 150 + (rng() - 0.5) * 45;
+        const rx = 105 + rng() * 50;
+        const ry = 64 + rng() * 26;
+        const col = crystalPalette[i % crystalPalette.length];
+        const cv = { id: nextId++, x: cx, y: cy, rx, ry, kind: "crystal", discovered: false, color: col };
+        caverns.push(cv);
+
+        // Crystal clusters along cavern floor & ceiling
+        const numCrystals = 5 + Math.floor(rng() * 4);
+        for (let k = 0; k < numCrystals; k++) {
+          const ang = (k / numCrystals) * Math.PI * 2 + rng() * 0.4;
+          const px = cx + Math.cos(ang) * (rx * 0.88);
+          const py = cy + Math.sin(ang) * (ry * 0.86);
+          crystals.push({
+            x: px, y: py,
+            ang: ang + Math.PI,
+            size: 14 + rng() * 14,
+            color: crystalPalette[(i + k) % crystalPalette.length],
+            chimed: false
+          });
+        }
+
+        // Fireflies drifting in the cavern
+        for (let f = 0; f < 5; f++) {
+          critters.push({
+            id: nextId++, kind: "firefly",
+            x: cx + (rng() - 0.5) * rx * 1.1,
+            y: cy + (rng() - 0.5) * ry * 1.1,
+            homeX: cx, homeY: cy,
+            vx: 0, vy: 0, phase: rng() * 6.28,
+            color: col, r: 5
+          });
+        }
+
+        // Occasional bubble geyser on the cavern floor
+        if (i % 2 === 0) {
+          critters.push({
+            id: nextId++, kind: "geyser",
+            x: cx + (rng() - 0.5) * rx * 0.5,
+            y: cy + ry * 0.72,
+            phase: rng() * 6, r: 28, color: "#72efdd"
+          });
+        }
+      }
+
+      // 1c. Underground Water Pockets (first one in Ler & Rør hosts Quest 2: The Fish & the Lost Gold Ring!)
+      for (let i = 0; i < 3; i++) {
+        let wx, wy, ok = false;
+        for (let tries = 0; tries < 25; tries++) {
+          wx = 260 + rng() * (WORLD_W - 520);
+          wy = (i === 0 ? 920 : 1480 + (i - 1) * 420) + (rng() - 0.5) * 110;
+          if (!caverns.some(c => Math.hypot(c.x - wx, c.y - wy) < c.rx + 160)) { ok = true; break; }
+        }
+        if (!ok) continue;
+        const rx = i === 0 ? 102 : (84 + rng() * 28);
+        const ry = i === 0 ? 54 : (46 + rng() * 16);
+        const cv = { id: nextId++, x: wx, y: wy, rx, ry, kind: "water", discovered: false, color: "#38bdf8", isQuestPool: i === 0 };
+        caverns.push(cv);
+        if (i === 0) {
+          quests.fish.poolId = cv.id;
+          quests.fish.poolX = wx;
+          quests.fish.poolY = wy;
+        }
+        // Cute magical pond fish swimming inside!
+        critters.push({
+          id: nextId++, kind: "fish",
+          x: wx, y: wy + 8,
+          minX: wx - rx * 0.58, maxX: wx + rx * 0.58,
+          vx: (i % 2 === 0 ? 1 : -1) * 30,
+          vy: 0, phase: rng() * 6.28,
+          isQuestFish: i === 0, r: 22
+        });
+      }
+
+      // 1d. Secret Room #1: Hidden Underground Mini-Train Tunnel!
+      {
+        const sx = clamp(WORLD_W * 0.5 + (rng() < 0.5 ? -260 : 260) + (rng() - 0.5) * 120, 340, WORLD_W - 340);
+        const sy = 1220 + rng() * 380;
+        const rx = 215, ry = 44;
+        const sub = { id: nextId++, x: sx, y: sy, rx, ry, kind: "subway", discovered: false, color: "#fbbf24" };
+        caverns.push(sub);
+        critters.push({
+          id: nextId++, kind: "train",
+          x: sx - 80, y: sy + ry * 0.42,
+          minX: sx - rx * 0.72, maxX: sx + rx * 0.72,
+          vx: 62, vy: 0, phase: 0, r: 22, color: "#ef4444"
+        });
+      }
+
+      // 1e. Secret Room #2: Ancient Stone Treasure Vault (with guardian boulders on top!)
+      {
+        const vx = clamp(WORLD_W * 0.5 + (rng() < 0.5 ? 280 : -280) + (rng() - 0.5) * 140, 260, WORLD_W - 260);
+        const vy = 1780 + rng() * 580;
+        const rx = 105, ry = 62;
+        const vault = { id: nextId++, x: vx, y: vy, rx, ry, kind: "vault", discovered: false, color: "#ffd43b" };
+        caverns.push(vault);
+        // Guardian boulders along the vault roof (Lv.3 diamond drill can bust straight through, or dig around!)
+        [-55, 0, 55].forEach(ox => {
+          const br = 26;
+          boulders.push({
+            id: nextId++,
+            x: vx + ox, y: vy - ry - 18, r: br,
+            hp: 1.0, maxHp: 1.0, broken: false,
+            verts: makeBoulderVerts(br, rng),
+            shade: rng()
+          });
+        });
+      }
+
+      // 1e-2. Secret Room #3: Glowing Musical Mushroom Grotto!
+      {
+        let mx = WORLD_W * 0.5 + (rng() - 0.5) * 520;
+        let my = 1020 + rng() * 680;
+        for (let tries = 0; tries < 20; tries++) {
+          const tx = 240 + rng() * (WORLD_W - 480);
+          const ty = 980 + rng() * 760;
+          if (!caverns.some(c => Math.hypot(c.x - tx, c.y - ty) < c.rx + 150)) { mx = tx; my = ty; break; }
+        }
+        const rx = 108, ry = 58;
+        const grotto = { id: nextId++, x: mx, y: my, rx, ry, kind: "mushroom", discovered: false, color: "#f472b6" };
+        caverns.push(grotto);
+        const mushColors = ["#f472b6", "#a78bfa", "#34d399", "#fbbf24", "#60a5fa"];
+        for (let m = 0; m < 5; m++) {
+          const ox = -68 + m * 34;
+          critters.push({
+            id: nextId++, kind: "mushroom",
+            x: mx + ox, y: my + ry * 0.62,
+            r: 18 + (m % 2) * 5,
+            color: mushColors[m],
+            noteIdx: m,
+            boing: 0,
+            boingCd: 0,
+            phase: m * 1.1
+          });
+        }
+      }
+
+      // 1f. Grand Golden Treasure Chamber at the bottom (Skattekammeret)
+      const chX = WORLD_W * 0.5 + (rng() - 0.5) * 320;
+      const chY = 3350;
+      const chamber = { id: nextId++, x: chX, y: chY, rx: 195, ry: 110, kind: "chamber", discovered: false, color: "#ffd43b" };
+      caverns.push(chamber);
+      for (let k = 0; k < 10; k++) {
+        const ang = (k / 10) * Math.PI * 2;
+        crystals.push({
+          x: chX + Math.cos(ang) * 172,
+          y: chY + Math.sin(ang) * 95,
+          ang: ang + Math.PI,
+          size: 18 + rng() * 14,
+          color: k % 2 === 0 ? "#ffd43b" : "#64dfdf",
+          chimed: false
+        });
+      }
+      for (let f = 0; f < 10; f++) {
+        critters.push({
+          id: nextId++, kind: "firefly",
+          x: chX + (rng() - 0.5) * 260,
+          y: chY + (rng() - 0.5) * 130,
+          homeX: chX, homeY: chY,
+          vx: 0, vy: 0, phase: rng() * 6.28,
+          color: "#ffe066", r: 6
+        });
+      }
+
+      // 2. Decorative buried pipes in Ler & Rør
+      for (let i = 0; i < 8; i++) {
+        pipes.push({
+          x: 160 + rng() * (WORLD_W - 320),
+          y: 660 + rng() * 580,
+          len: 70 + rng() * 90,
+          vert: rng() < 0.35
+        });
+      }
+
+      // 3. Hard Boulders (from 460px down, avoiding caverns and starting shaft)
+      for (let i = 0; i < 56; i++) {
+        const bx = 110 + rng() * (WORLD_W - 220);
+        const by = 460 + rng() * (WORLD_H - 720);
+        const br = 24 + rng() * 20;
+        if (Math.abs(bx - SURFACE_SHAFT_X) < 90 && by < 650) continue;
+        if (isInsideCavern(bx, by)) continue;
+        // Avoid overlapping another boulder
+        if (boulders.some(o => Math.hypot(o.x - bx, o.y - by) < o.r + br + 28)) continue;
+        boulders.push({
+          id: nextId++,
+          x: bx, y: by, r: br,
+          hp: 1.0, maxHp: 1.0, broken: false,
+          verts: makeBoulderVerts(br, rng),
+          shade: rng()
+        });
+      }
+
+      // 4. Friendly Earthworms in Haven (toned down to 4 cute painted worms)
+      for (let i = 0; i < 4; i++) {
+        const vx = (rng() < 0.5 ? -1 : 1) * 16;
+        critters.push({
+          id: nextId++, kind: "worm",
+          x: 160 + rng() * (WORLD_W - 320),
+          y: 120 + rng() * 430,
+          vx, vy: 0, facing: vx >= 0 ? 1 : -1,
+          phase: rng() * 6.28,
+          scared: 0,
+          r: 14, color: "#f4978e"
+        });
+      }
+
+      // 5. Place Buried Treasures across all 5 biomes (spaced out & never overlapping burrows/caverns!)
+      function placeItems(pool, count, minY, maxY, nearShaftCount) {
+        for (let i = 0; i < count; i++) {
+          const def = TREASURES[pool[i % pool.length]];
+          let ix, iy, ok = false;
+          for (let tries = 0; tries < 35; tries++) {
+            if (i < (nearShaftCount || 0)) {
+              // One inviting early find below the starting shaft
+              ix = SURFACE_SHAFT_X + (rng() - 0.5) * 200;
+              iy = minY + 95 + rng() * 140;
+            } else {
+              ix = 120 + rng() * (WORLD_W - 240);
+              iy = minY + 40 + rng() * (maxY - minY - 80);
+            }
+            if (caverns.some(c => {
+              const dx = (ix - c.x) / (c.rx + 36);
+              const dy = (iy - c.y) / (c.ry + 36);
+              return dx * dx + dy * dy < 1.0;
+            })) continue;
+            if (boulders.some(b => Math.hypot(b.x - ix, b.y - iy) < b.r + def.r + 18)) continue;
+            if (items.some(o => Math.hypot(o.x - ix, o.y - iy) < o.r + def.r + 105)) continue;
+            ok = true;
+            break;
+          }
+          if (!ok) continue;
+          items.push({
+            id: nextId++,
+            type: def.type, name: def.name, voiceKey: def.voiceKey,
+            r: def.r, value: def.value, glow: def.glow,
+            x: ix, y: iy, collected: false, mega: false,
+            bobPhase: rng() * 6.28
+          });
+        }
+      }
+
+      placeItems(["carrot", "acorn", "marble", "horseshoe", "truffle", "coin"], 10, 85, 565, 1);
+      placeItems(["pot", "key", "pocketwatch", "ring", "coin"], 11, 635, 1285, 0);
+      placeItems(["dinotooth", "trilobite", "ammonite", "egg", "skull", "amber"], 11, 1355, 2125, 0);
+      placeItems(["geode", "emerald", "ruby", "diamond", "goldnugget"], 9, 2200, 3025, 0);
+
+      // Put a guaranteed treasure inside each crystal cavern & secret room!
+      caverns.forEach(cv => {
+        if (cv.kind === "crystal") {
+          const pool = [TREASURES.diamond, TREASURES.ruby, TREASURES.emerald, TREASURES.geode];
+          const def = pool[(rng() * pool.length) | 0];
+          items.push({
+            id: nextId++,
+            type: def.type, name: def.name, voiceKey: def.voiceKey,
+            r: def.r, value: def.value, glow: def.glow,
+            x: cv.x, y: cv.y + cv.ry * 0.25,
+            collected: false, mega: false, bobPhase: rng() * 6.28
+          });
+        } else if (cv.kind === "vault") {
+          // Vault royal treasure: crown or chalice + 3 gleaming coins!
+          const chDef = rng() < 0.5 ? TREASURES.crown : TREASURES.chalice;
+          items.push({
+            id: nextId++,
+            type: chDef.type, name: chDef.name, voiceKey: chDef.voiceKey,
+            r: chDef.r, value: chDef.value, glow: chDef.glow,
+            x: cv.x, y: cv.y + 18, collected: false, mega: false, bobPhase: 0
+          });
+          [-54, 0, 54].forEach((ox, idx) => {
+            const cDef = idx === 1 ? TREASURES.goldnugget : TREASURES.coin;
+            items.push({
+              id: nextId++,
+              type: cDef.type, name: cDef.name, voiceKey: cDef.voiceKey,
+              r: cDef.r, value: cDef.value, glow: cDef.glow,
+              x: cv.x + ox, y: cv.y - 12 + (idx === 1 ? -10 : 0),
+              collected: false, mega: false, bobPhase: idx
+            });
+          });
+        } else if (cv.kind === "water") {
+          const wDef = rng() < 0.5 ? TREASURES.marble : TREASURES.geode;
+          items.push({
+            id: nextId++,
+            type: wDef.type, name: wDef.name, voiceKey: wDef.voiceKey,
+            r: wDef.r, value: wDef.value, glow: wDef.glow,
+            x: cv.x, y: cv.y + cv.ry * 0.45,
+            collected: false, mega: false, bobPhase: rng() * 6
+          });
+        }
+      });
+
+      // Grand Mega-Chest in Skattekammeret + ring of royal treasures!
+      items.push({
+        id: nextId++,
+        type: "chest", name: "Kæmpe skattekiste", voiceKey: "exc-found-chest",
+        r: 36, value: 6, glow: "#ffd43b",
+        x: chX, y: chY + 18,
+        collected: false, mega: true, bobPhase: 0
+      });
+      const royalRing = [TREASURES.crown, TREASURES.chalice, TREASURES.diamond, TREASURES.goldnugget, TREASURES.ruby, TREASURES.emerald];
+      for (let k = 0; k < 6; k++) {
+        const ang = (k / 6) * Math.PI * 2;
+        const rDef = royalRing[k];
+        items.push({
+          id: nextId++,
+          type: rDef.type, name: rDef.name, voiceKey: rDef.voiceKey,
+          r: rDef.r, value: rDef.value, glow: rDef.glow,
+          x: chX + Math.cos(ang) * 98,
+          y: chY + Math.sin(ang) * 44,
+          collected: false, mega: false, bobPhase: k
+        });
       }
     }
 
-    // Step dump truck suspension, load tracking, and hydraulic tipping
-    function stepTruck(dt) {
-      truck.loadRatio = clamp(truck.grainCount / truck.capacity, 0, 1);
-
-      if (truck.honkTimer > 0) truck.honkTimer = Math.max(0, truck.honkTimer - dt);
-
-      // Announce when truck reaches ~85%+ full
-      if (truck.loadRatio >= 0.85 && !truck.fullSpoken && !truck.tipping) {
-        truck.fullSpoken = true;
-        if (cb.onTruckFull) cb.onTruckFull();
-      }
-      if (truck.loadRatio < 0.25) {
-        truck.fullSpoken = false;
-      }
-
-      // Spring-damper suspension (sags realistically with heavy load!)
-      const targetSusp = truck.loadRatio * 4.4;
-      truck.suspVy += ((targetSusp - truck.suspY) * 58 - truck.suspVy * 7.2) * dt;
-      truck.suspY = clamp(truck.suspY + truck.suspVy * dt, -3, 6.5);
-
-      const targetTilt = truck.loadRatio * 0.055;
-      truck.tiltV += ((targetTilt - truck.tilt) * 48 - truck.tiltV * 7) * dt;
-      truck.tilt = clamp(truck.tilt + truck.tiltV * dt, -0.1, 0.14);
-
-      if (!truck.tipping) {
-        stepTruckBedCA();
-        truck.gateAngle = lerp(truck.gateAngle, 0, Math.min(1, dt * 10));
-        return;
-      }
-
-      // Tipping sequence!
-      if (truck.tipPhase === "raising") {
-        truck.tipAngle = Math.min(0.88, truck.tipAngle + 1.15 * dt);
-        truck.gateAngle = Math.min(1.15, truck.tipAngle * 1.45);
-        pourTruckBed(dt);
-        if (truck.tipAngle >= 0.88) {
-          truck.tipPhase = "holding";
-          truck.tipTimer = 0.75;
-        }
-      } else if (truck.tipPhase === "holding") {
-        pourTruckBed(dt);
-        truck.tipTimer -= dt;
-        if (truck.tipTimer <= 0 && truck.grainCount <= 0) {
-          truck.tipPhase = "lowering";
-        } else if (truck.tipTimer < -1.1) {
-          // Safety flush any remaining stuck grains
-          truck.bedGrid.fill(MAT.EMPTY);
-          truck.grainCount = 0;
-          truck.tipPhase = "lowering";
-        }
-      } else if (truck.tipPhase === "lowering") {
-        truck.tipAngle = Math.max(0, truck.tipAngle - 1.35 * dt);
-        truck.gateAngle = Math.max(0, truck.tipAngle * 1.2);
-        if (truck.tipAngle <= 0.001) {
-          truck.tipAngle = 0;
-          truck.gateAngle = 0;
-          truck.tipping = false;
-          truck.tipPhase = "idle";
-          truck.suspVy += 6.5; // Satisfying rebound clunk!
-          if (cb.onClunk) cb.onClunk(0.5);
-        }
-      }
-    }
-
-    // Pour real sand grains out of the raised dump truck bed into the right dump chute!
-    function pourTruckBed(dt) {
-      if (truck.tipAngle < 0.25) return;
-      let toPour = Math.ceil((10 + truck.tipAngle * 24) * (dt * 60));
-      const bg = truck.bedGrid;
-      const bs = truck.bedShade;
-
-      // Scan from right-most columns (tailgate side) first so the load slides cleanly out!
-      for (let x = BED_W - 1; x >= 0 && toPour > 0; x--) {
-        for (let y = 0; y < BED_H && toPour > 0; y++) {
-          const i = y * BED_W + x;
-          const m = bg[i];
-          if (m === MAT.EMPTY) continue;
-          bg[i] = MAT.EMPTY;
-          truck.grainCount = Math.max(0, truck.grainCount - 1);
-          const wp = truckBedToWorld(x, y);
-          // Slide out right with momentum down the dump chute!
-          const speed = 28 + truck.tipAngle * 42 + rand() * 20;
-          spawnParticle(wp.x + 2, wp.y, Math.cos(truck.tipAngle) * speed, Math.sin(truck.tipAngle) * speed * 0.45 + 6, m, bs[i]);
-          toPour--;
-        }
-      }
+    function triggerSonar() {
+      if (sonarWaves.length >= 2) return false;
+      const upg = getUpgrade();
+      sonarWaves.push({
+        x: digger.x, y: digger.y,
+        r: 16, maxR: upg.lightR * 1.85,
+        age: 0, dur: 1.15
+      });
+      if (cb.onSonarPing) cb.onSonarPing();
+      return true;
     }
 
     function triggerTruckTip() {
       if (truck.tipping) return false;
-      const hadBigLoad = truck.loadRatio >= 0.45;
       truck.tipping = true;
-      truck.tipPhase = "raising";
-      truck.honkTimer = 0.5;
-      if (hadBigLoad) truck.loadsDumped++;
-      if (cb.onTruckTip) cb.onTruckTip(hadBigLoad, truck.loadsDumped);
+      truck.tipTimer = 1.15;
+      truck.bounceVy = 70;
+      for (let k = 0; k < 12; k++) {
+        spawnParticle(
+          truck.x + 15 + (Math.random() - 0.5) * 30, -34,
+          35 + Math.random() * 55, -55 - Math.random() * 65,
+          3.5 + Math.random() * 2.5, "#ffd166", 0.75, "dirt"
+        );
+      }
+      if (cb.onTruckHonk) cb.onTruckHonk();
       return true;
     }
 
-    // Step raincloud / water hose
-    function stepRain(dt) {
-      if (!rainActive) return;
-      rainTimer -= dt;
-      if (rainTimer <= 0) {
-        rainActive = false;
+    function talkToBadger() {
+      if (quests.badger.state === "idle") {
+        quests.badger.state = "seeking";
+        if (cb.onQuestEvent) cb.onQuestEvent("badger-start");
+      } else if (quests.badger.state === "seeking") {
+        if (cb.onQuestEvent) cb.onQuestEvent("badger-remind");
+      } else {
+        if (cb.onQuestEvent) cb.onQuestEvent("badger-happy");
+      }
+    }
+
+    function spawnFishLostRing() {
+      if (quests.fish.ringId) return;
+      const side = quests.fish.poolX < WORLD_W * 0.5 ? 1 : -1;
+      const rx = clamp(quests.fish.poolX + side * (175 + rng() * 75), 140, WORLD_W - 140);
+      const ry = clamp(quests.fish.poolY + (rng() - 0.5) * 140, 680, 1250);
+      const rDef = TREASURES.ring;
+      const rid = 88001;
+      quests.fish.ringId = rid;
+      items.push({
+        id: rid,
+        type: rDef.type, name: "Fiskens guldring", voiceKey: rDef.voiceKey,
+        r: 22, value: 2, glow: "#ffd43b",
+        x: rx, y: ry, collected: false, mega: false, questRing: true,
+        bobPhase: 0, pingTimer: 6
+      });
+    }
+
+    function triggerWinch() {
+      if (digger.y <= 8) return false;
+      digger.winching = true;
+      digger.vx = 0;
+      digger.vy = -420;
+      if (cb.onWinchStart) cb.onWinchStart();
+      return true;
+    }
+
+    function checkUpgrade() {
+      let next = getNextUpgrade();
+      while (next && digger.totalDelivered >= next.need) {
+        digger.level = next.level;
+        digger.celebrateTimer = 2.6;
+        if (cb.onUpgrade) cb.onUpgrade(next);
+        next = getNextUpgrade();
+      }
+    }
+
+    function stepDigger(dt) {
+      const upg = getUpgrade();
+      if (clankCooldown > 0) clankCooldown -= dt;
+      if (crystalChimeCooldown > 0) crystalChimeCooldown -= dt;
+      if (digger.celebrateTimer > 0) digger.celebrateTimer = Math.max(0, digger.celebrateTimer - dt);
+
+      // 1. Winch straight back to surface!
+      if (digger.winching) {
+        const dx = SURFACE_SHAFT_X - digger.x;
+        const dy = -18 - digger.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const speed = 560;
+        digger.vx = (dx / dist) * speed;
+        digger.vy = (dy / dist) * speed;
+        digger.x += digger.vx * dt;
+        digger.y += digger.vy * dt;
+        digger.angle = lerp(digger.angle, -Math.PI * 0.5, Math.min(1, dt * 10));
+        digger.drillSpin += dt * 10;
+        digger.digging = false;
+        digger.hittingRock = false;
+
+        // Carve a tidy narrow exit trail if winching through dirt so it looks natural
+        if (digger.y > 0) {
+          carveCircle(digger.x, digger.y, 24, digger.level);
+        }
+        if (Math.random() < 0.45) {
+          spawnParticle(digger.x + (Math.random() - 0.5) * 16, digger.y + 18, (Math.random() - 0.5) * 30, 50 + Math.random() * 40, 4 + Math.random() * 4, "rgba(255,255,255,0.75)", 0.45, "puff");
+        }
+
+        if (digger.y <= -14) {
+          digger.y = -18;
+          digger.vx = 0;
+          digger.vy = 0;
+          digger.winching = false;
+          digger.angle = 0; // Face right toward truck
+        }
         return;
       }
-      // Drift raincloud playfully across the pit
-      rainX = 156 + Math.sin(siteTime * 1.1) * 48;
-      const drops = Math.ceil(6 * dt * 60);
-      for (let i = 0; i < drops; i++) {
-        const dx = rainX + (rand() - 0.5) * 34;
-        const dy = 20 + rand() * 6;
-        spawnParticle(dx, dy, (rand() - 0.5) * 8, 42 + rand() * 18, MAT.WATER, (85 + rand() * 110) | 0);
+
+      // 2. Determine desired steering vector
+      let steerX = 0, steerY = 0;
+      let hasSteer = false;
+
+      if (input.keyX !== 0 || input.keyY !== 0) {
+        const len = Math.hypot(input.keyX, input.keyY) || 1;
+        steerX = input.keyX / len;
+        steerY = input.keyY / len;
+        hasSteer = true;
+      } else if (input.active) {
+        const dx = input.targetX - digger.x;
+        const dy = input.targetY - digger.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 14) {
+          steerX = dx / d;
+          steerY = dy / d;
+          hasSteer = true;
+        }
+      }
+
+      // Surface driving (above y = 0)
+      const onSurface = digger.y <= -6;
+      if (onSurface) {
+        if (hasSteer) {
+          // Allow steering down into the ground anywhere near the meadow, or driving left/right along surface
+          if (steerY > 0.32 && digger.x > 80 && digger.x < WORLD_W - 80) {
+            // Dive underground!
+            const targetAng = Math.atan2(steerY, steerX);
+            digger.angle = wrapAngle(digger.angle + wrapAngle(targetAng - digger.angle) * Math.min(1, dt * 11));
+            digger.vx = lerp(digger.vx, steerX * upg.airSpeed * 0.85, Math.min(1, dt * 8));
+            digger.vy = lerp(digger.vy, steerY * upg.airSpeed * 0.85, Math.min(1, dt * 8));
+          } else {
+            // Cruise along the sunny surface
+            const targetAng = steerX >= 0 ? 0 : Math.PI;
+            digger.angle = wrapAngle(digger.angle + wrapAngle(targetAng - digger.angle) * Math.min(1, dt * 12));
+            digger.vx = lerp(digger.vx, steerX * upg.airSpeed, Math.min(1, dt * 9));
+            digger.vy = lerp(digger.vy, (-18 - digger.y) * 8, Math.min(1, dt * 10));
+          }
+        } else {
+          digger.vx *= Math.max(0, 1 - dt * 9);
+          digger.vy = lerp(digger.vy, (-18 - digger.y) * 8, Math.min(1, dt * 10));
+        }
+
+        digger.x = clamp(digger.x + digger.vx * dt, 70, WORLD_W - 70);
+        digger.y = Math.max(-22, digger.y + digger.vy * dt);
+        digger.treadPhase += digger.vx * dt * 0.25;
+        digger.drillSpin += dt * (hasSteer ? 11 : 2.5);
+        digger.digging = false;
+        digger.hittingRock = false;
+        digger.rumbleX = 0;
+        digger.rumbleY = 0;
+
+        // Complete Professor Badger's surface dino-fossil quest when arriving at surface with a fossil!
+        if (quests.badger.state !== "done" && quests.badger.hasFossil) {
+          quests.badger.state = "done";
+          digger.totalDelivered += 4;
+          truck.pileCount += 2;
+          checkUpgrade();
+          if (cb.onQuestEvent) cb.onQuestEvent("badger-done");
+        }
+        // Start Professor Badger's quest automatically if driving near him on the surface!
+        if (quests.badger.state === "idle" && Math.abs(digger.x - SURFACE_BADGER_X) < 75) {
+          talkToBadger();
+        }
+
+        // Unload cargo to surface dump truck!
+        if (digger.cargo.length > 0) {
+          digger.unloadTimer -= dt;
+          if (digger.unloadTimer <= 0) {
+            digger.unloadTimer = 0.16;
+            const item = digger.cargo.pop();
+            flyingItems.push({
+              type: item.type,
+              value: item.value,
+              sx: digger.x, sy: digger.y - 12,
+              tx: truck.x + (Math.random() - 0.5) * 28,
+              ty: -28,
+              x: digger.x, y: digger.y - 12,
+              t: 0, dur: 0.45
+            });
+            if (cb.onUnloadItem) cb.onUnloadItem(item);
+          }
+        } else {
+          digger.fullNotified = false;
+        }
+        return;
+      }
+
+      // 3. Underground movement & drilling!
+      if (hasSteer) {
+        const targetAng = Math.atan2(steerY, steerX);
+        digger.angle = wrapAngle(digger.angle + wrapAngle(targetAng - digger.angle) * Math.min(1, dt * 11));
+      }
+
+      const noseX = digger.x + Math.cos(digger.angle) * 22;
+      const noseY = digger.y + Math.sin(digger.angle) * 22;
+
+      let speedMult = 1.0;
+      let carvedCount = 0;
+      let hitRock = false;
+      let hitBedrock = false;
+      let lockedLevel = 0;
+
+      if (hasSteer) {
+        const res = carveCircle(noseX, noseY, 24, digger.level);
+        carvedCount = res.carved;
+        hitRock = res.hitRock;
+        hitBedrock = res.hitBedrock;
+        lockedLevel = res.lockedLevel;
+
+        // Also gently clear around the digger body so it never snags on corners
+        const bodyRes = carveCircle(digger.x, digger.y, 19, digger.level);
+        carvedCount += bodyRes.carved;
+        lockedLevel = Math.max(lockedLevel, bodyRes.lockedLevel);
+
+        if (carvedCount > 0) {
+          const avgHard = (res.hardnessSum + bodyRes.hardnessSum) / Math.max(1, carvedCount);
+          digger.hardnessUnder = avgHard;
+          const ratio = clamp(upg.drillPower / Math.max(0.6, avgHard), 0.32, 1.15);
+          speedMult = ratio;
+        } else {
+          digger.hardnessUnder = 0;
+        }
+      }
+
+      digger.digging = hasSteer && carvedCount > 0;
+      digger.hittingRock = hasSteer && (hitRock || hitBedrock);
+      particleSoundLevel = lerp(particleSoundLevel, digger.digging ? 1 : (digger.hittingRock ? 0.6 : 0), Math.min(1, dt * 12));
+
+      // Check boulder collisions (either deflect gently on Lv 1-2 or shatter on Lv 3-4!)
+      let pushX = 0, pushY = 0;
+      for (let i = 0; i < boulders.length; i++) {
+        const b = boulders[i];
+        if (b.broken) continue;
+        const dx = digger.x - b.x;
+        const dy = digger.y - b.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const minDist = b.r + 22;
+        if (dist < minDist) {
+          if (upg.canSmashBoulder && hasSteer) {
+            b.hp -= dt * 3.4;
+            digger.hittingRock = true;
+            if (Math.random() < 0.55) {
+              spawnParticle(b.x + (dx / dist) * b.r, b.y + (dy / dist) * b.r, (Math.random() - 0.5) * 140, -40 - Math.random() * 80, 3.5, "#ffd166", 0.35, "spark");
+            }
+            if (b.hp <= 0) {
+              b.broken = true;
+              carveCircle(b.x, b.y, b.r + 4, digger.level);
+              for (let k = 0; k < 14; k++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = 60 + Math.random() * 110;
+                spawnParticle(b.x, b.y, Math.cos(a) * sp, Math.sin(a) * sp - 30, 4 + Math.random() * 5, "#8b93a1", 0.65, "dirt");
+              }
+              // Rare bonus coin from shattered boulders (45% chance)
+              if (Math.random() < 0.45) {
+                items.push({
+                  id: 90000 + b.id,
+                  type: "coin", name: "Guldmønt", voiceKey: "exc-found-coin",
+                  r: 18, value: 1, glow: "#ffe066",
+                  x: b.x, y: b.y, collected: false, mega: false, bobPhase: 0
+                });
+              }
+              if (cb.onBoulderSmash) cb.onBoulderSmash(b);
+            } else {
+              pushX += (dx / dist) * (minDist - dist) * 6;
+              pushY += (dy / dist) * (minDist - dist) * 6;
+            }
+          } else {
+            // Smoothly slide around hard boulder on Lv 1-2!
+            pushX += (dx / dist) * (minDist - dist) * 10;
+            pushY += (dy / dist) * (minDist - dist) * 10;
+            digger.hittingRock = true;
+            if (clankCooldown <= 0 && hasSteer) {
+              clankCooldown = 0.45;
+              if (cb.onRockClank) cb.onRockClank();
+            }
+            if (hasSteer && Math.random() < 0.45) {
+              spawnParticle(noseX, noseY, (Math.random() - 0.5) * 120, -30 - Math.random() * 60, 2.8, "#ffe066", 0.28, "spark");
+            }
+          }
+        }
+      }
+
+      if (hasSteer) {
+        const baseSpeed = digger.digging ? upg.digSpeed * speedMult : upg.airSpeed;
+        const tx = steerX * baseSpeed + pushX;
+        const ty = steerY * baseSpeed + pushY;
+        digger.vx = lerp(digger.vx, tx, Math.min(1, dt * 9));
+        digger.vy = lerp(digger.vy, ty, Math.min(1, dt * 9));
+      } else {
+        digger.vx = lerp(digger.vx, pushX, Math.min(1, dt * 10));
+        digger.vy = lerp(digger.vy, pushY, Math.min(1, dt * 10));
+      }
+
+      // Gate each biome layer until the corresponding drill tier is unlocked!
+      // Lv.1: Haven (0..600), Lv.2: Ler (..1320), Lv.3: Fossil (..2160), Lv.4: Crystal (..3060), Lv.5: Chamber (..3600)
+      const maxAllowedY = digger.level < BIOMES.length
+        ? (BIOMES[digger.level].minY - 22)
+        : (WORLD_H - 58);
+
+      digger.x = clamp(digger.x + digger.vx * dt, 44, WORLD_W - 44);
+      const rawNextY = digger.y + digger.vy * dt;
+      if (rawNextY > maxAllowedY && digger.level < BIOMES.length) {
+        digger.y = maxAllowedY;
+        if (digger.vy > 0) digger.vy = 0;
+        digger.hittingRock = true;
+        if (hasSteer && Math.random() < 0.45) {
+          spawnParticle(noseX, noseY, (Math.random() - 0.5) * 130, -35 - Math.random() * 65, 2.8, "#ffe066", 0.28, "spark");
+        }
+        if (clankCooldown <= 0 && hasSteer) {
+          clankCooldown = 0.75;
+          if (cb.onLayerLocked) cb.onLayerLocked(digger.level + 1);
+        }
+      } else {
+        digger.y = clamp(rawNextY, -20, WORLD_H - 58);
+      }
+
+      const moveSpeed = Math.hypot(digger.vx, digger.vy);
+      digger.treadPhase += moveSpeed * dt * 0.22;
+      digger.drillSpin += dt * (digger.digging ? 24 : (hasSteer ? 14 : 3));
+
+      // Subtle digger rumble when chewing earth
+      if (digger.digging || digger.hittingRock) {
+        const mag = digger.hittingRock ? 2.1 : 1.1;
+        digger.rumbleX = (Math.random() - 0.5) * mag;
+        digger.rumbleY = (Math.random() - 0.5) * mag;
+      } else {
+        digger.rumbleX = 0;
+        digger.rumbleY = 0;
+      }
+
+      // Spawn flying dirt clods & sparks while drilling
+      if (digger.digging && Math.random() < 0.72) {
+        const biome = getBiomeAtY(noseY);
+        const cols = biome.particleColors;
+        const count = Math.min(4, Math.ceil(carvedCount / 5));
+        for (let k = 0; k < count; k++) {
+          const backAng = digger.angle + Math.PI + (Math.random() - 0.5) * 1.4;
+          const sp = 45 + Math.random() * 85;
+          spawnParticle(
+            noseX + (Math.random() - 0.5) * 12,
+            noseY + (Math.random() - 0.5) * 12,
+            Math.cos(backAng) * sp,
+            Math.sin(backAng) * sp - 25,
+            3 + Math.random() * 4.5,
+            cols[(Math.random() * cols.length) | 0],
+            0.42 + Math.random() * 0.25,
+            "dirt"
+          );
+        }
+        // Sparks when drilling sandstone or deeper
+        if (digger.hardnessUnder >= 2.1 && Math.random() < 0.35) {
+          spawnParticle(noseX, noseY, (Math.random() - 0.5) * 130, -30 - Math.random() * 70, 2.5, "#ffe066", 0.25, "spark");
+        }
+      }
+
+      // Thruster puff when climbing upward in open tunnel
+      if (hasSteer && !digger.digging && digger.vy < -60 && Math.random() < 0.4) {
+        spawnParticle(
+          digger.x - Math.cos(digger.angle) * 20,
+          digger.y - Math.sin(digger.angle) * 20,
+          (Math.random() - 0.5) * 25, 45 + Math.random() * 35,
+          4 + Math.random() * 3, "rgba(255,245,210,0.65)", 0.35, "puff"
+        );
+      }
+
+      // Lv.5 Golden Master Digger sparkle trail!
+      if (digger.level >= 5 && hasSteer && Math.random() < 0.38) {
+        spawnParticle(
+          digger.x - Math.cos(digger.angle) * 20 + (Math.random() - 0.5) * 14,
+          digger.y - Math.sin(digger.angle) * 20 + (Math.random() - 0.5) * 14,
+          (Math.random() - 0.5) * 24, (Math.random() - 0.5) * 24,
+          2.6 + Math.random() * 2, "#ffe066", 0.45, "spark"
+        );
+      }
+
+      // Track max depth & biome discovery announcements
+      const depthM = Math.max(0, Math.floor(digger.y / PX_PER_METER));
+      if (depthM > digger.maxDepthMeters) digger.maxDepthMeters = depthM;
+
+      const bIdx = getBiomeIndexAtY(digger.y);
+      if (!visitedBiomes.has(bIdx)) {
+        visitedBiomes.add(bIdx);
+        if (cb.onBiomeEnter) cb.onBiomeEnter(BIOMES[bIdx]);
+      }
+
+      // Check cavern discovery & water pocket physics!
+      const cv = isInsideCavern(digger.x, digger.y);
+      const wasInWater = digger.inWater;
+      digger.inCavern = !!cv;
+      digger.inWater = !!(cv && cv.kind === "water");
+
+      if (digger.inWater) {
+        // Playful splash on entry!
+        if (!wasInWater) {
+          for (let k = 0; k < 14; k++) {
+            const a = Math.random() * Math.PI * 2;
+            const sp = 55 + Math.random() * 95;
+            spawnParticle(digger.x, digger.y, Math.cos(a) * sp, Math.sin(a) * sp - 35, 3.5 + Math.random() * 3, "#7dd3fc", 0.55, "dirt");
+          }
+          if (cb.onWaterSplash) cb.onWaterSplash(cv);
+        }
+        // Quest 2: Fish & Lost Gold Ring!
+        if (cv.isQuestPool) {
+          if (quests.fish.state === "idle") {
+            quests.fish.state = "seeking";
+            spawnFishLostRing();
+            if (cb.onQuestEvent) cb.onQuestEvent("fish-start", cv);
+          } else if (quests.fish.state === "returning") {
+            quests.fish.state = "done";
+            digger.totalDelivered += 3;
+            truck.pileCount += 2;
+            checkUpgrade();
+            for (let k = 0; k < 18; k++) {
+              const a = Math.random() * Math.PI * 2;
+              spawnParticle(cv.x, cv.y, Math.cos(a) * 90, Math.sin(a) * 90, 4, "#ffd43b", 0.75, "bubble");
+            }
+            if (cb.onQuestEvent) cb.onQuestEvent("fish-done", cv);
+          }
+        }
+        // Gentle water buoyancy + trailing bubbles!
+        digger.vy -= 42 * dt;
+        digger.vx *= (1 - 1.2 * dt);
+        if (Math.random() < 0.35) {
+          spawnParticle(
+            digger.x + (Math.random() - 0.5) * 20,
+            digger.y + (Math.random() - 0.5) * 16,
+            (Math.random() - 0.5) * 18, -35 - Math.random() * 35,
+            2.5 + Math.random() * 3, "rgba(186, 230, 253, 0.78)", 0.7, "bubble"
+          );
+        }
+      }
+
+      if (cv && !cv.discovered) {
+        cv.discovered = true;
+        if (cv.kind === "chamber" && !chamberReached) {
+          chamberReached = true;
+          if (cb.onChamberFound) cb.onChamberFound(cv);
+        } else if (cv.kind === "vault" || cv.kind === "subway" || cv.kind === "mushroom") {
+          if (cb.onSecretRoomFound) cb.onSecretRoomFound(cv);
+        } else if (cv.kind === "crystal") {
+          if (cb.onCavernFound) cb.onCavernFound(cv);
+        }
       }
     }
 
-    // Step decorative puffs
-    function stepPuffs(dt) {
-      for (let i = puffs.length - 1; i >= 0; i--) {
-        const p = puffs[i];
+    function stepItemsAndEncounters(dt) {
+      const upg = getUpgrade();
+
+      // Collect treasures on contact (tighter radius so you see the sprite emerge before collecting!)
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        if (it.collected) continue;
+        const d = Math.hypot(digger.x - it.x, digger.y - it.y);
+        if (d < it.r + 18) {
+          it.collected = true;
+          if (it.questRing) {
+            quests.fish.state = "returning";
+            collectPops.push({
+              type: it.type, x: it.x, y: it.y,
+              glow: it.glow, mega: true, r: it.r, age: 0, dur: 0.95
+            });
+            if (cb.onQuestEvent) cb.onQuestEvent("fish-found-ring", it);
+            continue;
+          }
+          if (FOSSIL_TYPES.has(it.type)) {
+            quests.badger.hasFossil = true;
+          }
+          const isFullBefore = digger.cargo.length >= upg.cargoCap;
+          if (!isFullBefore) {
+            digger.cargo.push({ type: it.type, value: it.value, name: it.name });
+          } else {
+            // Kid-friendly graceful overflow: still counts toward total so child is NEVER blocked!
+            digger.totalDelivered += it.value;
+            truck.pileCount++;
+            checkUpgrade();
+          }
+
+          // Juicy pop-up animation so you ALWAYS clearly see the item you just found!
+          collectPops.push({
+            type: it.type, x: it.x, y: it.y,
+            glow: it.glow, mega: it.mega, r: it.r,
+            age: 0, dur: it.mega ? 1.15 : 0.78
+          });
+
+          for (let k = 0; k < (it.mega ? 22 : 10); k++) {
+            const a = Math.random() * Math.PI * 2;
+            const sp = 50 + Math.random() * 110;
+            spawnParticle(it.x, it.y, Math.cos(a) * sp, Math.sin(a) * sp, 3.5 + Math.random() * 3, it.glow, 0.55, "spark");
+          }
+
+          if (cb.onItemCollect) cb.onItemCollect(it, !isFullBefore);
+
+          if (digger.cargo.length >= upg.cargoCap && !digger.fullNotified) {
+            digger.fullNotified = true;
+            if (cb.onCargoFull) cb.onCargoFull();
+          }
+        }
+      }
+
+      // Crystal chimes when passing near glowing crystals
+      for (let i = 0; i < crystals.length; i++) {
+        const cr = crystals[i];
+        if (!cr.chimed && Math.hypot(digger.x - cr.x, digger.y - cr.y) < 58) {
+          cr.chimed = true;
+          for (let k = 0; k < 6; k++) {
+            const a = Math.random() * Math.PI * 2;
+            spawnParticle(cr.x, cr.y, Math.cos(a) * 65, Math.sin(a) * 65, 3, cr.color, 0.5, "spark");
+          }
+          if (crystalChimeCooldown <= 0) {
+            crystalChimeCooldown = 0.22;
+            if (cb.onCrystalChime) cb.onCrystalChime(cr);
+          }
+        }
+      }
+
+      // Living critters (worms, moles, fireflies, bubble geysers)
+      for (let i = 0; i < critters.length; i++) {
+        const cr = critters[i];
+        cr.phase += dt * 4;
+
+        if (cr.kind === "worm") {
+          const d = Math.hypot(digger.x - cr.x, digger.y - cr.y);
+          if (d < 110) {
+            cr.scared = 1.5;
+            if (!cr.greeted) {
+              cr.greeted = true;
+              if (cb.onWormGreet) cb.onWormGreet(cr);
+            }
+            const away = Math.atan2(cr.y - digger.y, cr.x - digger.x);
+            cr.vx = Math.cos(away) * 58;
+            cr.vy = Math.sin(away) * 28;
+          } else if (cr.scared > 0) {
+            cr.scared = Math.max(0, cr.scared - dt);
+            cr.vx *= 0.96;
+            cr.vy *= 0.96;
+          } else {
+            cr.vx = Math.cos(cr.phase * 0.25) * 14;
+            cr.vy = Math.sin(cr.phase * 0.4) * 6;
+          }
+          cr.x = clamp(cr.x + cr.vx * dt, 60, WORLD_W - 60);
+          cr.y = clamp(cr.y + cr.vy * dt, 70, 560);
+          const wantFace = cr.vx >= 0 ? 1 : -1;
+          cr.facing = lerp(cr.facing !== undefined ? cr.facing : wantFace, wantFace, Math.min(1, dt * 8));
+        } else if (cr.kind === "mom-mole") {
+          if (cr.hidden) continue;
+          const d = Math.hypot(digger.x - cr.x, digger.y - cr.y);
+          if (d < 130) {
+            cr.awake = true;
+            if (quests.mole.state === "idle") {
+              quests.mole.state = "carrying";
+              if (cb.onQuestEvent) cb.onQuestEvent("mole-start", cr);
+            }
+          }
+        } else if (cr.kind === "dad-mole") {
+          const d = Math.hypot(digger.x - cr.x, digger.y - cr.y);
+          if (d < 130) {
+            cr.awake = true;
+            if (quests.mole.state === "carrying") {
+              quests.mole.state = "done";
+              // Reunite Mor Muldvarp right next to Far Muldvarp!
+              const mom = critters.find(x => x.kind === "mom-mole");
+              if (mom) { mom.x = cr.x - 36; mom.y = cr.y; mom.awake = true; }
+              digger.totalDelivered += 3;
+              truck.pileCount += 2;
+              checkUpgrade();
+              if (cb.onQuestEvent) cb.onQuestEvent("mole-done", cr);
+            } else if (quests.mole.state === "idle" && !cr.greeted) {
+              cr.greeted = true;
+              if (cb.onQuestEvent) cb.onQuestEvent("mole-dad-wait", cr);
+            }
+          }
+        } else if (cr.kind === "mouse") {
+          const d = Math.hypot(digger.x - cr.x, digger.y - cr.y);
+          if (d < 130) {
+            cr.awake = true;
+            if (!cr.greeted) {
+              cr.greeted = true;
+              if (cb.onMouseGreet) cb.onMouseGreet(cr);
+            }
+          }
+        } else if (cr.kind === "hedgehog") {
+          const d = Math.hypot(digger.x - cr.x, digger.y - cr.y);
+          if (d < 130) {
+            cr.awake = true;
+            if (!cr.greeted) {
+              cr.greeted = true;
+              if (cb.onHedgehogGreet) cb.onHedgehogGreet(cr);
+            }
+          }
+        } else if (cr.kind === "firefly") {
+          const tx = cr.homeX + Math.cos(cr.phase * 0.35 + cr.id) * 65;
+          const ty = cr.homeY + Math.sin(cr.phase * 0.5 + cr.id * 1.3) * 38;
+          cr.x = lerp(cr.x, tx, Math.min(1, dt * 1.4));
+          cr.y = lerp(cr.y, ty, Math.min(1, dt * 1.4));
+        } else if (cr.kind === "geyser") {
+          if (Math.random() < 0.25) {
+            spawnParticle(cr.x + (Math.random() - 0.5) * 20, cr.y, (Math.random() - 0.5) * 14, -70 - Math.random() * 50, 3 + Math.random() * 4, "rgba(155,246,255,0.7)", 0.9, "bubble");
+          }
+          if (!digger.winching && Math.abs(digger.x - cr.x) < 34 && digger.y < cr.y + 10 && digger.y > cr.y - 130) {
+            digger.vy = Math.min(digger.vy, -135);
+          }
+        } else if (cr.kind === "fish") {
+          cr.x += cr.vx * dt;
+          cr.y += Math.sin(cr.phase * 0.9) * 12 * dt;
+          if (cr.x < cr.minX) { cr.x = cr.minX; cr.vx = Math.abs(cr.vx); }
+          if (cr.x > cr.maxX) { cr.x = cr.maxX; cr.vx = -Math.abs(cr.vx); }
+          const wantFace = cr.vx >= 0 ? 1 : -1;
+          cr.facing = lerp(cr.facing !== undefined ? cr.facing : wantFace, wantFace, Math.min(1, dt * 8));
+        } else if (cr.kind === "train") {
+          cr.x += cr.vx * dt;
+          if (cr.x < cr.minX) { cr.x = cr.minX; cr.vx = Math.abs(cr.vx); }
+          if (cr.x > cr.maxX) { cr.x = cr.maxX; cr.vx = -Math.abs(cr.vx); }
+          if (Math.random() < 0.14) {
+            spawnParticle(cr.x + (cr.vx > 0 ? 16 : -16), cr.y - 18, -cr.vx * 0.15, -24 - Math.random() * 14, 4 + Math.random() * 3, "rgba(255,255,255,0.65)", 0.55, "puff");
+          }
+        } else if (cr.kind === "mushroom") {
+          if (cr.boing > 0) cr.boing = Math.max(0, cr.boing - dt * 3.8);
+          if (cr.boingCd > 0) cr.boingCd = Math.max(0, cr.boingCd - dt);
+          const d = Math.hypot(digger.x - cr.x, digger.y - (cr.y - 10));
+          if (d < cr.r + 24 && cr.boingCd <= 0) {
+            cr.boing = 1.0;
+            cr.boingCd = 0.42;
+            digger.vy = Math.min(digger.vy, -145);
+            for (let k = 0; k < 8; k++) {
+              const a = -Math.PI * 0.15 - Math.random() * Math.PI * 0.7;
+              spawnParticle(cr.x, cr.y - 14, Math.cos(a) * (45 + Math.random() * 55), Math.sin(a) * (45 + Math.random() * 55), 3.2, cr.color, 0.75, "bubble");
+            }
+            if (cb.onMushroomBoing) cb.onMushroomBoing(cr);
+          }
+        }
+      }
+
+      // Flying cargo items arcing into surface dump truck
+      for (let i = flyingItems.length - 1; i >= 0; i--) {
+        const fi = flyingItems[i];
+        fi.t += dt / fi.dur;
+        if (fi.t >= 1) {
+          flyingItems.splice(i, 1);
+          digger.totalDelivered += fi.value;
+          truck.pileCount++;
+          truck.bounceVy = 65;
+          if (cb.onTruckCatch) cb.onTruckCatch(fi);
+          checkUpgrade();
+        } else {
+          const u = fi.t;
+          fi.x = lerp(fi.sx, fi.tx, u);
+          fi.y = lerp(fi.sy, fi.ty, u) - Math.sin(u * Math.PI) * 95;
+        }
+      }
+
+      // Step sonar waves & reveal pinged items / secret caverns!
+      for (let i = sonarWaves.length - 1; i >= 0; i--) {
+        const sw = sonarWaves[i];
+        sw.age += dt;
+        if (sw.age >= sw.dur) {
+          sonarWaves.splice(i, 1);
+          continue;
+        }
+        const prevR = sw.r;
+        sw.r = lerp(16, sw.maxR, sw.age / sw.dur);
+        for (let k = 0; k < items.length; k++) {
+          const it = items[k];
+          if (it.collected) continue;
+          const d = Math.hypot(it.x - sw.x, it.y - sw.y);
+          if (d >= prevR - 14 && d <= sw.r + 14) it.pingTimer = 2.8;
+        }
+        for (let k = 0; k < caverns.length; k++) {
+          const cv = caverns[k];
+          const d = Math.hypot(cv.x - sw.x, cv.y - sw.y);
+          if (d >= prevR - cv.rx && d <= sw.r + cv.rx) cv.pingTimer = 3.2;
+        }
+      }
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].pingTimer > 0) items[i].pingTimer = Math.max(0, items[i].pingTimer - dt);
+      }
+      for (let i = 0; i < caverns.length; i++) {
+        if (caverns[i].pingTimer > 0) caverns[i].pingTimer = Math.max(0, caverns[i].pingTimer - dt);
+      }
+
+      // Surface dump truck spring bounce & playful tip animation
+      if (truck.tipping) {
+        truck.tipTimer -= dt;
+        const phase = truck.tipTimer / 1.15;
+        truck.tipAngle = phase > 0.5 ? (1 - phase) * 2 * 0.62 : Math.max(0, phase * 2 * 0.62);
+        if (truck.tipTimer <= 0) { truck.tipping = false; truck.tipAngle = 0; }
+      }
+      truck.bounceVy += (-truck.bounceY * 140 - truck.bounceVy * 11) * dt;
+      truck.bounceY = clamp(truck.bounceY + truck.bounceVy * dt, -6, 8);
+
+      // Step juicy item-collection popups (rise & shine, then zip into digger!)
+      for (let i = collectPops.length - 1; i >= 0; i--) {
+        const cp = collectPops[i];
+        cp.age += dt;
+        if (cp.age >= cp.dur) {
+          collectPops.splice(i, 1);
+          continue;
+        }
+        const t = cp.age / cp.dur;
+        if (t < 0.62) {
+          // Rise gently & hover so child clearly sees what they dug up
+          cp.y -= (1 - t / 0.62) * 58 * dt;
+        } else {
+          // Zip smoothly into digger's cargo basket!
+          const z = (t - 0.62) / 0.38;
+          cp.x = lerp(cp.x, digger.x, Math.min(1, z * 0.42 + dt * 10));
+          cp.y = lerp(cp.y, digger.y, Math.min(1, z * 0.42 + dt * 10));
+        }
+      }
+
+      // Step particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        if (p.kind === "dirt") p.vy += 320 * dt;
+        else if (p.kind === "spark") p.vy += 120 * dt;
+        else if (p.kind === "bubble") p.vy -= 25 * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        p.r += 4.5 * dt;
-        p.life -= dt;
-        if (p.life <= 0) puffs.splice(i, 1);
       }
     }
 
-    // Main fixed-timestep simulation tick
     function step(dt) {
-      siteTime += dt;
-      stepRain(dt);
-      stepExcavator(dt);
-      stepParticles(dt);
-      stepSandCA();
-      stepBodies(dt);
-      stepTruck(dt);
-      stepPuffs(dt);
-
-      // Periodic gentle exhaust puff from excavator stack
-      if (rand() < (Math.abs(exc.vx) > 2 || exc.hydraulicSpeed > 0.6 ? 0.16 : 0.04)) {
-        const c = Math.cos(exc.pitch), s = Math.sin(exc.pitch);
-        const ex = exc.x - 16 * c - (-26) * s;
-        const ey = exc.y + exc.suspY - 16 * s + (-26) * c;
-        spawnPuff(ex, ey, -5 + (rand() - 0.5) * 5, -14 - rand() * 8, 1.8, "rgba(235,240,245,0.45)", 0.7);
-      }
+      worldTime += dt;
+      stepDigger(dt);
+      stepItemsAndEncounters(dt);
     }
 
-    // Write sand CA grid into a 32-bit pixel buffer (Uint32Array of size W * H)
-    function renderSandToBuffer(buf32) {
-      const len = W * H;
-      for (let i = 0; i < len; i++) {
-        const m = grid[i];
-        if (m === MAT.EMPTY) {
-          buf32[i] = 0;
-        } else {
-          buf32[i] = COLOR_LUT[m][shade[i]];
-        }
-      }
-    }
-
-    // Tap directly on an uncovered treasure to celebrate / pop it
-    function tapWorld(wx, wy) {
-      // Check dump truck tap (cab + bed)
-      if (wx >= truck.x - 50 && wx <= truck.x + 22 && wy >= truck.y - 38 && wy <= truck.y + 4) {
-        triggerTruckTip();
-        return { hit: "truck" };
-      }
-      // Check uncovered treasure tap
-      for (let i = 0; i < bodies.length; i++) {
-        const b = bodies[i];
-        if (b.kind === "treasure" && !b.buried && Math.hypot(wx - b.x, wy - b.y) < b.r + 9) {
-          b.sleeping = false;
-          b.sleepTimer = 0;
-          b.vy = -42;
-          b.vx = (rand() - 0.5) * 20;
-          b.av = (rand() - 0.5) * 5;
-          if (!b.discovered) b.discovered = true;
-          if (cb.onTreasureTap) cb.onTreasureTap(b);
-          return { hit: "treasure", body: b };
-        }
-      }
-      return { hit: null };
-    }
-
-    // Initialize default site
-    buildSite(0, false);
+    generateWorld(seed, false);
 
     return {
-      W, H, SURFACE_Y, BEDROCK_Y, LEFT_PAD_END, TRUCK_LEDGE_X, MAT, MAT_RGB, COLOR_LUT, SITES,
-      BED_W, BED_H,
-      grid, shade, initialSurfY,
-      exc, truck, puffs,
-      // Particle arrays exposed for fast canvas drawing
-      particles: {
-        max: MAX_PARTICLES,
-        active: pActive,
-        x: px, y: py, mat: pMat, shade: pShade
-      },
-      getBodies: () => bodies,
-      getSite: () => SITES[siteIndex],
-      getSiteIndex: () => siteIndex,
-      getRain: () => ({ active: rainActive, x: rainX }),
-      toggleRain: () => {
-        if (rainActive) { rainActive = false; }
-        else { rainActive = true; rainTimer = 6.5; }
-        return rainActive;
-      },
-      getStats: () => ({
-        movedGrains: movedGrainsThisTick,
-        fallingGrains: fallingGrainsThisTick,
-        waterSplash: waterSplashThisTick,
-        activeParticles: activeParticleCount
-      }),
-      buildSite,
-      dropFreshSand,
+      WORLD_W, WORLD_H, PX_PER_METER, CHUNK_SIZE, CELL, GRID_N, CHUNKS_X, CHUNKS_Y,
+      SURFACE_TRUCK_X, SURFACE_SHED_X, SURFACE_BADGER_X, SURFACE_MUSEUM_X, SURFACE_SHAFT_X,
+      MAT, BIOMES, TREASURES, UPGRADES,
+      digger, truck, input, quests,
+      getSeed: () => seed,
+      getTime: () => worldTime,
+      getUpgrade,
+      getNextUpgrade,
+      getBiomeAtY,
+      getBiomeIndexAtY,
+      getChunk,
+      getCellMat,
+      getCaverns: () => caverns,
+      getBoulders: () => boulders,
+      getItems: () => items,
+      getCritters: () => critters,
+      getCrystals: () => crystals,
+      getPipes: () => pipes,
+      getParticles: () => particles,
+      getFlyingItems: () => flyingItems,
+      getCollectPops: () => collectPops,
+      getSonarWaves: () => sonarWaves,
+      getParticleSoundLevel: () => particleSoundLevel,
+      generateWorld,
+      triggerWinch,
+      triggerSonar,
       triggerTruckTip,
-      tapWorld,
-      truckBedToWorld,
+      talkToBadger,
       step,
-      renderSandToBuffer
+      noise2D: valueNoise2D,
+      hash2
     };
   }
 
-  window.ExcavatorSim = { create: createSim, W, H, MAT, MAT_RGB, SITES };
+  window.ExcavatorSim = {
+    create: createSim,
+    WORLD_W, WORLD_H, PX_PER_METER, CHUNK_SIZE, CELL, GRID_N,
+    MAT, BIOMES, TREASURES, UPGRADES
+  };
 })();
