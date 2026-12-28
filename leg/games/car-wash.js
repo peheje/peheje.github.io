@@ -32,10 +32,7 @@
   ];
   // Playful "secret dirty decal" gag: why this car arrived dirty
   const DIRTY_REASONS = [
-    { id: "mud", emoji: "🟤", img: "images/car-wash/mud.svg", key: "wash-why-mud", text: "Hovsa! Bilen har kørt i en stor mudderpøl!" },
-    { id: "icecream", emoji: "🍦", img: "images/car-wash/icecream.svg", key: "wash-why-icecream", text: "Hi-hi! Der sidder smeltet is på bilen!" },
-    { id: "confetti", emoji: "🎊", img: "images/car-wash/confetti.svg", key: "wash-why-confetti", text: "Ej! Bilen er fuld af fest-konfetti!" },
-    { id: "paws", emoji: "🐾", img: "images/car-wash/paws.svg", key: "wash-why-paws", text: "Se lige! En kat har sat mudrede poteaftryk!" }
+    { id: "mud", emoji: "🟤", img: "images/car-wash/mud.svg", key: "wash-why-mud", text: "Hovsa! Bilen har kørt i en stor mudderpøl!" }
   ];
   // The three steps: icon, Noto SVG, voice keys, and fraction of spots per zone required to advance
   const STEPS = [
@@ -106,10 +103,7 @@
     "wash-name-soap": "Sæbe!",
     "wash-name-sponge": "Svamp!",
     // Playful reasons why the car is dirty
-    "wash-why-mud": "Hovsa! Bilen har kørt i en stor mudderpøl!",
-    "wash-why-icecream": "Hi-hi! Der sidder smeltet is på bilen!",
-    "wash-why-confetti": "Ej! Bilen er fuld af fest-konfetti!",
-    "wash-why-paws": "Se lige! En kat har sat mudrede poteaftryk!"
+    "wash-why-mud": "Hovsa! Bilen har kørt i en stor mudderpøl!"
   };
   const AUDIO_KEYS = Object.keys(LINES);
 
