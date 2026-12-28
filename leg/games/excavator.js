@@ -49,6 +49,44 @@
     .ex-banner.ex-show{transform:translate(-50%,0) scale(1);opacity:1}
 
     @keyframes ex-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+    @keyframes ex-wobble{0%,100%{transform:rotate(0) scale(1)}25%{transform:rotate(-8deg) scale(1.06)}75%{transform:rotate(8deg) scale(1.06)}}
+    @keyframes ex-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+    /* Rare find Crack / Brush reveal overlay */
+    .ex-reveal{position:fixed;inset:0;z-index:22;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:18px;background:rgba(20,30,48,.66);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+      opacity:0;pointer-events:none;transition:opacity .25s;touch-action:none}
+    .ex-reveal.ex-open{opacity:1;pointer-events:auto}
+    .ex-rev-card{position:relative;width:min(300px,74vw);height:min(300px,74vw);border-radius:36px;
+      background:radial-gradient(circle at 50% 45%,#fff8dc 0%,#fde68a 52%,#f59e0b 100%);
+      box-shadow:0 16px 40px rgba(0,0,0,.38),inset 0 0 0 8px rgba(255,255,255,.65);
+      display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;
+      transition:transform .16s cubic-bezier(.3,1.5,.5,1)}
+    .ex-rev-card.ex-bump{animation:ex-wobble .32s ease-out}
+    .ex-rev-card.ex-done{transform:scale(1.08);
+      background:radial-gradient(circle at 50% 45%,#ffffff 0%,#fef08a 45%,#38bdf8 100%)}
+    .ex-rev-img{width:70%;height:70%;object-fit:contain;pointer-events:none;
+      transition:transform .35s cubic-bezier(.3,1.5,.5,1),filter .3s;filter:drop-shadow(0 8px 14px rgba(31,58,95,.28))}
+    .ex-rev-card.ex-crack-mode:not(.ex-done) .ex-rev-img{opacity:.0;transform:scale(.75)}
+    .ex-rev-card.ex-done .ex-rev-img{opacity:1;transform:scale(1.08);animation:ex-float 1.8s ease-in-out infinite}
+    .ex-rev-shell{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;
+      transition:opacity .25s,transform .35s}
+    .ex-rev-card.ex-done .ex-rev-shell{opacity:0;transform:scale(1.35)}
+    .ex-rev-shell svg{width:78%;height:78%;filter:drop-shadow(0 8px 14px rgba(0,0,0,.28))}
+    .ex-rev-dirt{position:absolute;inset:0;pointer-events:none}
+    .ex-dirt-blob{position:absolute;border-radius:50%;
+      background:radial-gradient(circle at 35% 30%,#a97142 0%,#7c4a21 68%,#5c361b 100%);
+      box-shadow:inset 0 -3px 0 rgba(0,0,0,.22);
+      transition:transform .22s ease-out,opacity .22s ease-out;transform:translate(-50%,-50%) scale(1)}
+    .ex-dirt-blob.ex-gone{transform:translate(-50%,-50%) scale(0);opacity:0}
+    .ex-rev-pips{display:flex;gap:12px;align-items:center}
+    .ex-rev-pip{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.35);
+      border:3px solid rgba(255,255,255,.75);transition:background .2s,transform .2s}
+    .ex-rev-pip.ex-on{background:#ffd166;transform:scale(1.18)}
+    .ex-rev-label{color:#fff;font-weight:800;font-size:clamp(24px,4vh,34px);text-shadow:0 3px 10px rgba(0,0,0,.4);
+      min-height:1.3em;text-align:center}
+    .ex-rev-hint{color:#fef08a;font-weight:700;font-size:clamp(16px,2.6vh,22px);text-shadow:0 2px 6px rgba(0,0,0,.35)}
+
     @media (max-width:560px){
       .ex-top{gap:5px;left:calc(max(10px,env(safe-area-inset-left,0px)) + 68px);
         right:max(8px,env(safe-area-inset-right,0px))}
@@ -62,7 +100,8 @@
     }
     @media (prefers-reduced-motion:reduce){
       .ex-tbtn.ex-winch.ex-ready{animation:none}
-      .ex-dot{transition:none}
+      .ex-dot,.ex-rev-card,.ex-rev-img,.ex-dirt-blob{transition:none}
+      .ex-rev-card.ex-bump,.ex-rev-card.ex-done .ex-rev-img{animation:none}
     }
   `);
 
@@ -145,6 +184,19 @@
   let shedPulse = 0;
   let clouds = [];
 
+  // Surface cozy dino egg nest state: 0=none, 1=egg, 2=crack1, 3=crack2, 4=hatched baby dino!
+  let eggState = 0;
+  let eggWobble = 0;
+  let dinoHop = 0;
+  let eggAdvanceCool = 0;
+
+  // Rare find Brush / Crack reveal state
+  const CRACK_TYPES = new Set(["geode", "chest"]);
+  const BRUSH_TYPES = new Set(["skull", "dinotooth", "trilobite", "ammonite", "egg"]);
+  let revealEl = null;
+  let reveal = null; // { item, mode: "crack"|"brush", hits, maxHits, blobs: [], done, fallback, pointerDown }
+  let revealCloseTimer = 0;
+
   function shouldAnnounce(key, everyN) {
     const n = (seenCounts.get(key) || 0) + 1;
     seenCounts.set(key, n);
@@ -182,9 +234,231 @@
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         maxDepthMeters: sim.digger.maxDepthMeters,
-        discovered: [...discoveredCollection]
+        discovered: [...discoveredCollection],
+        eggState
       }));
     } catch (e) {}
+  }
+
+  function getEggNestX() {
+    return sim ? sim.SURFACE_TRUCK_X + 106 : 1370;
+  }
+
+  function playHatchChime() {
+    if (!snd) return;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    const ac = snd.ac, t = ac.currentTime;
+    notes.forEach((f, i) => {
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = "triangle";
+      const s = t + i * 0.08;
+      o.frequency.setValueAtTime(f, s);
+      g.gain.setValueAtTime(0.001, s);
+      g.gain.linearRampToValueAtTime(0.18, s + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, s + 0.28);
+      o.connect(g); g.connect(snd.master);
+      o.start(s); o.stop(s + 0.3);
+    });
+  }
+
+  function advanceEgg(fromTap) {
+    if (eggState <= 0) return;
+    if (eggState === 4) {
+      dinoHop = 1.0;
+      playMushroomNote(3);
+      if (sim) {
+        const sp = worldToScreen(getEggNestX(), -42);
+        Game.burst(sp.x, sp.y, ["💚", "✨", "⭐"]);
+      }
+      return;
+    }
+    eggState = Math.min(4, eggState + 1);
+    eggWobble = 1.0;
+    const sp = sim ? worldToScreen(getEggNestX(), -32) : { x: vw * 0.5, y: vh * 0.5 };
+    if (eggState < 4) {
+      playClink(eggState);
+      Game.burst(sp.x, sp.y, ["✨"]);
+      if (fromTap) showBanner(eggState === 2 ? "Krak!" : "Næsten!", "egg");
+    } else {
+      dinoHop = 1.0;
+      Game.sfx.fanfare();
+      playHatchChime();
+      Game.burst(sp.x, sp.y, ["🎉", "🦕", "✨", "⭐"]);
+      showBanner("En lille dino!", "egg");
+    }
+    saveProgress();
+  }
+
+  function buildCrackShellSvg(kind, hits) {
+    const isChest = kind === "chest";
+    const crack1 = hits >= 1 ? `<path d="M50 18 L44 38 L55 50 L47 68" stroke="#fff8dc" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>` : "";
+    const crack2 = hits >= 2 ? `<path d="M26 42 L44 38 M55 50 L74 44 M47 68 L36 82 M55 50 L64 74" stroke="#fef08a" stroke-width="4" stroke-linecap="round" fill="none"/>` : "";
+    if (isChest) {
+      return `<svg viewBox="0 0 100 100" aria-hidden="true">
+        <rect x="14" y="34" width="72" height="50" rx="10" fill="#92400e" stroke="#451a03" stroke-width="5"/>
+        <path d="M14 48 H86" stroke="#f59e0b" stroke-width="6"/>
+        <rect x="14" y="24" width="72" height="22" rx="10" fill="#b45309" stroke="#451a03" stroke-width="5"/>
+        <rect x="42" y="40" width="16" height="18" rx="4" fill="#fde047" stroke="#78350f" stroke-width="4"/>
+        ${crack1}${crack2}
+      </svg>`;
+    }
+    return `<svg viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M50 10 L76 22 L88 48 L78 78 L52 90 L24 80 L12 52 L24 22 Z" fill="#64748b" stroke="#334155" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M30 28 L46 22 L62 30" stroke="#94a3b8" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <circle cx="38" cy="60" r="5" fill="#475569"/>
+      <circle cx="64" cy="40" r="4" fill="#475569"/>
+      ${crack1}${crack2}
+    </svg>`;
+  }
+
+  function closeReveal() {
+    if (revealCloseTimer) { clearTimeout(revealCloseTimer); revealCloseTimer = 0; }
+    reveal = null;
+    if (revealEl) {
+      revealEl.classList.remove("ex-open");
+      revealEl.innerHTML = "";
+    }
+  }
+
+  function finishReveal() {
+    if (!reveal || reveal.done) return;
+    reveal.done = true;
+    const card = revealEl.querySelector(".ex-rev-card");
+    const label = revealEl.querySelector(".ex-rev-label");
+    const hint = revealEl.querySelector(".ex-rev-hint");
+    const pips = revealEl.querySelector(".ex-rev-pips");
+    if (card) {
+      card.classList.remove("ex-bump");
+      card.classList.add("ex-done");
+    }
+    if (label) label.textContent = reveal.item.name + "!";
+    if (hint) hint.textContent = "Tryk for at grave videre!";
+    if (pips) pips.querySelectorAll(".ex-rev-pip").forEach(p => p.classList.add("ex-on"));
+    revealEl.querySelectorAll(".ex-dirt-blob").forEach(b => b.classList.add("ex-gone"));
+    playHatchChime();
+    Game.sfx.right();
+    Game.burst(vw * 0.5, vh * 0.45, reveal.mode === "crack" ? ["💎", "✨", "⭐", "🎉"] : ["✨", "⭐", "🦴", "🎉"]);
+    speak(reveal.fallback, reveal.item.voiceKey, true);
+    if (reveal.item.type === "egg" && eggState === 0) {
+      eggState = 1;
+      saveProgress();
+    }
+    revealCloseTimer = setTimeout(() => {
+      revealCloseTimer = 0;
+      if (alive) closeReveal();
+    }, 3600);
+  }
+
+  function bumpRevealCard() {
+    if (!revealEl) return;
+    const card = revealEl.querySelector(".ex-rev-card");
+    if (!card) return;
+    card.classList.remove("ex-bump");
+    void card.offsetWidth;
+    card.classList.add("ex-bump");
+  }
+
+  function tapCrackReveal() {
+    if (!reveal || reveal.mode !== "crack" || reveal.done) return;
+    reveal.hits = Math.min(reveal.maxHits, reveal.hits + 1);
+    playClank();
+    playClink(reveal.hits + 1);
+    bumpRevealCard();
+    const shell = revealEl.querySelector(".ex-rev-shell");
+    if (shell) shell.innerHTML = buildCrackShellSvg(reveal.item.type, reveal.hits);
+    const pips = revealEl.querySelectorAll(".ex-rev-pip");
+    pips.forEach((p, idx) => p.classList.toggle("ex-on", idx < reveal.hits));
+    Game.burst(vw * 0.5, vh * 0.46, ["✨"]);
+    if (reveal.hits >= reveal.maxHits) finishReveal();
+  }
+
+  function brushAt(clientX, clientY, isTap) {
+    if (!reveal || reveal.mode !== "brush" || reveal.done) return;
+    const card = revealEl.querySelector(".ex-rev-card");
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    let clearedNow = 0;
+    const radius = isTap ? rect.width * 0.15 : rect.width * 0.115;
+    for (let i = 0; i < reveal.blobs.length; i++) {
+      const b = reveal.blobs[i];
+      if (b.gone) continue;
+      const bx = (b.x / 100) * rect.width;
+      const by = (b.y / 100) * rect.height;
+      if (Math.hypot(px - bx, py - by) < radius) {
+        b.gone = true;
+        b.el.classList.add("ex-gone");
+        clearedNow++;
+      }
+    }
+    // Even if a toddler taps near the edge, always knock off at least one blob on tap
+    if (isTap && clearedNow === 0) {
+      const rem = reveal.blobs.filter(b => !b.gone);
+      if (rem.length) {
+        const pick = rem[(Math.random() * rem.length) | 0];
+        pick.gone = true;
+        pick.el.classList.add("ex-gone");
+        clearedNow = 1;
+      }
+    }
+    if (clearedNow > 0) {
+      playClink(1);
+      bumpRevealCard();
+      const left = reveal.blobs.filter(b => !b.gone).length;
+      const pctDone = 1 - left / reveal.blobs.length;
+      const pips = revealEl.querySelectorAll(".ex-rev-pip");
+      pips.forEach((p, idx) => p.classList.toggle("ex-on", pctDone >= (idx + 1) / 3 * 0.92));
+      if (pctDone >= 0.92 || left <= 1) finishReveal();
+    }
+  }
+
+  function openReveal(it, fallback) {
+    if (!revealEl || reveal) return;
+    if (sim) sim.input.active = false;
+    activePointerId = null;
+    const mode = CRACK_TYPES.has(it.type) ? "crack" : "brush";
+    reveal = { item: it, mode, hits: 0, maxHits: 3, blobs: [], done: false, fallback, pointerDown: false };
+
+    const hintText = mode === "crack" ? "Tryk 3 gange!" : "Børst støvet væk!";
+    revealEl.innerHTML = `
+      <div class="ex-rev-label">${mode === "crack" ? "Hvad gemmer sig her?" : "En sjælden skat!"}</div>
+      <div class="ex-rev-card ${mode === "crack" ? "ex-crack-mode" : ""}">
+        <img class="ex-rev-img" src="images/excavator/${it.type}.webp" alt="${it.name}">
+        ${mode === "crack" ? `<div class="ex-rev-shell">${buildCrackShellSvg(it.type, 0)}</div>` : `<div class="ex-rev-dirt"></div>`}
+      </div>
+      <div class="ex-rev-pips"><span class="ex-rev-pip"></span><span class="ex-rev-pip"></span><span class="ex-rev-pip"></span></div>
+      <div class="ex-rev-hint">${hintText}</div>
+    `;
+
+    if (mode === "brush") {
+      const dirtLayer = revealEl.querySelector(".ex-rev-dirt");
+      const pts = [
+        // Full blanket of dirt blobs so it takes several real swipes to uncover
+        [24, 24, 26], [42, 22, 28], [60, 22, 28], [76, 26, 26],
+        [22, 40, 28], [38, 38, 30], [54, 38, 30], [72, 40, 28],
+        [22, 56, 28], [38, 54, 30], [54, 54, 30], [72, 56, 28],
+        [26, 72, 26], [44, 72, 28], [60, 72, 28], [76, 70, 24],
+        // Second layer of stubborn smaller clumps right over the fossil
+        [32, 32, 22], [50, 30, 22], [66, 32, 22],
+        [30, 48, 22], [48, 46, 24], [64, 48, 22],
+        [34, 64, 22], [52, 64, 22], [68, 62, 20]
+      ];
+      pts.forEach(([x, y, s]) => {
+        const el = document.createElement("div");
+        el.className = "ex-dirt-blob";
+        el.style.left = x + "%";
+        el.style.top = y + "%";
+        el.style.width = s + "%";
+        el.style.height = s + "%";
+        dirtLayer.appendChild(el);
+        reveal.blobs.push({ x, y, gone: false, el });
+      });
+    }
+
+    revealEl.classList.add("ex-open");
+    playCrystalChime();
   }
 
   function speak(text, key, force) {
@@ -949,6 +1223,108 @@
         c.moveTo(ax, 48 + bob); c.lineTo(ax - 9, 34 + bob); c.lineTo(ax - 3.5, 34 + bob);
         c.lineTo(ax - 3.5, 27 + bob); c.lineTo(ax + 3.5, 27 + bob); c.lineTo(ax + 3.5, 34 + bob); c.lineTo(ax + 9, 34 + bob);
         c.closePath(); c.fill();
+      }
+
+      // Surface Dump Truck chassis & wheels (below) + Cozy Dino Egg Nest right beside the truck!
+      if (eggState > 0) {
+        const nx = getEggNestX();
+        const wobbleAng = (eggWobble > 0 && !reducedMotion) ? Math.sin(eggWobble * Math.PI * 6) * 0.24 * eggWobble : 0;
+        const hopY = (dinoHop > 0 && !reducedMotion) ? -Math.sin(dinoHop * Math.PI) * 28 : 0;
+        c.save();
+        c.translate(nx, 0);
+        // Shadow
+        c.fillStyle = "rgba(31,58,95,0.22)";
+        c.beginPath(); c.ellipse(0, 2, 34, 7, 0, 0, Math.PI * 2); c.fill();
+        // Woven straw nest back
+        c.fillStyle = "#b45309";
+        c.strokeStyle = "#78350f";
+        c.lineWidth = 3;
+        c.beginPath(); c.ellipse(0, -8, 30, 12, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        if (eggState < 4) {
+          c.save();
+          c.translate(0, -14);
+          c.rotate(wobbleAng);
+          // Speckled dino egg
+          c.fillStyle = "#fefce8";
+          c.strokeStyle = "#4d7c0f";
+          c.lineWidth = 3;
+          c.beginPath();
+          c.ellipse(0, -14, 18, 23, 0, 0, Math.PI * 2);
+          c.fill(); c.stroke();
+          // Green spots
+          c.fillStyle = "#86efac";
+          c.beginPath(); c.arc(-7, -20, 4.5, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.arc(8, -10, 5, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.arc(-4, -5, 3.5, 0, Math.PI * 2); c.fill();
+          // Progressive cracks
+          if (eggState >= 2) {
+            c.strokeStyle = "#365314";
+            c.lineWidth = 2.6;
+            c.lineCap = "round";
+            c.beginPath(); c.moveTo(-6, -34); c.lineTo(-2, -24); c.lineTo(6, -18); c.stroke();
+          }
+          if (eggState >= 3) {
+            c.strokeStyle = "#365314";
+            c.lineWidth = 2.8;
+            c.beginPath(); c.moveTo(10, -29); c.lineTo(6, -18); c.lineTo(-10, -14); c.stroke();
+            // Cute peeking glow
+            c.fillStyle = "rgba(253,224,71,0.55)";
+            c.beginPath(); c.arc(2, -19, 5, 0, Math.PI * 2); c.fill();
+          }
+          c.restore();
+        } else {
+          // Hatched waving baby dino!
+          const idleBob = reducedMotion ? 0 : Math.sin(animTime * 4) * 2.2;
+          const wave = reducedMotion ? 0 : Math.sin(animTime * 6) * 0.35;
+          c.save();
+          c.translate(0, -16 + hopY + idleBob);
+          // Tail
+          c.fillStyle = "#4ade80";
+          c.strokeStyle = "#166534";
+          c.lineWidth = 2.6;
+          c.beginPath(); c.moveTo(-12, -2); c.quadraticCurveTo(-28, -4, -30, -14); c.quadraticCurveTo(-18, -12, -12, -10); c.closePath(); c.fill(); c.stroke();
+          // Body
+          c.beginPath(); c.ellipse(0, -10, 17, 19, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+          // Belly
+          c.fillStyle = "#fef9c3";
+          c.beginPath(); c.ellipse(3, -7, 10, 12, 0, 0, Math.PI * 2); c.fill();
+          // Head
+          c.fillStyle = "#4ade80";
+          c.beginPath(); c.ellipse(4, -32, 16, 14, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+          // Head crest
+          c.fillStyle = "#facc15";
+          c.beginPath(); c.arc(-6, -42, 4.5, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.arc(2, -45, 5, 0, Math.PI * 2); c.fill();
+          // Cute waving arm
+          c.save();
+          c.translate(15, -18);
+          c.rotate(-0.5 + wave);
+          c.fillStyle = "#4ade80";
+          c.beginPath(); c.ellipse(6, 0, 7, 4, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.restore();
+          // Blinking eyes + rosy cheek + smile
+          const blink = !reducedMotion && Math.sin(animTime * 0.9) > 0.96;
+          c.fillStyle = "#1f2937";
+          if (blink) {
+            c.fillRect(2, -35, 5, 2);
+            c.fillRect(10, -35, 5, 2);
+          } else {
+            c.beginPath(); c.arc(5, -34, 2.8, 0, Math.PI * 2); c.fill();
+            c.beginPath(); c.arc(13, -34, 2.8, 0, Math.PI * 2); c.fill();
+          }
+          c.fillStyle = "#fda4af";
+          c.beginPath(); c.arc(1, -28, 3.2, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = "#166534";
+          c.lineWidth = 2;
+          c.beginPath(); c.arc(9, -29, 4.5, 0.1, Math.PI - 0.1); c.stroke();
+          c.restore();
+        }
+        // Nest front rim
+        c.fillStyle = "#d97706";
+        c.strokeStyle = "#78350f";
+        c.lineWidth = 3;
+        c.beginPath(); c.ellipse(0, -4, 30, 9, 0, 0, Math.PI); c.fill(); c.stroke();
+        c.restore();
       }
 
       // Surface Red Dump Truck (right of entrance) catching treasures — tap to honk & tip!
@@ -1877,11 +2253,16 @@
     sim.input.keyY = (keysHeld.down ? 1 : 0) - (keysHeld.up ? 1 : 0);
 
     const FIXED = 1 / 60;
-    accumDt = Math.min(accumDt + rawDt, FIXED * 3);
-    while (accumDt >= FIXED) {
-      sim.step(FIXED);
-      accumDt -= FIXED;
+    if (!reveal) {
+      accumDt = Math.min(accumDt + rawDt, FIXED * 3);
+      while (accumDt >= FIXED) {
+        sim.step(FIXED);
+        accumDt -= FIXED;
+      }
     }
+    if (eggWobble > 0) eggWobble = Math.max(0, eggWobble - rawDt * 1.4);
+    if (dinoHop > 0) dinoHop = Math.max(0, dinoHop - rawDt * 2.0);
+    if (eggAdvanceCool > 0) eggAdvanceCool = Math.max(0, eggAdvanceCool - rawDt);
 
     if (shedPulse > 0) shedPulse = Math.max(0, shedPulse - rawDt * 2.2);
     for (let i = upgradeSparks.length - 1; i >= 0; i--) {
@@ -1906,10 +2287,16 @@
 
   /* ---------- Input Handlers ---------- */
   function onPointerDown(e) {
-    if (!alive || !sim) return;
+    if (!alive || !sim || reveal) return;
     initAudio();
     if (activePointerId !== null) return;
     const w = screenToWorld(e.clientX, e.clientY);
+
+    // Tap directly on surface Dino Egg Nest -> wobble, crack, hatch, or make baby dino hop!
+    if (eggState > 0 && w.y < 14 && w.y > -78 && Math.abs(w.x - getEggNestX()) < 48) {
+      advanceEgg(true);
+      return;
+    }
 
     // Tap directly on surface dump truck -> playful honk & tip!
     if (w.y < 10 && w.y > -65 && Math.abs(w.x - sim.truck.x) < 62) {
@@ -1952,6 +2339,14 @@
   function onKeyDown(e) {
     if (!alive || !sim) return;
     initAudio();
+    if (reveal) {
+      if (e.key === " " || e.key === "Enter") {
+        if (reveal.done) closeReveal();
+        else if (reveal.mode === "crack") tapCrackReveal();
+        else brushAt(vw * 0.5, vh * 0.45, true);
+      }
+      return;
+    }
     if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keysHeld.left = true;
     if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keysHeld.right = true;
     if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") keysHeld.up = true;
@@ -2039,45 +2434,49 @@
           const voiceFree = !Game.isTalking() && (now - lastVoiceAt >= 1200);
 
           // Explain each item ONCE per session when the voice is free!
-          // If 3 items are found at once, item 1 speaks & is marked played; items 2 & 3 stay
-          // unplayed so they still get explained the next time you find them this session!
-          if (!alreadyExplained && (voiceFree || it.mega)) {
+          // Rare finds pause for a cozy Crack (geode/chest) or Brush (fossil/egg) moment!
+          const fallback = {
+            carrot: "Se, en stor gulerod! Gulerødder vokser nede i jorden og smager dejligt knasende!",
+            acorn: "Et lille agern! Det falder ned fra store egetræer, og egern elsker at spise dem!",
+            marble: "Ej, en glaskugle! Det er en lille skinnende kugle af glas, man kan trille og lege med!",
+            horseshoe: "En hestesko! Heste har sko af jern under hovene, så de ikke får ondt i fødderne!",
+            truffle: "En trøffel! Det er en helt særlig svamp, der vokser nede under jorden!",
+            coin: "Ej, en guldmønt! En skinnende mønt fra en rigtig skat!",
+            pot: "En gammel lerkrukke! For lang tid siden brugte man krukker af ler til vand og mad!",
+            key: "En gammel nøgle! Nøgler bruger man til at låse hemmelige døre og skattekister op!",
+            pocketwatch: "Tik tak, et lommeur! Det er et lille ur, man havde i lommen for at se hvad klokken var!",
+            ring: "Ej, en guldring med en rød sten! Den kan man have på fingeren, så den glimter!",
+            amber: "En ravsten! Rav er gammel størknet harpiks fra træer, som lyser gyldent!",
+            dinotooth: "Hold da op, en dinotand! En kæmpe tand fra en dinosaur, der levede for millioner af år siden!",
+            trilobite: "En trilobit! Det var et lille havdyr med skjold, der levede længe før dinosaurerne!",
+            ammonite: "Et fossil! En snegleskal af sten, der har ligget gemt i jorden i millioner af år!",
+            egg: "Se, et dino-æg! Små dinosaur-unger kom ud af æg, ligesom fugle og skildpadder!",
+            skull: "Hold da op, et dinosaurkranium! Det er knoglerne fra en stor dinosaurs hoved!",
+            geode: "En krystalsten! Udenpå ligner den en almindelig sten, men indeni gemmer den lilla krystaller!",
+            emerald: "En smaragd! Det er en sjælden, funklende grøn ædelsten dybt nede i jorden!",
+            ruby: "En rubin! Det er en dybrød og meget sjælden ædelsten!",
+            diamond: "Hurra, en diamant! Det er den hårdeste og mest skinnende ædelsten i hele verden!",
+            goldnugget: "Ej, en guldklump! Et tungt stykke ægte guld direkte fra fjeldet!",
+            chalice: "Et guldbæger! En fin gylden kop, som konger og dronninger drak af i gamle dage!",
+            crown: "Hurra, en kongekrone! En gylden krone med ædelsten til en rigtig konge eller dronning!",
+            chest: "Hurra, en skattekiste! En hel kiste fyldt med hemmelige guldskatte!"
+          }[it.type] || "Ej! Du fandt en skat!";
+
+          if (!alreadyExplained && (CRACK_TYPES.has(it.type) || BRUSH_TYPES.has(it.type))) {
+            explainedThisSession.add(it.type);
+            openReveal(it, fallback);
+          } else if (!alreadyExplained && (voiceFree || it.mega)) {
             explainedThisSession.add(it.type);
             Game.sfx.right();
             const sp = worldToScreen(it.x, it.y);
             Game.burst(sp.x, sp.y, it.mega ? ["🎉", "👑", "✨", "⭐"] : ["✨", "⭐"]);
             showBanner(it.name + "!", it.type);
-            const fallback = {
-              carrot: "Se, en stor gulerod! Gulerødder vokser nede i jorden og smager dejligt knasende!",
-              acorn: "Et lille agern! Det falder ned fra store egetræer, og egern elsker at spise dem!",
-              marble: "Ej, en glaskugle! Det er en lille skinnende kugle af glas, man kan trille og lege med!",
-              horseshoe: "En hestesko! Heste har sko af jern under hovene, så de ikke får ondt i fødderne!",
-              truffle: "En trøffel! Det er en helt særlig svamp, der vokser nede under jorden!",
-              coin: "Ej, en guldmønt! En skinnende mønt fra en rigtig skat!",
-              pot: "En gammel lerkrukke! For lang tid siden brugte man krukker af ler til vand og mad!",
-              key: "En gammel nøgle! Nøgler bruger man til at låse hemmelige døre og skattekister op!",
-              pocketwatch: "Tik tak, et lommeur! Det er et lille ur, man havde i lommen for at se hvad klokken var!",
-              ring: "Ej, en guldring med en rød sten! Den kan man have på fingeren, så den glimter!",
-              amber: "En ravsten! Rav er gammel størknet harpiks fra træer, som lyser gyldent!",
-              dinotooth: "Hold da op, en dinotand! En kæmpe tand fra en dinosaur, der levede for millioner af år siden!",
-              trilobite: "En trilobit! Det var et lille havdyr med skjold, der levede længe før dinosaurerne!",
-              ammonite: "Et fossil! En snegleskal af sten, der har ligget gemt i jorden i millioner af år!",
-              egg: "Se, et dino-æg! Små dinosaur-unger kom ud af æg, ligesom fugle og skildpadder!",
-              skull: "Hold da op, et dinosaurkranium! Det er knoglerne fra en stor dinosaurs hoved!",
-              geode: "En krystalsten! Udenpå ligner den en almindelig sten, men indeni gemmer den lilla krystaller!",
-              emerald: "En smaragd! Det er en sjælden, funklende grøn ædelsten dybt nede i jorden!",
-              ruby: "En rubin! Det er en dybrød og meget sjælden ædelsten!",
-              diamond: "Hurra, en diamant! Det er den hårdeste og mest skinnende ædelsten i hele verden!",
-              goldnugget: "Ej, en guldklump! Et tungt stykke ægte guld direkte fra fjeldet!",
-              chalice: "Et guldbæger! En fin gylden kop, som konger og dronninger drak af i gamle dage!",
-              crown: "Hurra, en kongekrone! En gylden krone med ædelsten til en rigtig konge eller dronning!",
-              chest: "Hurra, en skattekiste! En hel kiste fyldt med hemmelige guldskatte!"
-            }[it.type] || "Ej! Du fandt en skat!";
             speak(fallback, it.voiceKey, true);
           } else {
             // Already explained this session (or another voice is currently speaking) -> crisp clink!
             playClink(2);
           }
+          if (it.type === "egg" && eggState === 0) eggState = 1;
           saveProgress();
         },
         onCargoFull() {
@@ -2093,6 +2492,10 @@
         },
         onTruckCatch() {
           Game.sfx.click();
+          if (eggState >= 1 && eggState < 4 && eggAdvanceCool <= 0) {
+            eggAdvanceCool = 6.0;
+            later(() => { if (alive && eggState >= 1 && eggState < 4) advanceEgg(false); }, 700);
+          }
           // Launch a golden spark arcing from the truck to the workshop upgrade bar!
           if (sim.getNextUpgrade()) {
             upgradeSparks.push({
@@ -2254,10 +2657,16 @@
 
       // Restore saved museum trophy collection (each expedition starts fresh at Lv.1 so layer progression always works!)
       discoveredCollection = new Set();
+      eggState = 0;
+      eggWobble = 0;
+      dinoHop = 0;
+      eggAdvanceCool = 0;
       const saved = loadProgress();
       if (saved) {
         sim.digger.maxDepthMeters = Math.max(0, saved.maxDepthMeters || 0);
         if (Array.isArray(saved.discovered)) saved.discovered.forEach(k => discoveredCollection.add(k));
+        if (typeof saved.eggState === "number") eggState = saved.eggState;
+        else if (discoveredCollection.has("egg")) eggState = 1;
       }
 
       // Optional deep-link jump for testing deep biomes & secret rooms
@@ -2265,6 +2674,10 @@
         sim.digger.level = 4;
         sim.digger.y = 2280;
         sim.digger.x = sim.WORLD_W * 0.5;
+      } else if (Game.deep === "egg") {
+        eggState = 1;
+        sim.digger.y = -20;
+        sim.digger.x = sim.SURFACE_TRUCK_X + 60;
       } else if (Game.deep === "chamber" || Game.deep === "water" || Game.deep === "vault" || Game.deep === "subway" || Game.deep === "mushroom") {
         sim.digger.level = Game.deep === "chamber" ? 5 : 4;
         const target = sim.getCaverns().find(c => c.kind === Game.deep);
@@ -2291,6 +2704,7 @@
             <button class="ex-tbtn ex-newmap" aria-label="Ny verden">${SVG_ICONS.newMap}</button>
           </div>
           <div class="ex-banner" aria-live="polite"></div>
+          <div class="ex-reveal" role="dialog" aria-live="polite"></div>
         </div>
       `;
 
@@ -2303,6 +2717,32 @@
       winchBtn = root.querySelector(".ex-winch");
       newMapBtn = root.querySelector(".ex-newmap");
       bannerEl = root.querySelector(".ex-banner");
+      revealEl = root.querySelector(".ex-reveal");
+
+      revealEl.addEventListener("pointerdown", e => {
+        if (!reveal) return;
+        initAudio();
+        e.stopPropagation();
+        if (reveal.done) { closeReveal(); return; }
+        reveal.pointerDown = true;
+        if (reveal.mode === "crack") tapCrackReveal();
+        else brushAt(e.clientX, e.clientY, true);
+      });
+      revealEl.addEventListener("pointermove", e => {
+        if (!reveal || reveal.done || !reveal.pointerDown || reveal.mode !== "brush") return;
+        brushAt(e.clientX, e.clientY, false);
+      });
+      revealEl.addEventListener("pointerup", () => { if (reveal) reveal.pointerDown = false; });
+      revealEl.addEventListener("pointercancel", () => { if (reveal) reveal.pointerDown = false; });
+
+      // Deep-link preview of rare find Crack/Brush reveal for quick testing
+      if (Game.deep === "geode") {
+        later(() => openReveal({ type: "geode", name: "Krystalsten", voiceKey: "exc-found-geode" },
+          "En krystalsten! Udenpå ligner den en almindelig sten, men indeni gemmer den lilla krystaller!"), 200);
+      } else if (Game.deep === "fossil") {
+        later(() => openReveal({ type: "skull", name: "Dinokranium", voiceKey: "exc-found-skull" },
+          "Hold da op, et dinosaurkranium! Det er knoglerne fra en stor dinosaurs hoved!"), 200);
+      }
 
       resizeCanvas();
 
@@ -2334,8 +2774,9 @@
       rafId = requestAnimationFrame(loop);
     },
 
-    stop() {
+      stop() {
       alive = false;
+      closeReveal();
       if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
       timers.forEach(clearTimeout);
       timers = [];
@@ -2353,7 +2794,7 @@
       canvas = null; ctx = null;
       lightCanvas = null; lightCtx = null;
       depthEl = null; depthDotEl = null; cargoDotsEl = null; starsEl = null;
-      winchBtn = null; newMapBtn = null; bannerEl = null;
+      winchBtn = null; newMapBtn = null; bannerEl = null; revealEl = null;
       activePointerId = null;
     }
   });
