@@ -12,9 +12,30 @@
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
     <script src="/js/theme-init.js"></script>
+    <script>
+        if (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true) {
+            document.documentElement.classList.add("pwa-standalone");
+        }
+    </script>
     <link rel="stylesheet" href="/style.css">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <style>
+        @media (display-mode: standalone) {
+            #menu,
+            .me-dot {
+                display: none !important;
+            }
+            .app-shell {
+                margin-top: 8px;
+            }
+        }
+        html.pwa-standalone #menu,
+        html.pwa-standalone .me-dot {
+            display: none !important;
+        }
+        html.pwa-standalone .app-shell {
+            margin-top: 8px;
+        }
 
         .search-container {
             position: relative;
