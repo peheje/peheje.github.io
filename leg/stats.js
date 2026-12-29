@@ -181,12 +181,13 @@
       btn.textContent = "⏳ Opdaterer …";
       try {
         if ("serviceWorker" in navigator) {
+          const appScope = new URL("./", location.href).href;
           const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map(r => r.unregister()));
+          await Promise.all(regs.filter(r => r.scope === appScope).map(r => r.unregister()));
         }
         if ("caches" in window) {
           const ks = await caches.keys();
-          await Promise.all(ks.map(k => caches.delete(k)));
+          await Promise.all(ks.filter(k => k.startsWith("legekassen-")).map(k => caches.delete(k)));
         }
         const ver = window.LK_VERSION ? "?v=" + encodeURIComponent(window.LK_VERSION) : "";
         const gameFiles = [...new Set(Game.games.flatMap(g => g.files || ["games/" + g.id + ".js"]))];

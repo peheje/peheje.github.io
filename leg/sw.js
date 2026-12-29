@@ -2,8 +2,9 @@
 // Relative paths make it work both on localhost (/) and GitHub Pages (/leg/).
 // When publishing, scripts/publish-github-pages.mjs automatically stamps CACHE with the git hash
 // so updated audio, images, and games roll out automatically on iPads.
-const CACHE = "legekassen-d54c2f8";
-const VER = "d54c2f8";
+const CACHE = "legekassen-dc7d3cc";
+const CACHE_PREFIX = "legekassen-";
+const VER = "dc7d3cc";
 const NET_TIMEOUT_MS = 2000;
 const vurl = (p) => (VER && /\.js$/.test(p) ? `${p}?v=${encodeURIComponent(VER)}` : p);
 const CORE = [
@@ -55,18 +56,18 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
 // Cache-first for versioned/immutable files (vendor)
 async function cacheFirst(req) {
-  const cached = await caches.match(req);
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(req);
   if (cached) return cached;
   const res = await fetch(req);
   if (res && (res.status === 200 || res.type === "opaque")) {
-    const cache = await caches.open(CACHE);
     cache.put(req, res.clone()).catch(() => {});
   }
   return res;
@@ -75,10 +76,10 @@ async function cacheFirst(req) {
 // Stale-while-revalidate for audio and images: responds immediately from cache (0 ms / offline),
 // and quietly updates in the background if the file changed on the server.
 async function staleWhileRevalidate(req, evt) {
-  const cached = await caches.match(req);
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(req);
   const netP = fetch(req).then(async (res) => {
     if (res && (res.status === 200 || res.type === "opaque")) {
-      const cache = await caches.open(CACHE);
       await cache.put(req, res.clone()).catch(() => {});
     }
     return res;
@@ -93,10 +94,10 @@ async function staleWhileRevalidate(req, evt) {
 // Network-first with a short timeout and cache fallback for HTML and JS:
 // fresh when online, but never hangs on slow/flaky Wi-Fi.
 async function networkFirst(req, isNav, evt) {
-  const cached = await caches.match(req, { ignoreSearch: isNav });
+  const cache = await caches.open(CACHE);
+  const cached = await cache.match(req, { ignoreSearch: isNav });
   const netP = fetch(req, { cache: "no-cache" }).then(async (res) => {
     if (res && res.status === 200) {
-      const cache = await caches.open(CACHE);
       await cache.put(req, res.clone()).catch(() => {});
     }
     return res;
@@ -120,7 +121,7 @@ async function networkFirst(req, isNav, evt) {
     return await netP;
   } catch (err) {
     if (isNav) {
-      return (await caches.match("./index.html")) || (await caches.match("./"));
+      return (await cache.match("./index.html")) || (await cache.match("./"));
     }
     throw err;
   }
