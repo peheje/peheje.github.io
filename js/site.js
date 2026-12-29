@@ -316,6 +316,19 @@ function renderThemeToggle() {
 
 // ---- Navigation ----
 
+let pageLeaveResetTimer = null;
+
+function resetPageTransitionState() {
+  if (pageLeaveResetTimer) {
+    window.clearTimeout(pageLeaveResetTimer);
+    pageLeaveResetTimer = null;
+  }
+  document.body.classList.remove("page-leaving");
+  document.documentElement.classList.remove("page-loading");
+  document.body.classList.add("page-loaded");
+  window.__suppressActivePageBeforeUnload = false;
+}
+
 function navigateWithTransition(url) {
   if (!url || document.body.classList.contains("page-leaving")) {
     return;
@@ -335,6 +348,13 @@ function navigateWithTransition(url) {
   window.setTimeout(() => {
     window.__suppressActivePageBeforeUnload = true;
     window.location.href = url;
+    // Safety net: if an installed PWA opens an out-of-scope link in an overlay tab
+    // without unloading this page, restore visibility if still active.
+    pageLeaveResetTimer = window.setTimeout(() => {
+      if (document.visibilityState === "visible") {
+        resetPageTransitionState();
+      }
+    }, 1200);
   }, pageTransitionDurationMs);
 }
 
@@ -352,6 +372,18 @@ function switchToRelativeSite(direction) {
 }
 
 function initPageTransitions() {
+  window.addEventListener("pageshow", resetPageTransitionState);
+  window.addEventListener("focus", () => {
+    if (document.body.classList.contains("page-leaving")) {
+      resetPageTransitionState();
+    }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && document.body.classList.contains("page-leaving")) {
+      resetPageTransitionState();
+    }
+  });
+
   document.addEventListener("click", (event) => {
     if (!window.location) {
       return;
