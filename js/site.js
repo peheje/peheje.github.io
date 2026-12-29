@@ -27,7 +27,7 @@ const sites = [
     category: "Health",
   },
   {
-    url: "/weather.html",
+    url: "/weather/",
     name: "Weather",
     about: "Check local weather and track UV index curve throughout the day.",
     category: "Health",
@@ -122,12 +122,22 @@ function hamsterBurrowUnlocked() {
 }
 export const THEME_CHANGED_EVENT = "peheje:theme-changed";
 
+const pathAliases = {
+  "/weather": "/weather/",
+  "/weather.html": "/weather/",
+  "/weather/index.html": "/weather/",
+};
+
+function normalizePathname(pathname) {
+  return pathAliases[pathname] || pathname;
+}
+
 const themes = [
-  { key: "warm", className: "theme-warm", label: "W", title: "Warm theme" },
-  { key: "blue", className: "theme-blue", label: "B", title: "Blue theme" },
-  { key: "paper", className: "", label: "P", title: "Paper theme" },
-  { key: "forest", className: "theme-forest", label: "F", title: "Forest theme" },
-  { key: "dusk", className: "theme-dusk", label: "D", title: "Dusk theme" },
+  { key: "warm", className: "theme-warm", label: "W", title: "Warm theme", themeColor: "#1a1410" },
+  { key: "blue", className: "theme-blue", label: "B", title: "Blue theme", themeColor: "#0f1726" },
+  { key: "paper", className: "", label: "P", title: "Paper theme", themeColor: "#f6f2e8" },
+  { key: "forest", className: "theme-forest", label: "F", title: "Forest theme", themeColor: "#162018" },
+  { key: "dusk", className: "theme-dusk", label: "D", title: "Dusk theme", themeColor: "#171327" },
 ];
 const pageTransitionDurationMs = 220;
 window.__suppressActivePageBeforeUnload = false;
@@ -167,9 +177,18 @@ function getFavoriteUrls() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        // Filter out URLs that no longer exist in sites
+        // Migrate legacy URLs, deduplicate, and filter out URLs that no longer exist in sites
         const validUrls = new Set(internalSites.map((s) => s.url));
-        return parsed.filter((url) => validUrls.has(url));
+        const seen = new Set();
+        const result = [];
+        for (const rawUrl of parsed) {
+          const url = normalizePathname(rawUrl);
+          if (validUrls.has(url) && !seen.has(url)) {
+            seen.add(url);
+            result.push(url);
+          }
+        }
+        return result;
       }
     }
   } catch {
@@ -205,7 +224,8 @@ function getFavoriteSites() {
 
 function getCurrentSite() {
   if (!window.location) return null;
-  return internalSites.find((site) => site.url === window.location.pathname) || null;
+  const currentPath = normalizePathname(window.location.pathname);
+  return internalSites.find((site) => site.url === currentPath) || null;
 }
 
 // ---- Theme ----
@@ -249,6 +269,11 @@ function applyTheme() {
     document.documentElement.classList.toggle(theme.className, theme.key === activeTheme.key);
     document.body.classList.toggle(theme.className, theme.key === activeTheme.key);
   });
+
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeColorMeta && activeTheme.themeColor) {
+    themeColorMeta.setAttribute("content", activeTheme.themeColor);
+  }
 }
 
 function renderThemeToggle() {
@@ -315,7 +340,8 @@ function navigateWithTransition(url) {
 
 function switchToRelativeSite(direction) {
   if (!window.location) return;
-  const currentIndex = internalSites.findIndex((site) => site.url === window.location.pathname);
+  const currentPath = normalizePathname(window.location.pathname);
+  const currentIndex = internalSites.findIndex((site) => site.url === currentPath);
 
   if (currentIndex === -1) {
     return;
@@ -417,7 +443,7 @@ function buildNavLink(site) {
   link.textContent = site.name;
   link.title = site.about;
 
-  if (site.url === window.location.pathname) {
+  if (site.url === normalizePathname(window.location.pathname)) {
     link.classList.add("active");
   }
 
@@ -664,7 +690,8 @@ function rebuildFavoritesNav(container) {
 }
 
 export function mountSiteShell() {
-  const site = sites.find((entry) => entry.url === window.location.pathname);
+  const currentPath = normalizePathname(window.location.pathname);
+  const site = sites.find((entry) => entry.url === currentPath);
 
   if (!site) {
     throw new Error(`Unknown site for path ${window.location.pathname}`);

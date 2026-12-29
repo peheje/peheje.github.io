@@ -69,11 +69,20 @@ export function normalizeHamsterState(value, now = Date.now()) {
     secrets: { ...safeRecord(source.secrets) },
     eventCounts: { ...safeRecord(source.eventCounts) },
     lastEventAtByEvent: { ...safeRecord(source.lastEventAtByEvent) },
-    pageVisits: { ...safeRecord(source.pageVisits) },
+    pageVisits: normalizePageVisits(source.pageVisits),
     seenEncounterIds: { ...safeRecord(source.seenEncounterIds) },
     lastEncounterAtByEvent: { ...safeRecord(source.lastEncounterAtByEvent) },
     lastRelationshipAtByEvent: { ...safeRecord(source.lastRelationshipAtByEvent) },
   };
+}
+
+function normalizePageVisits(rawVisits) {
+  const visits = { ...safeRecord(rawVisits) };
+  if (Object.prototype.hasOwnProperty.call(visits, "/weather.html")) {
+    visits["/weather/"] = safeCount(visits["/weather/"]) + safeCount(visits["/weather.html"]);
+    delete visits["/weather.html"];
+  }
+  return visits;
 }
 
 function cooldownElapsed(lastAt, cooldownMs, now) {

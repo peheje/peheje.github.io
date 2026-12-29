@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Weather · peheje</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f6f2e8">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Weather">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+    <script src="/js/theme-init.js"></script>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <style>
+
+        .search-container {
+            position: relative;
+            width: 100%;
+        }
+
+        .search-row {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            align-items: stretch;
+        }
+
+        .search-row input[type="text"] {
+            flex: 1;
+        }
+
+        .search-row input[type="text"],
+        .search-row .btn-small {
+            box-sizing: border-box;
+            height: 42px;
+            min-height: 42px;
+        }
+
+        .search-row .btn-small {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.2;
+        }
+
+        .suggestions-list {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            background: var(--surface-strong);
+            border: 1px solid var(--input-border);
+            border-radius: var(--radius-md);
+            z-index: 50;
+            max-height: 200px;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            display: none;
+        }
+
+        .suggestion-item {
+            display: block;
+            width: 100%;
+            padding: 10px 14px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--line);
+            color: var(--text);
+            font-size: 0.9rem;
+            transition: background-color 0.15s ease;
+            background: transparent;
+            border-left: none;
+            border-right: none;
+            border-top: none;
+            text-align: left;
+        }
+
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+
+        .suggestion-item:hover {
+            background-color: var(--nav-hover-bg);
+            color: var(--accent);
+        }
+
+        .geocoding-attribution {
+            margin: 6px 0 0;
+            color: var(--muted);
+            font-size: 0.72rem;
+        }
+
+        .geocoding-attribution a {
+            color: inherit;
+        }
+
+        .location-info {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            align-items: start;
+            gap: 4px 16px;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            line-height: 1.35;
+            color: var(--muted);
+        }
+
+        .location-selection {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 2px 6px;
+            min-width: 0;
+        }
+
+        .location-coordinates {
+            display: inline-block;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .location-updated {
+            white-space: nowrap;
+            opacity: 0.7;
+        }
+
+        @media (min-width: 600px) {
+            .location-info {
+                grid-template-columns: minmax(0, 1fr) auto;
+            }
+        }
+
+        .weather-summary-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
+        @media (min-width: 600px) {
+            .weather-summary-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .graphs-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+        }
+        @media (min-width: 768px) {
+            .graphs-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .weather-summary-grid > *,
+        .graphs-grid > * {
+            min-width: 0;
+        }
+
+        .active-location {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .gps-badge {
+            display: none;
+            align-items: center;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #ffffff;
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);
+            vertical-align: middle;
+            line-height: 1;
+        }
+
+        .weather-actions {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 14px;
+            align-items: stretch;
+            width: 100%;
+        }
+
+        .forecast-tab-label {
+            display: flex;
+            align-items: center;
+            min-height: 36px;
+            color: var(--text);
+            font-size: 0.78rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .forecast-tab-group {
+            display: flex;
+            align-items: stretch;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .forecast-tab-group .curve-tabs {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .curve-tabs {
+            position: relative;
+            display: flex;
+            align-items: stretch;
+            gap: 4px;
+            background: var(--nav-bg);
+            border: 1px solid var(--nav-border);
+            border-radius: var(--btn-radius);
+            padding: 2px;
+            overflow-x: auto;
+            flex-wrap: nowrap;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+            width: 100%;
+        }
+
+        .curve-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .forecast-range-tabs .curve-tab {
+            flex: 1 0 66px;
+            min-width: 66px;
+        }
+
+        .forecast-day-tabs .curve-tab {
+            min-width: 80px;
+        }
+
+        @media (min-width: 768px) {
+            .weather-actions {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                padding-left: 0;
+                padding-right: 0;
+            }
+
+            .forecast-range-group {
+                padding-left: 14px;
+            }
+
+            .forecast-day-group {
+                padding-right: 14px;
+            }
+        }
+
+        @media (max-width: 599px) {
+            .forecast-tab-group {
+                width: 100%;
+            }
+        }
+
+        .uv-circle-small {
+            width: 70px !important;
+            height: 70px !important;
+            border-width: 4px !important;
+            box-shadow: 0 0 12px color-mix(in srgb, var(--uv-color) 25%, transparent),
+                        inset 0 2px 6px rgba(0, 0, 0, 0.12) !important;
+            margin: 0 !important;
+        }
+
+        .uv-circle-small .uv-hero-val {
+            font-size: 1.6rem !important;
+        }
+
+        .uv-hero-circle {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-soft);
+            border: 6px solid var(--uv-color);
+            color: var(--text) !important;
+            font-weight: 800;
+            box-shadow: 0 0 20px color-mix(in srgb, var(--uv-color) 30%, transparent),
+                        inset 0 4px 10px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s ease;
+        }
+
+        .uv-hero-circle span {
+            color: inherit !important;
+        }
+
+        .uv-hero-val {
+            font-size: 2.2rem;
+            line-height: 1.1;
+        }
+
+        .uv-hero-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 700;
+        }
+
+        /* UV Level Colors */
+        .uv-hero-circle.uv-low {
+            --uv-color: #22c55e;
+        }
+        .uv-hero-circle.uv-moderate {
+            --uv-color: #eab308;
+        }
+        .uv-hero-circle.uv-high {
+            --uv-color: #ea580c;
+        }
+        .uv-hero-circle.uv-veryhigh {
+            --uv-color: #dc2626;
+        }
+        .uv-hero-circle.uv-extreme {
+            --uv-color: #9333ea;
+        }
+
+        /* UV Advice Border Theming */
+        .uv-advice.uv-low {
+            border-left-color: #22c55e;
+        }
+        .uv-advice.uv-moderate {
+            border-left-color: #eab308;
+        }
+        .uv-advice.uv-high {
+            border-left-color: #ea580c;
+        }
+        .uv-advice.uv-veryhigh {
+            border-left-color: #dc2626;
+        }
+        .uv-advice.uv-extreme {
+            border-left-color: #9333ea;
+        }
+
+        .uv-stats-row {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            border-top: 1px solid var(--line);
+            padding-top: 15px;
+            margin-top: 5px;
+        }
+
+        .uv-stat-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .uv-stat-val {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .uv-stat-lbl {
+            font-size: 0.75rem;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .uv-advice {
+            font-size: 0.85rem;
+            line-height: 1.4;
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            border-left: 3px solid var(--accent);
+            text-align: left;
+            width: 100%;
+        }
+
+        .weather-info-card {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            text-align: center;
+            min-height: 280px;
+        }
+
+        .weather-hero {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            width: 100%;
+        }
+
+        .weather-emoji {
+            font-size: 3.5rem;
+            line-height: 1;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.2));
+        }
+
+        .temp-display {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .temp-val {
+            font-size: 2.8rem;
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1;
+        }
+
+        .temp-desc {
+            font-size: 0.95rem;
+            color: var(--muted);
+            font-weight: 500;
+            text-transform: capitalize;
+        }
+
+        .weather-details-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 15px;
+            border-top: 1px solid var(--line);
+            padding-top: 15px;
+            width: 100%;
+        }
+
+        .weather-detail-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .weather-detail-val {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .weather-detail-lbl {
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
+
+        .curve-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text);
+            margin: 0;
+        }
+
+
+
+        .curve-tab {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            line-height: 1.2;
+            background: transparent;
+            border: none;
+            border-radius: var(--btn-radius);
+            color: var(--muted);
+            min-height: 30px;
+            min-width: 80px;
+            padding: 4px 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            box-shadow: none;
+            cursor: pointer;
+            flex: 0 0 auto;
+            transition: all 0.15s ease;
+        }
+
+        .curve-tab.active {
+            background: var(--accent);
+            color: var(--btn-text);
+            font-weight: 700;
+        }
+
+        .forecast-day-tabs .curve-tab.range-covered-full {
+            background: var(--accent);
+            color: var(--btn-text);
+            font-weight: 700;
+        }
+
+        .forecast-day-tabs .curve-tab.range-covered-partial {
+            background: color-mix(in srgb, var(--accent) 22%, transparent);
+            color: var(--text);
+        }
+
+        .forecast-day-tabs .curve-tab.range-covered-partial.range-start {
+            border-left: 2px solid var(--accent);
+        }
+
+        .forecast-day-tabs .curve-tab.range-covered-partial.range-end {
+            border-right: 2px solid var(--accent);
+        }
+
+        .forecast-day-tabs .curve-tab.active {
+            box-shadow: inset 0 0 0 2px var(--focus-outline);
+        }
+
+        .curve-tab:disabled {
+            cursor: not-allowed;
+            opacity: 0.38;
+        }
+
+        .curve-tab:focus:not(:focus-visible),
+        .curve-tab:active {
+            outline: none;
+        }
+
+        .curve-tab:focus-visible {
+            outline: 2px solid var(--focus-outline);
+            outline-offset: 1px;
+        }
+
+        @media (hover: hover) {
+            .curve-tab:not(.active):not(.range-covered-full):hover {
+                color: var(--text);
+            }
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 220px;
+            background: rgba(0, 0, 0, 0.12);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            border: 1px solid var(--line);
+            flex-grow: 1;
+        }
+
+        .tide-note {
+            margin: -4px 0 8px;
+            color: var(--muted);
+            font-size: 0.72rem;
+            line-height: 1.35;
+            text-align: center;
+        }
+
+        .graph-legend {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 6px 14px;
+            margin: -3px 0 8px;
+            color: var(--muted);
+            font-size: 0.74rem;
+            font-weight: 600;
+            line-height: 1.3;
+        }
+
+        .graph-legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .graph-legend-line {
+            display: inline-block;
+            width: 30px;
+            height: 3px;
+            flex: 0 0 30px;
+            border-radius: 999px;
+        }
+
+        .graph-legend-line.uv-forecast {
+            background: linear-gradient(90deg, #22c55e, #eab308, #ea580c, #dc2626, #9333ea);
+        }
+
+        .graph-legend-line.wind-speed {
+            background: linear-gradient(90deg, #00f5d4, #00bbf9);
+        }
+
+        .graph-legend-line.precip-amount {
+            background: linear-gradient(90deg, rgba(56, 178, 255, 0.85), rgba(56, 178, 255, 0.35));
+        }
+
+        .graph-legend-line.precip-chance {
+            background: repeating-linear-gradient(
+                90deg,
+                #c084fc 0 4px,
+                transparent 4px 7px
+            );
+        }
+
+        html {
+            --uv-clear-sky: #8a5a00;
+        }
+
+        html.theme-blue,
+        html.theme-warm,
+        html.theme-forest,
+        html.theme-dusk {
+            --uv-clear-sky: #fde047;
+        }
+
+        .graph-legend-line.uv-clear-sky {
+            background: repeating-linear-gradient(
+                90deg,
+                var(--uv-clear-sky) 0 8px,
+                transparent 8px 13px
+            );
+        }
+
+        .graph-legend-line.wind-gusts {
+            background: repeating-linear-gradient(
+                90deg,
+                #f97316 0 8px,
+                transparent 8px 13px
+            );
+        }
+
+        .graph-legend-arrow {
+            display: inline-flex;
+            width: 30px;
+            height: 14px;
+            flex: 0 0 30px;
+            align-items: center;
+            justify-content: center;
+            color: var(--text);
+            font-size: 1rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: pan-y;
+        }
+
+        canvas:focus-visible {
+            outline: 2px solid var(--focus-outline);
+            outline-offset: -3px;
+        }
+
+        .loader {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            gap: 15px;
+            color: var(--muted);
+        }
+
+        .spinner {
+            width: 36px;
+            height: 36px;
+            border: 3px solid var(--line);
+            border-top: 3px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .graph-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            user-select: none;
+            touch-action: pan-y;
+        }
+
+        .graph-header .curve-title {
+            margin: 0 !important;
+            flex: 1;
+            text-align: center;
+        }
+
+        .nav-arrow {
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            cursor: pointer;
+            padding: 6px 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: color 0.15s ease, opacity 0.15s ease;
+            box-shadow: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .nav-arrow:hover:not(:disabled) {
+            color: var(--accent);
+        }
+
+        .nav-arrow:disabled {
+            opacity: 0.2;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 768px) {
+            .nav-arrow {
+                display: none !important;
+            }
+        }
+
+        .graph-date {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--muted);
+            margin-left: 6px;
+            display: inline-block;
+            vertical-align: middle;
+            opacity: 0.85;
+        }
+
+        .error-message {
+            color: var(--danger);
+            background: var(--notice-bg);
+            border: 1px solid var(--notice-border);
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            margin: 10px 0;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Minimized state and context menu styles */
+        .graph-card.minimized {
+            display: none !important;
+        }
+        .weather-context-menu {
+            position: fixed;
+            z-index: 10000;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+            padding: 4px;
+            display: flex;
+            flex-direction: column;
+            width: 120px;
+            animation: fadeIn 0.15s ease-out;
+        }
+        .weather-context-menu button {
+            background: transparent;
+            border: none;
+            color: var(--text);
+            padding: 8px 12px;
+            text-align: left;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border-radius: var(--radius-sm);
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .weather-context-menu button:hover {
+            background: var(--line);
+            color: var(--accent);
+        }
+        .weather-context-menu button:disabled {
+            color: var(--muted);
+            cursor: not-allowed;
+            background: transparent;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="menu"></div>
+    <main class="app-shell">
+        <!-- Location Picker Card -->
+        <section class="inline-block margin-bottom-10">
+            <div class="search-container">
+                <div class="search-row">
+                    <input type="text" id="city-search" autocomplete="off" placeholder="Search for a city…" aria-label="City search" aria-controls="suggestions-list" aria-expanded="false" />
+                    <button id="search-btn" class="btn-small">Search</button>
+                    <button id="location-btn" class="btn-small" title="Use current GPS location">GPS</button>
+                </div>
+                <div id="suggestions-list" class="suggestions-list" role="listbox" aria-label="City search results"></div>
+                <p class="geocoding-attribution">Place search © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></p>
+            </div>
+            <div class="location-info">
+                <span class="location-selection"><span class="location-label">Selected:</span><span id="location-display" class="active-location">Oslo, Norge</span><span id="gps-badge" class="gps-badge">GPS</span><span id="coordinates-display" class="location-coordinates">(59.91, 10.74)</span></span>
+                <span id="last-updated" class="location-updated">Updated: --:--</span>
+            </div>
+        </section>
+
+        <!-- Error Notification -->
+        <div id="error-bar" class="error-message"></div>
+
+        <!-- Main dashboard (Visible when loaded) -->
+        <div id="dashboard-content" style="display: none; min-width: 0; overflow: hidden;">
+            <section class="weather-summary-grid margin-bottom-10">
+                <!-- General Weather Summary Card -->
+                <div class="inline-block weather-info-card">
+                    <h3 style="margin: 0; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Current Weather</h3>
+                    <div class="weather-hero">
+                        <div id="weather-emoji" class="weather-emoji">☀️</div>
+                        <div class="temp-display">
+                            <span id="temp-value" class="temp-val">--&deg;C</span>
+                            <span id="weather-desc" class="temp-desc">Clear Sky</span>
+                        </div>
+                    </div>
+
+                    <div class="weather-details-grid">
+                        <div class="weather-detail-item">
+                            <span id="wind-value" class="weather-detail-val">-- m/s</span>
+                            <span class="weather-detail-lbl">Wind Speed</span>
+                        </div>
+                        <div class="weather-detail-item">
+                            <span id="wind-gust-value" class="weather-detail-val">-- m/s</span>
+                            <span class="weather-detail-lbl">Wind Gusts</span>
+                        </div>
+                        <div class="weather-detail-item">
+                            <span id="precip-value" class="weather-detail-val">-- mm</span>
+                            <span class="weather-detail-lbl">Precip (1h)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- UV Index Summary Card -->
+                <div class="inline-block weather-info-card">
+                    <h3 style="margin: 0; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em;">Current UV Index</h3>
+                    <div class="weather-hero">
+                        <div id="uv-circle" class="uv-hero-circle uv-circle-small uv-low">
+                            <span class="uv-hero-val" style="font-size: 1.25rem; font-weight: 800;">UV</span>
+                        </div>
+                        <div class="temp-display">
+                            <span id="uv-value" class="temp-val">0.0</span>
+                            <span id="uv-label" class="temp-desc" style="text-transform: capitalize;">Low</span>
+                        </div>
+                    </div>
+                    
+                    <div class="weather-details-grid">
+                        <div class="weather-detail-item">
+                            <span id="uv-max" class="weather-detail-val">0.0</span>
+                            <span class="weather-detail-lbl">Max Today</span>
+                        </div>
+                        <div class="weather-detail-item">
+                            <span id="uv-max-time" class="weather-detail-val">13:00</span>
+                            <span class="weather-detail-lbl">Max Time</span>
+                        </div>
+                    </div>
+
+                    <div id="uv-advice" class="uv-advice" style="margin-top: 10px;">
+                        Low danger. Wear sunglasses on bright days. If you burn easily, use sunscreen.
+                    </div>
+                </div>
+            </section>
+
+            <!-- Forecast range and day navigation -->
+            <div class="actions weather-actions margin-bottom-10">
+                <div class="forecast-tab-group forecast-range-group">
+                    <span class="forecast-tab-label">Range</span>
+                    <div id="range-tabs" class="curve-tabs forecast-range-tabs" role="radiogroup" aria-label="Forecast range"></div>
+                </div>
+                <div class="forecast-tab-group forecast-day-group">
+                    <span class="forecast-tab-label">From</span>
+                    <div id="day-tabs" class="curve-tabs forecast-day-tabs" role="radiogroup" aria-label="Forecast start date">
+                        <!-- Populated dynamically in JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Side-by-side / Stacked Forecast Graphs -->
+            <section class="graphs-grid margin-bottom-10">
+                <!-- Temperature curve card -->
+                <div class="inline-block graph-card" data-key="temp">
+                    <div class="graph-header">
+                        <button class="nav-arrow prev-day" aria-label="Previous Day">&lsaquo;</button>
+                        <h4 class="curve-title">Temperature (&deg;C)<span class="graph-date"></span></h4>
+                        <button class="nav-arrow next-day" aria-label="Next Day">&rsaquo;</button>
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="temp-canvas" role="img" tabindex="0" aria-label="Temperature forecast graph. Select the current-time dot to keep its value visible."></canvas>
+                    </div>
+                </div>
+
+                <!-- Rain bar card -->
+                <div class="inline-block graph-card" data-key="precip">
+                    <div class="graph-header">
+                        <button class="nav-arrow prev-day" aria-label="Previous Day">&lsaquo;</button>
+                        <h4 class="curve-title">Precipitation &amp; Chance<span class="graph-date"></span></h4>
+                        <button class="nav-arrow next-day" aria-label="Next Day">&rsaquo;</button>
+                    </div>
+                    <div class="graph-legend" role="list" aria-label="Precipitation graph legend">
+                        <span class="graph-legend-item" role="listitem">
+                            <span class="graph-legend-line precip-amount" aria-hidden="true"></span>
+                            Amount (mm)
+                        </span>
+                        <span class="graph-legend-item" role="listitem">
+                            <span class="graph-legend-line precip-chance" aria-hidden="true"></span>
+                            Chance (%)
+                        </span>
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="rain-canvas" role="img" tabindex="0" aria-label="Precipitation forecast graph. Select the current-time dot to keep its value visible."></canvas>
+                    </div>
+                </div>
+
+                <!-- Cloud Cover card -->
+                <div class="inline-block graph-card" data-key="clouds">
+                    <div class="graph-header">
+                        <button class="nav-arrow prev-day" aria-label="Previous Day">&lsaquo;</button>
+                        <h4 class="curve-title">Cloud cover (%)<span class="graph-date"></span></h4>
+                        <button class="nav-arrow next-day" aria-label="Next Day">&rsaquo;</button>
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="clouds-canvas" role="img" tabindex="0" aria-label="Cloud cover forecast graph. Select the current-time dot to keep its value visible."></canvas>
+                    </div>
+                </div>
+
+                <!-- UV Index curve card -->
+                <div class="inline-block graph-card" data-key="uv">
+                    <div class="graph-header">
+                        <button class="nav-arrow prev-day" aria-label="Previous Day">&lsaquo;</button>
+                        <h4 class="curve-title">UV index<span class="graph-date"></span></h4>
+                        <button class="nav-arrow next-day" aria-label="Next Day">&rsaquo;</button>
+                    </div>
+                    <div class="graph-legend" role="list" aria-label="UV graph legend">
+                        <span class="graph-legend-item" role="listitem">
+                            <span class="graph-legend-line uv-forecast" aria-hidden="true"></span>
+                            Cloud-adjusted UV
+                        </span>
+                        <span class="graph-legend-item" role="listitem">
+                            <span class="graph-legend-line uv-clear-sky" aria-hidden="true"></span>
+                            UV without clouds
+                        </span>
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="uv-canvas" role="img" tabindex="0" aria-label="Cloud-adjusted and clear-sky UV index forecast graph. Select the current-time dot to keep its value visible."></canvas>
+                    </div>
+                </div>
+
+                <!-- Wind Speed & Direction card -->
+                <div class="inline-block graph-card" data-key="wind">
+                    <div class="graph-header">
+                        <button class="nav-arrow prev-day" aria-label="Previous Day">&lsaquo;</button>
+                        <h4 class="curve-title">Wind (m/s)<span class="graph-date"></span></h4>
+                        <button class="nav-arrow next-day" aria-label="Next Day">&rsaquo;</button>
+                    </div>
+                    <div class="graph-legend" role="list" aria-label="Wind graph legend">
+                        <span class="graph-legend-item" role="listitem">
+                            <span class="graph-legend-line wind-speed" aria-hidden="true"></span>
+                            Wind speed
+                        </span>
+                        <span class="graph-legend-item" role="listitem">
+                            <span class="graph-legend-line wind-gusts" aria-hidden="true"></span>
+                            Gusts
+                        </span>
+                        <span class="graph-legend-item" role="listitem">
+                            <span class="graph-legend-arrow" aria-hidden="true">&rarr;</span>
+                            Wind direction
+                        </span>
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="wind-canvas" role="img" tabindex="0" aria-label="Wind forecast graph. Select the current-time dot to keep its value visible."></canvas>
+                    </div>
+                </div>
+
+                <!-- Forecast Sea-Level card -->
+                <div class="inline-block graph-card" data-key="tide">
+                    <div class="graph-header">
+                        <button class="nav-arrow prev-day" aria-label="Previous Day">&lsaquo;</button>
+                        <h4 class="curve-title">Sea level (cm)<span class="graph-date"></span></h4>
+                        <button class="nav-arrow next-day" aria-label="Next Day">&rsaquo;</button>
+                    </div>
+                    <p class="tide-note">Modelled sea level combines tides and weather effects, relative to global mean sea level. It is not a local tide table—use official local tide information for navigation or safety decisions.</p>
+                    <div class="canvas-container">
+                        <canvas id="tide-canvas" role="img" tabindex="0" aria-label="Forecast sea-level graph. Select the current-time dot to keep its value visible."></canvas>
+                    </div>
+                </div>
+
+                <!-- Moon Phase card -->
+                <div class="inline-block graph-card" data-key="moon">
+                    <div class="graph-header">
+                        <button class="nav-arrow prev-day" aria-label="Previous Day">&lsaquo;</button>
+                        <h4 class="curve-title">Moon phase<span class="graph-date"></span></h4>
+                        <button class="nav-arrow next-day" aria-label="Next Day">&rsaquo;</button>
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="moon-canvas" role="img" aria-label="Moon phase and illumination graph"></canvas>
+                    </div>
+                </div>
+
+                <!-- Live Radar card -->
+                <div class="inline-block graph-card" data-key="radar">
+                    <div class="graph-header">
+                        <button class="nav-arrow prev-day" aria-label="Previous Day" style="visibility: hidden;">&lsaquo;</button>
+                        <h4 class="curve-title">Radar</h4>
+                        <button class="nav-arrow next-day" aria-label="Next Day" style="visibility: hidden;">&rsaquo;</button>
+                    </div>
+                    <div class="canvas-container" style="height: 300px; overflow: hidden; position: relative;">
+                        <iframe id="radar-iframe" src="" style="width: 100%; height: 100%; border: none; background: var(--bg-soft);" allowfullscreen></iframe>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Hidden Curves Bar -->
+            <div id="hidden-curves-bar" class="hidden-curves-bar" style="display: none; margin-top: 10px; margin-bottom: 20px; gap: 8px; flex-wrap: wrap; align-items: center; background: rgba(255, 255, 255, 0.02); padding: 4px 10px; border-radius: var(--radius-sm); border: 1px solid var(--line);">
+                <span style="font-size: 0.75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Hidden Curves:</span>
+                <div id="hidden-curves-pills" style="display: flex; gap: 6px; flex-wrap: wrap;"></div>
+            </div>
+            
+            <div style="font-size: 0.8rem; color: var(--muted); text-align: center; margin-bottom: 20px;">
+                Curves show hourly model forecasts, including elapsed hours today; they are not station observations. Precipitation bars cover the following hour and are never interpolated. Swipe graph titles (or use chevrons) to change forecast days. Drag on graphs to synchronously inspect timelines. Right-click or long-press card headers to minimize or reorder.
+                Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a>, available under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
+            </div>
+        </div>
+
+        <!-- Loader -->
+        <div id="loading-spinner" class="loader">
+            <div class="spinner"></div>
+            <p>Fetching weather forecast from Open-Meteo...</p>
+        </div>
+    </main>
+
+    <script type="module" src="/js/pages/weather.js"></script>
+    <script>
+        if ("serviceWorker" in navigator && location.protocol !== "file:") {
+            navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+        }
+    </script>
+</body>
+
+</html>

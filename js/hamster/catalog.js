@@ -167,7 +167,7 @@ const pageThoughts = [
 ].map(([page, text]) => ({
   id: `ambient-page-${page}`,
   event: HAMSTER_EVENTS.MANUAL_REVEAL,
-  page: `/${page}.html`,
+  page: page === "weather" ? "/weather/" : `/${page}.html`,
   stage: 1,
   minRelationshipCount: 4,
   minAgeMs: 2 * 24 * 60 * 60 * 1000,
