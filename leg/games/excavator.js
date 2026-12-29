@@ -1036,14 +1036,19 @@
         c.fillRect(0, 0, vw, skyBottom);
       }
 
-      // Warm sun
+      // Warm sun (clipped strictly to sky so it never overlays underground terrain)
       const sunX = vw * 0.2;
-      const sunY = Math.max(40, ( -130 - camY) * viewScale);
-      if (sunY < vh + 60) {
+      const sunY = (-130 - camY) * viewScale;
+      if (skyBottom > 0 && sunY + 56 > 0 && sunY - 56 < skyBottom) {
+        c.save();
+        c.beginPath();
+        c.rect(0, 0, vw, skyBottom);
+        c.clip();
         c.fillStyle = "rgba(255, 224, 102, 0.3)";
         c.beginPath(); c.arc(sunX, sunY, 54, 0, Math.PI * 2); c.fill();
         c.fillStyle = "#ffe066";
         c.beginPath(); c.arc(sunX, sunY, 34, 0, Math.PI * 2); c.fill();
+        c.restore();
       }
 
       // Drifting clouds

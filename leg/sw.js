@@ -2,8 +2,8 @@
 // Relative paths make it work both on localhost (/) and GitHub Pages (/leg/).
 // When publishing, scripts/publish-github-pages.mjs automatically stamps CACHE with the git hash
 // so updated audio, images, and games roll out automatically on iPads.
-const CACHE = "legekassen-7e9b320";
-const VER = "7e9b320";
+const CACHE = "legekassen-d54c2f8";
+const VER = "d54c2f8";
 const NET_TIMEOUT_MS = 2000;
 const vurl = (p) => (VER && /\.js$/.test(p) ? `${p}?v=${encodeURIComponent(VER)}` : p);
 const CORE = [
